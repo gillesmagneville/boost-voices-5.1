@@ -68,7 +68,18 @@ class Net(torch.nn.Module):
 net = Net(model.bsrnn).eval()
 T = 517  # frames for 264600 samples, hop 512, center
 dummy = torch.randn(1, 1, 1025, T, 2)
+# Static shapes (batch 1, T 517): the app always feeds full chunks. A dynamic
+# export adds ~4400 shape-computation nodes (Shape/Gather/Concat...) that ONNX
+# Runtime runs on the CPU between GPU kernels; static shapes plus onnxsim
+# constant-fold them away (11715 -> ~3350 nodes).
+import os, tempfile, onnx, onnxsim
+tmp = tempfile.mkdtemp()
+raw = os.path.join(tmp, "raw.onnx")
 with torch.no_grad():
-    torch.onnx.export(net, (dummy,), sys.argv[4], input_names=["spec"], output_names=["stems"],
-                      dynamic_axes={"spec": {0: "b", 3: "t"}, "stems": {0: "b", 4: "t"}}, opset_version=17, dynamo=False)
-print("exported", sys.argv[4])
+    torch.onnx.export(net, (dummy,), raw, input_names=["spec"], output_names=["stems"],
+                      opset_version=17, dynamo=False)
+simple, ok = onnxsim.simplify(onnx.load(raw))
+if not ok:
+    sys.exit("onnxsim could not validate the simplified model")
+onnx.save(simple, sys.argv[4])
+print("exported", sys.argv[4], len(simple.graph.node), "nodes")

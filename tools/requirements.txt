@@ -3,6 +3,7 @@ torch
 torchaudio
 onnx
 onnxscript
+onnxsim
 numpy
 pyyaml
 ml_collections

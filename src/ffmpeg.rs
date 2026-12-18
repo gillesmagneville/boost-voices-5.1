@@ -205,6 +205,7 @@ pub fn run(args: &[String], duration: f64, progress: &Progress, label: &str) -> 
         .stderr(Stdio::piped())
         .spawn()
         .context("impossible de lancer ffmpeg")?;
+    progress.begin_step(label);
     let stderr = child.stderr.take().unwrap();
     let err_thread = std::thread::spawn(move || {
         let mut s = String::new();
@@ -228,6 +229,9 @@ pub fn run(args: &[String], duration: f64, progress: &Progress, label: &str) -> 
     }
     let status = child.wait()?;
     let err = err_thread.join().unwrap_or_default();
+    if status.success() {
+        progress.end_step();
+    }
     if progress.cancelled() {
         bail!("arrêt demandé");
     }

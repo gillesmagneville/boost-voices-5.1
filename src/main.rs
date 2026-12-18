@@ -2,11 +2,17 @@
 
 mod dsp;
 mod ffmpeg;
-mod gui;
+mod i18n;
 mod pipeline;
 mod separate;
 mod settings;
 mod stft;
+mod ui;
+
+/// Version from the VERSION file (bumped by build-deb.sh).
+pub fn version() -> &'static str {
+    include_str!("../VERSION").trim()
+}
 
 use anyhow::{Result, anyhow, bail};
 pub use pipeline::Progress;
@@ -155,7 +161,12 @@ fn main() {
         }
         return;
     }
-    if let Err(e) = gui::run() {
+    // Film given on the command line (or by "Open with" in the file manager).
+    let film = args
+        .iter()
+        .find(|a| !a.starts_with("--"))
+        .map(std::path::PathBuf::from);
+    if let Err(e) = ui::run(film) {
         eprintln!("ERREUR : {e:#}");
         std::process::exit(1);
     }
