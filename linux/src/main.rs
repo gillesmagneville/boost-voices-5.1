@@ -15,6 +15,7 @@ pub fn version() -> &'static str {
 }
 
 use anyhow::{Result, anyhow, bail};
+use i18n::{t, tf};
 pub use pipeline::Progress;
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -59,7 +60,7 @@ pub fn ensure_ort() -> Result<()> {
     static INIT: OnceLock<Result<(), String>> = OnceLock::new();
     INIT.get_or_init(|| {
         let lib = ort_library().ok_or_else(|| {
-            "bibliothèque ONNX Runtime introuvable à côté du programme".to_string()
+            t("ONNX Runtime library not found next to the program").to_string()
         })?;
         separate::ort_init(&lib).map_err(|e| e.to_string())
     })
@@ -77,7 +78,7 @@ fn cli(args: Vec<String>) -> Result<()> {
     while let Some(a) = it.next() {
         let mut val = || {
             it.next()
-                .ok_or_else(|| anyhow!("valeur manquante après {a}"))
+                .ok_or_else(|| anyhow!(tf("missing value after {arg}", &[("arg", &a)])))
         };
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(val()?)),
@@ -92,15 +93,18 @@ fn cli(args: Vec<String>) -> Result<()> {
                     "ac3" => settings::Codec::Ac3,
                     "eac3" => settings::Codec::Eac3,
                     "flac" => settings::Codec::Flac,
-                    c => bail!("codec inconnu : {c}"),
+                    c => bail!(tf("unknown codec: {c}", &[("c", &c)])),
                 }
             }
             "--preview" => preview = Some(val()?.parse()?),
+            "--language" => {
+                val()?;
+            }
             _ if input.is_none() => input = Some(PathBuf::from(a)),
-            _ => bail!("argument inconnu : {a}"),
+            _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
         }
     }
-    let input = input.ok_or_else(|| anyhow!("usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB] [--preview SECONDES]"))?;
+    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--preview SECONDS] [--language en|fr|de|es]")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     for a in &info.audio {
@@ -111,13 +115,13 @@ fn cli(args: Vec<String>) -> Result<()> {
             .audio
             .get(t)
             .cloned()
-            .ok_or_else(|| anyhow!("piste {} absente", t + 1))?,
+            .ok_or_else(|| anyhow!(tf("track {n} does not exist", &[("n", &(t + 1))])))?,
         None => info
             .audio
             .iter()
             .find(|a| a.usable())
             .cloned()
-            .ok_or_else(|| anyhow!("aucune piste 5.1 dans ce fichier"))?,
+            .ok_or_else(|| anyhow!(t("no 5.1 track in this file")))?,
     };
     let output = out.unwrap_or_else(|| pipeline::default_output(&input, info.has_video));
     let job = pipeline::Job {
@@ -128,16 +132,16 @@ fn cli(args: Vec<String>) -> Result<()> {
         settings: set,
     };
     let progress = Progress::default();
-    eprintln!("Dossier de travail : {}", job.work_dir().display());
+    eprintln!("{}", tf("Work folder: {dir}", &[("dir", &job.work_dir().display())]));
     pipeline::extract_centre(&job, &progress)?;
     ensure_ort()?;
     pipeline::separate(&job, &progress)?;
     if let Some(t0) = preview {
         let (a, b) = pipeline::preview(&job, t0, 30.0, &progress)?;
-        eprintln!("\nExtraits : {} et {}", a.display(), b.display());
+        eprintln!("\n{}", tf("Excerpts: {a} and {b}", &[("a", &a.display()), ("b", &b.display())]));
     } else {
         pipeline::export(&job, &progress)?;
-        eprintln!("\nTerminé : {}", job.output.display());
+        eprintln!("\n{}", tf("Finished: {file}", &[("file", &job.output.display())]));
     }
     Ok(())
 }
@@ -153,10 +157,24 @@ mod envfix {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(|a| a == "--cli").unwrap_or(false) {
+    let cli_mode = args.first().map(|a| a == "--cli").unwrap_or(false);
+    // Language: --language, else the Preferences, else the system language.
+    let lang_arg = args
+        .iter()
+        .position(|a| a == "--language")
+        .and_then(|i| args.get(i + 1).cloned());
+    let pref = lang_arg.unwrap_or_else(|| {
+        if cli_mode {
+            "system".into()
+        } else {
+            settings::Settings::load().language
+        }
+    });
+    let (_, unsupported) = i18n::init(&pref);
+    if cli_mode {
         envfix::verbose();
         if let Err(e) = cli(args[1..].to_vec()) {
-            eprintln!("\nERREUR : {e:#}");
+            eprintln!("\n{} {e:#}", t("ERROR:"));
             std::process::exit(1);
         }
         return;
@@ -166,8 +184,8 @@ fn main() {
         .iter()
         .find(|a| !a.starts_with("--"))
         .map(std::path::PathBuf::from);
-    if let Err(e) = ui::run(film) {
-        eprintln!("ERREUR : {e:#}");
+    if let Err(e) = ui::run(film, unsupported) {
+        eprintln!("{} {e:#}", t("ERROR:"));
         std::process::exit(1);
     }
 }
