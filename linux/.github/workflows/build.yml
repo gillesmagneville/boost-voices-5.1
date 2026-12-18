@@ -12,7 +12,7 @@ permissions:
 
 env:
   ORT_DML_VERSION: "1.24.4"
-  ORT_GPU_VERSION: "1.32.0"
+  ORT_GPU_VERSION: "1.23.2"
 
 jobs:
   model:
@@ -101,7 +101,7 @@ jobs:
           d=dist/boost-voices-linux
           mkdir -p "$d"
           cp target/release/boost-voices model/bandit.onnx README.md LICENSE "$d/"
-          # ONNX Runtime with CUDA (falls back to the processor without CUDA 12 / cuDNN 9)
+          # ONNX Runtime with CUDA built on CUDA 12, which still supports older cards such as the GTX 10xx series; falls back to the processor without CUDA 12 / cuDNN 9
           pip download onnxruntime-gpu==$ORT_GPU_VERSION --no-deps --only-binary=:all: --python-version 3.12 --platform manylinux_2_28_x86_64 -d ort
           unzip -q ort/*.whl -d ortx
           cp ortx/onnxruntime/capi/libonnxruntime.so* ortx/onnxruntime/capi/libonnxruntime_providers_*.so "$d/"

@@ -18,7 +18,7 @@ It is a single Rust program with a graphical interface. The AI model runs with [
 Download the archive for your system from the [Releases](../../releases) page (or from the latest successful *build* run in the Actions tab) and unpack it.
 
 - **Windows**: everything is included (ffmpeg, ONNX Runtime, model). Run `boost-voices.exe`.
-- **Linux**: install ffmpeg (`sudo apt install ffmpeg`), then run `./boost-voices`. For the graphics card, CUDA 12 and cuDNN 9 libraries must be installed; without them the program uses the processor.
+- **Linux**: install ffmpeg (`sudo apt install ffmpeg`), then run `./boost-voices`. For an NVIDIA card the program needs the CUDA 12 and cuDNN 9 libraries. It finds them in `/usr/local/cuda`, in the system libraries, in a Python environment where PyTorch for CUDA 12 is installed (`~/.audacity-data/voix-centre/venv`, `~/.local`), or in the folders listed in `BOOST_VOICES_CUDA_DIRS`. Without them it uses the processor and says why in the log.
 
 ## Utilisation (français)
 
