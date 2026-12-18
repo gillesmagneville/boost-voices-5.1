@@ -45,6 +45,10 @@ At run time the program needs, next to the executable (or in the `PATH` for ffmp
 
 `bandit.onnx` is produced by `tools/convert_model.sh` from the Bandit Plus (DnR) checkpoint published by Music-Source-Separation-Training. The conversion replaces complex-number operations by real ones; STFT and inverse STFT are done in Rust (`src/stft.rs`) and match `torch.stft` / `torch.istft`. `tools/verify_onnx.py` compares the ONNX model with the original PyTorch model.
 
+## License
+
+GNU General Public License v3.0 or later (see `LICENSE`).
+
 ## Credits
 
 - Bandit model: K. N. Watcharasupat et al., *A Generalized Bandsplit Neural Network for Cinematic Audio Source Separation* (2023); Bandit Plus checkpoint and code from [ZFTurbo/Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MIT).
