@@ -1,0 +1,162 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod dsp;
+mod ffmpeg;
+mod gui;
+mod pipeline;
+mod separate;
+mod settings;
+mod stft;
+
+use anyhow::{Result, anyhow, bail};
+pub use pipeline::Progress;
+use std::path::PathBuf;
+use std::sync::OnceLock;
+
+pub fn hms(secs: f64) -> String {
+    let s = secs.max(0.0).round() as u64;
+    format!("{}:{:02}:{:02}", s / 3600, s % 3600 / 60, s % 60)
+}
+
+/// Finds the ONNX Runtime library (next to the program, or ORT_DYLIB_PATH).
+pub fn ort_library() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("ORT_DYLIB_PATH") {
+        return Some(PathBuf::from(p));
+    }
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let names: &[&str] = if cfg!(windows) {
+        &["onnxruntime.dll"]
+    } else {
+        &["libonnxruntime.so"]
+    };
+    for d in [dir.clone(), dir.join("lib"), dir.join("onnxruntime")] {
+        for n in names {
+            if d.join(n).exists() {
+                return Some(d.join(n));
+            }
+        }
+        if !cfg!(windows) {
+            if let Ok(rd) = std::fs::read_dir(&d) {
+                for e in rd.flatten() {
+                    let name = e.file_name().to_string_lossy().to_string();
+                    if name.starts_with("libonnxruntime.so") {
+                        return Some(e.path());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+pub fn ensure_ort() -> Result<()> {
+    static INIT: OnceLock<Result<(), String>> = OnceLock::new();
+    INIT.get_or_init(|| {
+        let lib = ort_library().ok_or_else(|| {
+            "bibliothèque ONNX Runtime introuvable à côté du programme".to_string()
+        })?;
+        separate::ort_init(&lib).map_err(|e| e.to_string())
+    })
+    .clone()
+    .map_err(|e| anyhow!(e))
+}
+
+fn cli(args: Vec<String>) -> Result<()> {
+    let mut input = None;
+    let mut out = None;
+    let mut track: Option<usize> = None;
+    let mut preview: Option<f64> = None;
+    let mut set = settings::Settings::default();
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        let mut val = || {
+            it.next()
+                .ok_or_else(|| anyhow!("valeur manquante après {a}"))
+        };
+        match a.as_str() {
+            "--out" => out = Some(PathBuf::from(val()?)),
+            "--track" => track = Some(val()?.parse::<usize>()?.saturating_sub(1)),
+            "--model" => set.model_path = PathBuf::from(val()?),
+            "--work" => set.work_dir = PathBuf::from(val()?),
+            "--ambiance" => set.ambiance_db = val()?.parse()?,
+            "--overlap" => set.overlap = val()?.parse()?,
+            "--cpu" => set.use_gpu = false,
+            "--codec" => {
+                set.codec = match val()?.as_str() {
+                    "ac3" => settings::Codec::Ac3,
+                    "eac3" => settings::Codec::Eac3,
+                    "flac" => settings::Codec::Flac,
+                    c => bail!("codec inconnu : {c}"),
+                }
+            }
+            "--preview" => preview = Some(val()?.parse()?),
+            _ if input.is_none() => input = Some(PathBuf::from(a)),
+            _ => bail!("argument inconnu : {a}"),
+        }
+    }
+    let input = input.ok_or_else(|| anyhow!("usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB] [--preview SECONDES]"))?;
+    ffmpeg::check_tools()?;
+    let info = ffmpeg::probe(&input)?;
+    for a in &info.audio {
+        eprintln!("{}", a.describe());
+    }
+    let stream = match track {
+        Some(t) => info
+            .audio
+            .get(t)
+            .cloned()
+            .ok_or_else(|| anyhow!("piste {} absente", t + 1))?,
+        None => info
+            .audio
+            .iter()
+            .find(|a| a.usable())
+            .cloned()
+            .ok_or_else(|| anyhow!("aucune piste 5.1 dans ce fichier"))?,
+    };
+    let output = out.unwrap_or_else(|| pipeline::default_output(&input, info.has_video));
+    let job = pipeline::Job {
+        input,
+        info,
+        stream,
+        output,
+        settings: set,
+    };
+    let progress = Progress::default();
+    eprintln!("Dossier de travail : {}", job.work_dir().display());
+    pipeline::extract_centre(&job, &progress)?;
+    ensure_ort()?;
+    pipeline::separate(&job, &progress)?;
+    if let Some(t0) = preview {
+        let (a, b) = pipeline::preview(&job, t0, 30.0, &progress)?;
+        eprintln!("\nExtraits : {} et {}", a.display(), b.display());
+    } else {
+        pipeline::export(&job, &progress)?;
+        eprintln!("\nTerminé : {}", job.output.display());
+    }
+    Ok(())
+}
+
+mod envfix {
+    pub fn verbose() {
+        if std::env::var_os("BOOST_VOICES_VERBOSE").is_none() {
+            // SAFETY: called at start-up of the command-line mode, before any thread is spawned.
+            unsafe { std::env::set_var("BOOST_VOICES_VERBOSE", "1") };
+        }
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(|a| a == "--cli").unwrap_or(false) {
+        envfix::verbose();
+        if let Err(e) = cli(args[1..].to_vec()) {
+            eprintln!("\nERREUR : {e:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    if let Err(e) = gui::run() {
+        eprintln!("ERREUR : {e:#}");
+        std::process::exit(1);
+    }
+}
