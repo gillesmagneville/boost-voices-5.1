@@ -1,0 +1,909 @@
+//! The whole processing chain, from the film to the new 5.1 track.
+
+use crate::dsp::{DuckDetector, Ducker, Limiter, db};
+use crate::ffmpeg::{self, AudioStream, MediaInfo, s};
+use crate::i18n::{t, tf};
+use crate::separate::{self, MODEL_SR, SepFiles};
+use crate::settings::Settings;
+use anyhow::{Context, Result, bail};
+use std::collections::VecDeque;
+use std::fs::{self, File};
+use std::hash::{Hash, Hasher};
+use std::io::{BufReader, BufWriter, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+#[derive(Default)]
+pub struct ProgressState {
+    pub fraction: f64,
+    pub message: String,
+    pub log: Vec<String>,
+    /// A yes/no question the interface must put to the user (see `Progress::confirm`).
+    pub question: Option<String>,
+    pub answer: Option<bool>,
+    /// Set by the graphical interface; without it, questions get "yes".
+    pub interactive: bool,
+    step: Option<(String, std::time::Instant)>,
+}
+
+/// Shared between the worker thread and the interface.
+#[derive(Clone, Default)]
+pub struct Progress {
+    pub state: Arc<Mutex<ProgressState>>,
+    pub cancel: Arc<AtomicBool>,
+}
+
+impl Progress {
+    /// Progress of the current step; the step's elapsed time is appended.
+    pub fn set(&self, fraction: f64, message: &str) {
+        let mut s = self.state.lock().unwrap();
+        s.fraction = fraction;
+        let elapsed = s
+            .step
+            .as_ref()
+            .map(|(_, t)| {
+                format!(
+                    " · {}",
+                    tf(
+                        "elapsed {t}",
+                        &[("t", &crate::hms(t.elapsed().as_secs_f64()))]
+                    )
+                )
+            })
+            .unwrap_or_default();
+        s.message = format!("{message}{elapsed}");
+        if std::env::var_os("BOOST_VOICES_VERBOSE").is_some() {
+            eprint!("\r{}          ", s.message);
+        }
+    }
+    pub fn log(&self, line: &str) {
+        let stamp = now_hms();
+        self.state
+            .lock()
+            .unwrap()
+            .log
+            .push(format!("{stamp}  {line}"));
+        if std::env::var_os("BOOST_VOICES_VERBOSE").is_some() {
+            eprintln!("\n{stamp}  {line}");
+        }
+    }
+    /// Starts a timed step: logged now, and with its duration by `end_step`.
+    pub fn begin_step(&self, label: &str) {
+        self.log(&format!("▶ {label}…"));
+        self.state.lock().unwrap().step = Some((label.to_string(), std::time::Instant::now()));
+    }
+    pub fn end_step(&self) {
+        let step = self.state.lock().unwrap().step.take();
+        if let Some((label, t)) = step {
+            self.log(&format!(
+                "✔ {label} : {}",
+                crate::hms(t.elapsed().as_secs_f64())
+            ));
+        }
+    }
+    pub fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+    /// Asks the user a yes/no question and waits for the answer (graphical
+    /// interface). Without an interface, logs the question and answers yes.
+    pub fn confirm(&self, question: &str) -> bool {
+        {
+            let mut s = self.state.lock().unwrap();
+            if !s.interactive {
+                drop(s);
+                self.log(question);
+                return true;
+            }
+            s.answer = None;
+            s.question = Some(question.to_string());
+        }
+        loop {
+            if self.cancelled() {
+                return false;
+            }
+            if let Some(a) = self.state.lock().unwrap().answer.take() {
+                return a;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+}
+
+/// Local wall-clock time, HH:MM:SS.
+fn now_hms() -> String {
+    chrono::Local::now().format("%H:%M:%S").to_string()
+}
+
+pub struct Job {
+    pub input: PathBuf,
+    pub info: MediaInfo,
+    pub stream: AudioStream,
+    pub output: PathBuf,
+    pub settings: Settings,
+}
+
+impl Job {
+    pub fn work_dir(&self) -> PathBuf {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.input.hash(&mut h);
+        if let Ok(m) = fs::metadata(&self.input) {
+            m.len().hash(&mut h);
+            if let Ok(t) = m.modified() {
+                t.hash(&mut h);
+            }
+        }
+        self.stream.audio_index.hash(&mut h);
+        let stem = self
+            .input
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let stem: String = stem
+            .chars()
+            .filter(|c| c.is_alphanumeric() || *c == ' ' || *c == '-')
+            .take(40)
+            .collect();
+        self.settings
+            .work_dir
+            .join(format!("{} {:016x}", stem.trim(), h.finish()))
+    }
+    fn sr(&self) -> u32 {
+        self.stream.sample_rate
+    }
+    fn frames(&self) -> u64 {
+        (self.info.duration * self.sr() as f64).round() as u64
+    }
+}
+
+pub fn default_output(input: &Path, has_video: bool) -> PathBuf {
+    let stem = input
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "film".into());
+    let ext = if has_video { "mkv" } else { "mka" };
+    input.with_file_name(format!("{stem} {}.{ext}", t("[voices+]")))
+}
+
+/// Step 1: extract the Centre channel as raw f32 mono at 44.1 kHz.
+pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
+    let work = job.work_dir();
+    fs::create_dir_all(&work)
+        .with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
+    let files = SepFiles::in_dir(&work);
+    let ok = work.join("extraction.ok");
+    if ok.exists() && files.input.exists() {
+        progress.log(t("Centre channel already extracted: reused."));
+        return Ok(());
+    }
+    if !job.stream.usable() {
+        bail!(tf(
+            "the chosen track has {n} channels: a 5.1 track (6 channels) is needed",
+            &[("n", &job.stream.channels)]
+        ));
+    }
+    let pan = if job.stream.layout.starts_with("5.1") {
+        "pan=mono|c0=FC"
+    } else {
+        "pan=mono|c0=c2"
+    };
+    let args = vec![
+        s("-i"),
+        job.input.to_string_lossy().into(),
+        s("-map"),
+        format!("0:a:{}", job.stream.audio_index),
+        s("-af"),
+        format!("{pan},aresample={MODEL_SR}"),
+        s("-c:a"),
+        s("pcm_f32le"),
+        s("-f"),
+        s("f32le"),
+        files.input.to_string_lossy().into(),
+    ];
+    ffmpeg::run(
+        &args,
+        job.info.duration,
+        progress,
+        t("Extracting the Centre channel"),
+    )?;
+    fs::write(ok, b"ok")?;
+    Ok(())
+}
+
+/// Step 2: AI separation of voices / ambiance.
+pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
+    let files = SepFiles::in_dir(&job.work_dir());
+    if files.done.exists() {
+        progress.log(t("Separation already done: reused."));
+        return Ok(separate::Device {
+            label: String::new(),
+            gpu: true,
+            reason: String::new(),
+        });
+    }
+    let (mut session, device) =
+        separate::open_model(&job.settings.model_path, job.settings.use_gpu)?;
+    progress.log(&tf(
+        "Voice separation on: {device}",
+        &[("device", &device.label)],
+    ));
+    for w in separate::take_ort_warnings() {
+        progress.log(&w);
+    }
+    if job.settings.use_gpu && !device.gpu {
+        progress.set(0.0, t("Measuring the processor speed…"));
+        let per = separate::time_one_chunk(&mut session)?;
+        let total = separate::chunk_count(&files, job.settings.overlap)? as f64 * per;
+        let reason = if device.reason.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "{}\n\n",
+                tf("Reason: {reason}", &[("reason", &device.reason)])
+            )
+        };
+        let q = format!(
+            "{}\n\n{reason}{}",
+            t("The graphics card could not be used"),
+            tf(
+                "The voice separation will run on the processor, much more slowly: about {total} for this film ({per} s per 6-second block).\n\nContinue on the processor?",
+                &[("total", &crate::hms(total)), ("per", &format!("{per:.1}"))]
+            )
+        );
+        if !progress.confirm(&q) {
+            bail!(t(
+                "separation cancelled: the graphics card is not available"
+            ));
+        }
+    }
+    progress.begin_step(t("Voice separation"));
+    separate::separate(&mut session, &files, job.settings.overlap, progress)?;
+    progress.end_step();
+    for w in separate::take_ort_warnings() {
+        progress.log(&w);
+    }
+    Ok(device)
+}
+
+/// Voice EQ as an ffmpeg `firequalizer`. The curve is interpolated linearly
+/// in log-frequency (like Audacity's Filter Curve) on a 1/12-octave grid.
+fn eq_filter(points: &[(f32, f32)], strength: f32, sr: u32) -> String {
+    let k = (strength.clamp(0.0, 200.0) / 100.0) as f64;
+    let mut pts: Vec<(f64, f64)> = points
+        .iter()
+        .filter(|(f, _)| *f > 0.0)
+        .map(|&(f, g)| ((f as f64).ln(), g as f64 * k))
+        .collect();
+    pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let gain = |lf: f64| -> f64 {
+        if lf <= pts[0].0 {
+            return pts[0].1;
+        }
+        for w in pts.windows(2) {
+            if lf <= w[1].0 {
+                let t = (lf - w[0].0) / (w[1].0 - w[0].0);
+                return w[0].1 + t * (w[1].1 - w[0].1);
+            }
+        }
+        pts[pts.len() - 1].1
+    };
+    // One point every 1/6 octave (firequalizer interpolates linearly between
+    // them), without the inner points of flat stretches: recent ffmpeg
+    // versions (8.x) refuse expressions with more than about a hundred
+    // entries.
+    let mut pts_out: Vec<(f64, f64)> = Vec::new();
+    let mut f = 10.0f64;
+    while f < sr as f64 / 2.0 {
+        pts_out.push((f, (gain(f.ln()) * 100.0).round() / 100.0));
+        f *= 2f64.powf(1.0 / 6.0);
+    }
+    let entries: Vec<String> = pts_out
+        .iter()
+        .enumerate()
+        .filter(|(i, p)| {
+            *i == 0
+                || *i == pts_out.len() - 1
+                || !(pts_out[i - 1].1 == p.1 && pts_out[i + 1].1 == p.1)
+        })
+        .map(|(_, (f, g))| format!("entry({f:.1},{g:.2})"))
+        .collect();
+    format!(
+        "firequalizer=gain_entry='{}':delay=0.1:zero_phase=on",
+        entries.join(";")
+    )
+}
+
+/// Centre chain up to a given stage, as an ffmpeg filter graph over the
+/// two separated files. `gains` = (first loudness gain, second loudness gain).
+fn centre_graph(set: &Settings, sr: u32, stage: u8, gains: (f64, f64)) -> String {
+    // The clarity EQ is applied to the separated voice only: the ambiance put
+    // back into the Centre keeps its own tone (bass included).
+    let eq = if set.eq_enabled && !set.eq_points.is_empty() && set.eq_strength > 0.0 {
+        format!(",{}", eq_filter(&set.eq_points, set.eq_strength, sr))
+    } else {
+        String::new()
+    };
+    // Same format on both branches, or amerge cannot negotiate.
+    let fmt = format!("aformat=sample_fmts=fltp:sample_rates={sr}:channel_layouts=mono");
+    let mut g = format!(
+        "[0:a]aresample={sr}{eq},{fmt}[v];[1:a]aresample={sr},{fmt}[r];[v][r]amerge=inputs=2,pan=mono|c0=c0+{:.6}*c1",
+        db(set.ambiance_db)
+    );
+    if set.voice_processing {
+        if stage >= 2 {
+            g += &format!(
+                ",volume={:.3}dB,acompressor=threshold={:.6}:ratio={}:attack={}:release={}:knee={}:makeup=1:detection=peak",
+                gains.0,
+                db(set.comp_threshold_db).max(0.000_976_6),
+                set.comp_ratio.clamp(1.0, 20.0),
+                set.comp_attack_ms.clamp(0.01, 2000.0),
+                set.comp_release_ms.clamp(0.01, 9000.0),
+                set.comp_knee_db.clamp(1.0, 8.0)
+            );
+        }
+        if stage >= 3 {
+            g += &format!(
+                ",volume={:.3}dB,alimiter=limit={:.6}:attack=5:release=50:level=0:latency=1,volume={:.3}dB",
+                gains.1,
+                db(set.voice_limit_db).clamp(0.0625, 1.0),
+                set.voice_ceiling_db - set.voice_limit_db
+            );
+        }
+    }
+    g
+}
+
+fn raw_inputs(files: &SepFiles, range: Option<(f64, f64)>) -> Vec<String> {
+    let mut a = Vec::new();
+    for p in [&files.speech, &files.rest] {
+        a.extend([s("-f"), s("f32le"), s("-ar"), s(MODEL_SR), s("-ac"), s("1")]);
+        if let Some((t0, len)) = range {
+            a.extend([s("-ss"), format!("{t0:.3}"), s("-t"), format!("{len:.3}")]);
+        }
+        a.extend([
+            s("-i"),
+            files
+                .speech
+                .parent()
+                .unwrap()
+                .join(p.file_name().unwrap())
+                .to_string_lossy()
+                .into(),
+        ]);
+    }
+    a
+}
+
+/// Loudness gains of the centre chain (measured on the whole film, cached).
+fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
+    let set = &job.settings;
+    if !set.voice_processing {
+        return Ok((0.0, 0.0));
+    }
+    let work = job.work_dir();
+    let files = SepFiles::in_dir(&work);
+    let key = format!(
+        "v2|{:?}|{}|{:?}|{}|{}|{}|{}|{}|{}|{}|{}",
+        set.ambiance_db,
+        set.eq_enabled,
+        set.eq_points,
+        set.eq_strength,
+        set.loudness1_lufs,
+        set.comp_threshold_db,
+        set.comp_ratio,
+        set.comp_knee_db,
+        set.comp_attack_ms,
+        set.comp_release_ms,
+        set.loudness2_lufs
+    );
+    let cache = work.join("sonie.txt");
+    if let Ok(c) = fs::read_to_string(&cache) {
+        let mut l = c.lines();
+        if l.next() == Some(key.as_str()) {
+            if let (Some(a), Some(b)) = (
+                l.next().and_then(|x| x.parse().ok()),
+                l.next().and_then(|x| x.parse().ok()),
+            ) {
+                return Ok((a, b));
+            }
+        }
+    }
+    let dur = job.info.duration;
+    let measure = |stage: u8, gains: (f64, f64), label: &str| -> Result<f64> {
+        let mut args = raw_inputs(&files, None);
+        args.extend([
+            s("-filter_complex"),
+            format!(
+                "{},ebur128=peak=none[out]",
+                centre_graph(set, job.sr(), stage, gains)
+            ),
+            s("-map"),
+            s("[out]"),
+            s("-f"),
+            s("null"),
+            s("-"),
+        ]);
+        let err = ffmpeg::run(&args, dur, progress, label)?;
+        ffmpeg::parse_integrated(&err)
+    };
+    let i1 = measure(1, (0.0, 0.0), t("Measuring the voice loudness (1/2)"))?;
+    let g1 = (set.loudness1_lufs as f64 - i1).clamp(-40.0, 40.0);
+    let i2 = measure(2, (g1, 0.0), t("Measuring the voice loudness (2/2)"))?;
+    let g2 = (set.loudness2_lufs as f64 - i2).clamp(-40.0, 40.0);
+    progress.log(&tf(
+        "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
+        &[
+            ("i1", &format!("{i1:.1}")),
+            ("i2", &format!("{i2:.1}")),
+            ("g1", &format!("{g1:+.1}")),
+            ("g2", &format!("{g2:+.1}")),
+        ],
+    ));
+    fs::write(&cache, format!("{key}\n{g1}\n{g2}\n"))?;
+    Ok((g1, g2))
+}
+
+/// Renders the processed Centre (raw f32 at the film's rate) for the whole
+/// film or for an excerpt.
+fn render_centre(
+    job: &Job,
+    out: &Path,
+    range: Option<(f64, f64)>,
+    progress: &Progress,
+) -> Result<()> {
+    let files = SepFiles::in_dir(&job.work_dir());
+    let gains = centre_gains(job, progress)?;
+    let mut args = raw_inputs(&files, range);
+    args.extend([
+        s("-filter_complex"),
+        format!("{}[out]", centre_graph(&job.settings, job.sr(), 3, gains)),
+        s("-map"),
+        s("[out]"),
+        s("-c:a"),
+        s("pcm_f32le"),
+        s("-f"),
+        s("f32le"),
+        out.to_string_lossy().into(),
+    ]);
+    let dur = range.map(|r| r.1).unwrap_or(job.info.duration);
+    ffmpeg::run(&args, dur, progress, t("Processing the voice (Centre)"))?;
+    Ok(())
+}
+
+fn read_f32(r: &mut impl Read, buf: &mut [f32]) -> Result<usize> {
+    let mut bytes = vec![0u8; buf.len() * 4];
+    let mut got = 0;
+    while got < bytes.len() {
+        let n = r.read(&mut bytes[got..])?;
+        if n == 0 {
+            break;
+        }
+        got += n;
+    }
+    let n = got / 4;
+    for (i, c) in bytes[..n * 4].chunks_exact(4).enumerate() {
+        buf[i] = f32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+    }
+    Ok(n)
+}
+
+fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> Result<Ducker> {
+    let set = &job.settings;
+    if !set.duck_enabled {
+        return Ok(Ducker::none());
+    }
+    progress.begin_step(t("Finding the spoken passages (ducking)"));
+    let sr = job.sr() as f64;
+    let mut det = DuckDetector::new(
+        sr,
+        frames as i64,
+        set.duck_threshold_db,
+        set.duck_max_pause,
+        set.duck_fade_down,
+        set.duck_fade_up,
+    );
+    let mut r = BufReader::with_capacity(1 << 20, File::open(centre)?);
+    let mut buf = vec![0f32; 1 << 16];
+    let mut at = 0i64;
+    loop {
+        let n = read_f32(&mut r, &mut buf)?;
+        if n == 0 {
+            break;
+        }
+        det.feed(at, &buf[..n]);
+        at += n as i64;
+    }
+    let regions = det.finish();
+    progress.end_step();
+    let spoken: i64 = regions.iter().map(|(a, b)| b - a).sum();
+    progress.log(&tf(
+        "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
+        &[
+            ("n", &regions.len()),
+            (
+                "pc",
+                &format!("{:.0}", 100.0 * spoken as f64 / frames.max(1) as f64),
+            ),
+            ("db", &-set.duck_db),
+        ],
+    ));
+    Ok(Ducker::new(
+        regions,
+        sr,
+        set.duck_db,
+        set.duck_fade_down,
+        set.duck_fade_up,
+    ))
+}
+
+/// Mixes the original channels with the processed Centre, applies ducking,
+/// limiter and final levels, and streams the result into `writer_args`.
+fn mix(
+    job: &Job,
+    centre: &Path,
+    range: Option<(f64, f64)>,
+    writer_args: Vec<String>,
+    progress: &Progress,
+    label: &str,
+) -> Result<()> {
+    let set = &job.settings;
+    let sr = job.sr() as f64;
+    let frames = match range {
+        Some((_, len)) => (len * sr).round() as u64,
+        None => job.frames(),
+    };
+    let mut ducker = duck_regions(job, centre, frames, progress)?;
+
+    let mut dec_args = Vec::new();
+    if let Some((t0, len)) = range {
+        dec_args.extend([s("-ss"), format!("{t0:.3}"), s("-t"), format!("{len:.3}")]);
+    }
+    dec_args.extend([
+        s("-i"),
+        job.input.to_string_lossy().into(),
+        s("-map"),
+        format!("0:a:{}", job.stream.audio_index),
+        s("-c:a"),
+        s("pcm_f32le"),
+        s("-f"),
+        s("f32le"),
+        s("pipe:1"),
+    ]);
+    let mut dec = ffmpeg::spawn_reader(&dec_args)?;
+    let mut enc = ffmpeg::spawn_writer(&writer_args)?;
+    let drain = |c: &mut std::process::Child| {
+        let mut e = c.stderr.take().unwrap();
+        std::thread::spawn(move || {
+            let mut s = String::new();
+            let _ = e.read_to_string(&mut s);
+            s
+        })
+    };
+    let dec_err = drain(&mut dec);
+    let enc_err = drain(&mut enc);
+    let mut din = BufReader::with_capacity(1 << 20, dec.stdout.take().unwrap());
+    let mut cin = BufReader::with_capacity(1 << 20, File::open(centre)?);
+    let mut eout = BufWriter::with_capacity(1 << 20, enc.stdin.take().unwrap());
+
+    let la_main = 5.0f32;
+    let la_lfe = 10.0f32;
+    let delay = Limiter::lookahead(sr, la_main).max(Limiter::lookahead(sr, la_lfe));
+    let mut lims: Vec<Limiter> = (0..6)
+        .map(|c| {
+            if c == 3 {
+                Limiter::new(sr, set.limiter_db, la_lfe, 250.0, delay)
+            } else {
+                Limiter::new(sr, set.limiter_db, la_main, 50.0, delay)
+            }
+        })
+        .collect();
+    let finals: Vec<f32> = set.final_db.iter().map(|&d| db(d)).collect();
+    // A safety limiter only for channels whose final level is raised above
+    // the limiter ceiling; the others go through a plain delay to stay aligned.
+    let sdelay = Limiter::lookahead(sr, 1.0);
+    let mut safety: Vec<Option<Limiter>> = set
+        .final_db
+        .iter()
+        .map(|&d| {
+            if set.limiter_db + d > -0.1 {
+                Some(Limiter::new(sr, -0.1, 1.0, 50.0, sdelay))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let any_safety = safety.iter().any(|l| l.is_some());
+    let mut delays: Vec<VecDeque<f32>> = vec![VecDeque::new(); 6];
+    let mut outq: Vec<VecDeque<f32>> = vec![VecDeque::new(); 6];
+
+    const BLOCK: usize = 8192;
+    let mut ib = vec![0f32; BLOCK * 6];
+    let mut cb = vec![0f32; BLOCK];
+    let mut ob: Vec<u8> = Vec::with_capacity(BLOCK * 6 * 4 * 2);
+    let mut pos: u64 = 0;
+    let mut emitted: u64 = 0;
+    let total = frames;
+    loop {
+        if progress.cancelled() {
+            let _ = dec.kill();
+            let _ = enc.kill();
+            bail!(t("stopped by the user"));
+        }
+        let n = read_f32(&mut din, &mut ib)? / 6;
+        let m = if n > 0 {
+            read_f32(&mut cin, &mut cb[..n])?
+        } else {
+            0
+        };
+        cb[m..n].fill(0.0);
+        // after the input ends, flush the delay lines with zeros
+        let feed_len = if n == 0 {
+            delay + if any_safety { sdelay } else { 0 } + 1
+        } else {
+            n
+        };
+        for k in 0..feed_len {
+            let duck = if k < n {
+                ducker.gain(pos as i64 + k as i64)
+            } else {
+                1.0
+            };
+            for c in 0..6 {
+                let x = if k >= n {
+                    0.0
+                } else if c == 2 {
+                    cb[k]
+                } else if c == 3 {
+                    ib[k * 6 + c]
+                } else {
+                    ib[k * 6 + c] * duck
+                };
+                let Some(y) = lims[c].process(x) else {
+                    continue;
+                };
+                let y = y * finals[c];
+                let z = if !any_safety {
+                    Some(y)
+                } else if let Some(l) = &mut safety[c] {
+                    l.process(y)
+                } else {
+                    delays[c].push_back(y);
+                    if delays[c].len() > sdelay {
+                        delays[c].pop_front()
+                    } else {
+                        None
+                    }
+                };
+                if let Some(z) = z {
+                    outq[c].push_back(z);
+                }
+            }
+        }
+        pos += n as u64;
+        let ready = outq.iter().map(|q| q.len()).min().unwrap_or(0);
+        let take = ready.min(pos.saturating_sub(emitted) as usize);
+        ob.clear();
+        for _ in 0..take {
+            for q in outq.iter_mut() {
+                ob.extend_from_slice(&q.pop_front().unwrap().to_le_bytes());
+            }
+        }
+        emitted += take as u64;
+        eout.write_all(&ob)?;
+        let f = (pos as f64 / total.max(1) as f64).min(1.0);
+        progress.set(f, &format!("{label} : {:.0} %", f * 100.0));
+        if n == 0 {
+            break;
+        }
+    }
+    eout.flush()?;
+    drop(eout);
+    let _ = dec.wait();
+    let st = enc.wait()?;
+    let de = dec_err.join().unwrap_or_default();
+    let ee = enc_err.join().unwrap_or_default();
+    if !st.success() {
+        bail!(tf(
+            "ffmpeg failed while writing: {err}",
+            &[("err", &ee.lines().last().unwrap_or(""))]
+        ));
+    }
+    if pos == 0 {
+        bail!(tf(
+            "no sound read from the film: {err}",
+            &[("err", &de.lines().last().unwrap_or(""))]
+        ));
+    }
+    let _ = de;
+    Ok(())
+}
+
+fn writer_for_export(job: &Job) -> Vec<String> {
+    let set = &job.settings;
+    let n_audio = job.info.audio.len();
+    let mut a = vec![
+        s("-i"),
+        job.input.to_string_lossy().into(),
+        s("-f"),
+        s("f32le"),
+        s("-ar"),
+        s(job.sr()),
+        s("-ac"),
+        s("6"),
+    ];
+    if !job.stream.layout.is_empty() {
+        a.extend([s("-ch_layout"), job.stream.layout.clone()]);
+    }
+    a.extend([s("-i"), s("pipe:0")]);
+    a.extend([s("-map"), s("0:v?"), s("-map"), s("1:a")]);
+    if set.keep_original_audio {
+        a.extend([s("-map"), s("0:a")]);
+    }
+    a.extend([
+        s("-map"),
+        s("0:s?"),
+        s("-map"),
+        s("0:t?"),
+        s("-map_metadata"),
+        s("0"),
+        s("-map_chapters"),
+        s("0"),
+        s("-c"),
+        s("copy"),
+    ]);
+    a.extend(set.codec.args());
+    a.extend([s("-metadata:s:a:0"), format!("title={}", set.track_title())]);
+    if !job.stream.language.is_empty() {
+        a.extend([
+            s("-metadata:s:a:0"),
+            format!("language={}", job.stream.language),
+        ]);
+    }
+    a.extend([s("-disposition:a:0"), s("default")]);
+    if set.keep_original_audio {
+        for i in 1..=n_audio {
+            a.extend([format!("-disposition:a:{i}"), s("0")]);
+        }
+    }
+    a.push(job.output.to_string_lossy().into());
+    a
+}
+
+/// Steps 3 to 5 for the whole film.
+pub fn export(job: &Job, progress: &Progress) -> Result<()> {
+    if job.output == job.input {
+        bail!(t("the output file must differ from the original film"));
+    }
+    let work = job.work_dir();
+    let centre = work.join("centre_traite.f32");
+    render_centre(job, &centre, None, progress)?;
+    let tmp_out = job.output.with_extension(format!(
+        "en-cours.{}",
+        job.output
+            .extension()
+            .map(|e| e.to_string_lossy().to_string())
+            .unwrap_or_else(|| "mkv".into())
+    ));
+    let mut job2 = Job {
+        input: job.input.clone(),
+        info: job.info.clone(),
+        stream: job.stream.clone(),
+        output: tmp_out.clone(),
+        settings: job.settings.clone(),
+    };
+    let args = writer_for_export(&job2);
+    let label = tf(
+        "Mixing and encoding ({codec})",
+        &[("codec", &job.settings.codec.label())],
+    );
+    progress.begin_step(&label);
+    let r = mix(
+        &job2,
+        &centre,
+        None,
+        args,
+        progress,
+        t("Mixing and encoding"),
+    );
+    progress.end_step();
+    if let Err(e) = r {
+        let _ = fs::remove_file(&tmp_out);
+        return Err(e);
+    }
+    fs::rename(&tmp_out, &job.output).context(t("cannot rename the final file"))?;
+    job2.output = job.output.clone();
+    // check
+    let out = ffmpeg::probe(&job.output)?;
+    let first = out
+        .audio
+        .first()
+        .context(t("the output file has no audio track"))?;
+    let dd = (out.duration - job.info.duration).abs();
+    progress.log(&tf(
+        "Check: {track}; duration {d} (difference {dd} s).",
+        &[
+            ("track", &first.describe()),
+            ("d", &crate::hms(out.duration)),
+            ("dd", &format!("{dd:.1}")),
+        ],
+    ));
+    if first.channels != 6 || dd > 2.0 {
+        bail!(t(
+            "the output file does not look right (channels or duration): check it before using it"
+        ));
+    }
+    let _ = fs::remove_file(&centre);
+    Ok(())
+}
+
+/// Renders a 30 s excerpt, original and processed, as WAV files to listen to.
+pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(PathBuf, PathBuf)> {
+    let work = job.work_dir();
+    let centre = work.join("apercu_centre.f32");
+    let orig = work.join("apercu_original.wav");
+    let proc_ = work.join("apercu_traite.wav");
+    let t0 = t0.clamp(0.0, (job.info.duration - len).max(0.0));
+    ffmpeg::run(
+        &[
+            s("-ss"),
+            format!("{t0:.3}"),
+            s("-t"),
+            format!("{len:.3}"),
+            s("-i"),
+            job.input.to_string_lossy().into(),
+            s("-map"),
+            format!("0:a:{}", job.stream.audio_index),
+            s("-c:a"),
+            s("pcm_s16le"),
+            orig.to_string_lossy().into(),
+        ],
+        len,
+        progress,
+        t("Original excerpt"),
+    )?;
+    render_centre(job, &centre, Some((t0, len)), progress)?;
+    let mut w = vec![s("-f"), s("f32le"), s("-ar"), s(job.sr()), s("-ac"), s("6")];
+    if !job.stream.layout.is_empty() {
+        w.extend([s("-ch_layout"), job.stream.layout.clone()]);
+    }
+    w.extend([
+        s("-i"),
+        s("pipe:0"),
+        s("-c:a"),
+        s("pcm_s16le"),
+        proc_.to_string_lossy().into(),
+    ]);
+    mix(
+        job,
+        &centre,
+        Some((t0, len)),
+        w,
+        progress,
+        t("Processed excerpt"),
+    )?;
+    let _ = fs::remove_file(&centre);
+    Ok((orig, proc_))
+}
+
+pub fn clean(job: &Job) -> Result<()> {
+    let w = job.work_dir();
+    if w.exists() {
+        fs::remove_dir_all(&w)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn eq_filter_stays_short_enough_for_recent_ffmpeg() {
+        let set = Settings::default();
+        for sr in [44100, 48000, 96000] {
+            let f = eq_filter(&set.eq_points, 100.0, sr);
+            let n = f.matches("entry(").count();
+            assert!(n > 20 && n <= 80, "{n} entries at {sr} Hz");
+        }
+    }
+}

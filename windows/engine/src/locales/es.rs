@@ -1,0 +1,676 @@
+//! Spanish texts (key: the English text used in the sources).
+
+pub const STRINGS: &[(&str, &str)] = &[
+    (
+        "Choose a film with a 5.1 track",
+        "Elija una película con una pista 5.1",
+    ),
+    (
+        "Choose…",
+        "Elegir…",
+    ),
+    (
+        "Film:",
+        "Película:",
+    ),
+    (
+        "Audio track:",
+        "Pista de audio:",
+    ),
+    (
+        "Output file:",
+        "Archivo de salida:",
+    ),
+    (
+        "Voice (Centre channel)",
+        "Voz (canal central)",
+    ),
+    (
+        "Ambiance kept in the Centre:",
+        "Ambiente conservado en el central:",
+    ),
+    (
+        "Even voice level (normalisation, compressor, limiter)",
+        "Nivel de voz uniforme (normalización, compresor, limitador)",
+    ),
+    (
+        "Lower the ambiance while people speak (fronts and rears)",
+        "Bajar el ambiente mientras se habla (frontales y traseros)",
+    ),
+    (
+        "Enable ducking",
+        "Activar el ducking",
+    ),
+    (
+        "Reduction during dialogue:",
+        "Reducción durante los diálogos:",
+    ),
+    (
+        "Voice detection threshold:",
+        "Umbral de detección de la voz:",
+    ),
+    (
+        "Final level of each channel (after every effect)",
+        "Nivel final de cada canal (después de todos los efectos)",
+    ),
+    (
+        "Anti-clipping ceiling:",
+        "Techo anti-saturación:",
+    ),
+    (
+        "Format:",
+        "Formato:",
+    ),
+    (
+        "best",
+        "máxima",
+    ),
+    (
+        "fast (2× shorter)",
+        "rápida (2× más corta)",
+    ),
+    (
+        "Separation quality:",
+        "Calidad de separación:",
+    ),
+    (
+        "Graphics card",
+        "Tarjeta gráfica",
+    ),
+    (
+        "Keep the original audio tracks",
+        "Conservar las pistas de audio originales",
+    ),
+    (
+        "Excerpt from:",
+        "Fragmento a partir de:",
+    ),
+    (
+        "Listen to 30 s",
+        "Escuchar 30 s",
+    ),
+    (
+        "Renders a 30-second excerpt with the current settings, then plays it",
+        "Genera un fragmento de 30 segundos con los ajustes actuales y luego lo reproduce",
+    ),
+    (
+        "▶ Original",
+        "▶ Original",
+    ),
+    (
+        "▶ Processed",
+        "▶ Procesado",
+    ),
+    (
+        "Start the export",
+        "Iniciar la exportación",
+    ),
+    (
+        "Prepare",
+        "Preparar",
+    ),
+    (
+        "AI voice separation: the longest step, done once per film",
+        "Separación de voces por IA: el paso más largo, se hace una vez por película",
+    ),
+    (
+        "Stop",
+        "Detener",
+    ),
+    (
+        "Advanced settings…",
+        "Ajustes avanzados…",
+    ),
+    (
+        "Reset",
+        "Restablecer",
+    ),
+    (
+        "Show the result",
+        "Mostrar el resultado",
+    ),
+    (
+        "Clean up",
+        "Limpiar",
+    ),
+    (
+        "Delete this film's work files (about 5 GB for 2 hours)",
+        "Eliminar los archivos de trabajo de esta película (unos 5 GB para 2 horas)",
+    ),
+    (
+        "Quit",
+        "Salir",
+    ),
+    (
+        "Log",
+        "Registro",
+    ),
+    (
+        "Copy the log",
+        "Copiar el registro",
+    ),
+    (
+        "Processing",
+        "Procesamiento",
+    ),
+    (
+        "Help",
+        "Ayuda",
+    ),
+    (
+        "About",
+        "Acerca de",
+    ),
+    (
+        "This file has no 5.1 track (6 channels).",
+        "Este archivo no tiene ninguna pista 5.1 (6 canales).",
+    ),
+    (
+        "Separation done ✔",
+        "Separación hecha ✔",
+    ),
+    (
+        "Separation ready: listen to excerpts, adjust, then start the export.",
+        "Separación lista: escuche fragmentos, ajuste y luego inicie la exportación.",
+    ),
+    (
+        "Cancel",
+        "Cancelar",
+    ),
+    (
+        "Continue on the processor",
+        "Continuar con el procesador",
+    ),
+    (
+        "Excerpt ready: playing the processed result.",
+        "Fragmento listo: se reproduce el resultado procesado.",
+    ),
+    (
+        "Films and audio",
+        "Películas y audio",
+    ),
+    (
+        "Choose the film",
+        "Elegir la película",
+    ),
+    (
+        "Save the processed film",
+        "Guardar la película procesada",
+    ),
+    (
+        "Stopping…",
+        "Deteniendo…",
+    ),
+    (
+        "Default settings restored.",
+        "Ajustes predeterminados restablecidos.",
+    ),
+    (
+        "Work files deleted.",
+        "Archivos de trabajo eliminados.",
+    ),
+    (
+        "Advanced settings",
+        "Ajustes avanzados",
+    ),
+    (
+        "Voice loudness before compression:",
+        "Sonoridad de la voz antes de la compresión:",
+    ),
+    (
+        "Compressor threshold:",
+        "Umbral del compresor:",
+    ),
+    (
+        "Compression ratio:",
+        "Relación de compresión:",
+    ),
+    (
+        "Attack:",
+        "Ataque:",
+    ),
+    (
+        "Release:",
+        "Liberación:",
+    ),
+    (
+        "Final voice loudness:",
+        "Sonoridad final de la voz:",
+    ),
+    (
+        "Voice limiter threshold:",
+        "Umbral del limitador de voz:",
+    ),
+    (
+        "Voice peak level:",
+        "Nivel de pico de la voz:",
+    ),
+    (
+        "Ducking: longest pause within dialogue:",
+        "Ducking: pausa máxima dentro de un diálogo:",
+    ),
+    (
+        "Ducking: fade-down time:",
+        "Ducking: duración de la bajada:",
+    ),
+    (
+        "Ducking: fade-up time:",
+        "Ducking: duración de la subida:",
+    ),
+    (
+        "Name of the new track:",
+        "Nombre de la nueva pista:",
+    ),
+    (
+        "Model (bandit.onnx):",
+        "Modelo (bandit.onnx):",
+    ),
+    (
+        "Work folder:",
+        "Carpeta de trabajo:",
+    ),
+    (
+        "OK",
+        "Aceptar",
+    ),
+    (
+        "Front left",
+        "Delantero izquierdo",
+    ),
+    (
+        "Front right",
+        "Delantero derecho",
+    ),
+    (
+        "Centre",
+        "Central",
+    ),
+    (
+        "LFE (bass)",
+        "LFE (graves)",
+    ),
+    (
+        "Rear left",
+        "Trasero izquierdo",
+    ),
+    (
+        "Rear right",
+        "Trasero derecho",
+    ),
+    (
+        "AC3 640 kb/s (plays everywhere)",
+        "AC3 640 kb/s (se reproduce en todas partes)",
+    ),
+    (
+        "E-AC3 1024 kb/s (better quality)",
+        "E-AC3 1024 kb/s (mejor calidad)",
+    ),
+    (
+        "FLAC (lossless, large file)",
+        "FLAC (sin pérdidas, archivo grande)",
+    ),
+    (
+        "5.1 boosted voices",
+        "5.1 voces realzadas",
+    ),
+    (
+        "Voice separation: Bandit Plus model (K. N. Watcharasupat et al.),\nweights published by Music-Source-Separation-Training (ZFTurbo).",
+        "Separación de voces: modelo Bandit Plus (K. N. Watcharasupat et al.),\npesos publicados por Music-Source-Separation-Training (ZFTurbo).",
+    ),
+    (
+        "Duration {d}",
+        "Duración {d}",
+    ),
+    (
+        "Finished successfully: {file}",
+        "Terminado con éxito: {file}",
+    ),
+    (
+        "elapsed {t}",
+        "transcurrido {t}",
+    ),
+    (
+        "[voices+]",
+        "[voces+]",
+    ),
+    (
+        "cannot create {dir}",
+        "no se puede crear {dir}",
+    ),
+    (
+        "Centre channel already extracted: reused.",
+        "Canal central ya extraído: reutilizado.",
+    ),
+    (
+        "the chosen track has {n} channels: a 5.1 track (6 channels) is needed",
+        "la pista elegida tiene {n} canales: se necesita una pista 5.1 (6 canales)",
+    ),
+    (
+        "Extracting the Centre channel",
+        "Extracción del canal central",
+    ),
+    (
+        "Separation already done: reused.",
+        "Separación ya hecha: reutilizada.",
+    ),
+    (
+        "Voice separation on: {device}",
+        "Separación de voces en: {device}",
+    ),
+    (
+        "Measuring the processor speed…",
+        "Midiendo la velocidad del procesador…",
+    ),
+    (
+        "Reason: {reason}",
+        "Motivo: {reason}",
+    ),
+    (
+        "The graphics card could not be used",
+        "No se ha podido usar la tarjeta gráfica",
+    ),
+    (
+        "The voice separation will run on the processor, much more slowly: about {total} for this film ({per} s per 6-second block).\n\nContinue on the processor?",
+        "La separación de voces se ejecutará en el procesador, mucho más despacio: unos {total} para esta película ({per} s por bloque de 6 segundos).\n\n¿Continuar con el procesador?",
+    ),
+    (
+        "separation cancelled: the graphics card is not available",
+        "separación cancelada: la tarjeta gráfica no está disponible",
+    ),
+    (
+        "Voice separation",
+        "Separación de voces",
+    ),
+    (
+        "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
+        "Voz: sonoridad {i1} LUFS, luego {i2} LUFS tras la compresión; ganancias {g1} dB y {g2} dB.",
+    ),
+    (
+        "Measuring the voice loudness (1/2)",
+        "Midiendo la sonoridad de la voz (1/2)",
+    ),
+    (
+        "Measuring the voice loudness (2/2)",
+        "Midiendo la sonoridad de la voz (2/2)",
+    ),
+    (
+        "Processing the voice (Centre)",
+        "Procesando la voz (central)",
+    ),
+    (
+        "Finding the spoken passages (ducking)",
+        "Buscando los pasajes hablados (ducking)",
+    ),
+    (
+        "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
+        "{n} pasajes hablados, {pc} % de la película: ambiente bajado {db} dB durante ellos.",
+    ),
+    (
+        "stopped by the user",
+        "detenido por el usuario",
+    ),
+    (
+        "ffmpeg failed while writing: {err}",
+        "ffmpeg ha fallado al escribir: {err}",
+    ),
+    (
+        "no sound read from the film: {err}",
+        "no se ha leído ningún sonido de la película: {err}",
+    ),
+    (
+        "the output file must differ from the original film",
+        "el archivo de salida debe ser distinto de la película original",
+    ),
+    (
+        "Mixing and encoding ({codec})",
+        "Mezcla y codificación ({codec})",
+    ),
+    (
+        "Mixing and encoding",
+        "Mezcla y codificación",
+    ),
+    (
+        "cannot rename the final file",
+        "no se puede cambiar el nombre del archivo final",
+    ),
+    (
+        "the output file has no audio track",
+        "el archivo de salida no tiene pista de audio",
+    ),
+    (
+        "Check: {track}; duration {d} (difference {dd} s).",
+        "Control: {track}; duración {d} (diferencia {dd} s).",
+    ),
+    (
+        "the output file does not look right (channels or duration): check it before using it",
+        "el archivo de salida no parece correcto (canales o duración): compruébelo antes de usarlo",
+    ),
+    (
+        "Original excerpt",
+        "Fragmento original",
+    ),
+    (
+        "Processed excerpt",
+        "Fragmento procesado",
+    ),
+    (
+        "ONNX Runtime missing or invalid ({file}): {err}",
+        "ONNX Runtime ausente o no válido ({file}): {err}",
+    ),
+    (
+        "ONNX Runtime is not initialised",
+        "ONNX Runtime no está inicializado",
+    ),
+    (
+        "model not found: {file}",
+        "modelo no encontrado: {file}",
+    ),
+    (
+        "CUDA 12 / cuDNN 9 libraries not found ({libs})",
+        "bibliotecas CUDA 12 / cuDNN 9 no encontradas ({libs})",
+    ),
+    (
+        "graphics card (DirectML)",
+        "tarjeta gráfica (DirectML)",
+    ),
+    (
+        "graphics card (CUDA)",
+        "tarjeta gráfica (CUDA)",
+    ),
+    (
+        "processor (slow)",
+        "procesador (lento)",
+    ),
+    (
+        "processor (slow); graphics card unavailable: {err}",
+        "procesador (lento); tarjeta gráfica no disponible: {err}",
+    ),
+    (
+        "extracted Centre channel not found",
+        "canal central extraído no encontrado",
+    ),
+    (
+        "the extracted Centre channel is empty",
+        "el canal central extraído está vacío",
+    ),
+    (
+        "Resuming the separation at {pc} %.",
+        "Reanudando la separación en el {pc} %.",
+    ),
+    (
+        "unexpected model output ({n} values)",
+        "salida del modelo inesperada ({n} valores)",
+    ),
+    (
+        "stopped by the user: the separation will resume where it stopped",
+        "detenido por el usuario: la separación se reanudará donde se detuvo",
+    ),
+    (
+        "the model computation stopped",
+        "el cálculo del modelo se ha detenido",
+    ),
+    (
+        "Voice separation: {pc} %, about {eta} left",
+        "Separación de voces: {pc} %, quedan unos {eta}",
+    ),
+    (
+        "Separation: {model} s of model computation per 6-second block, {prep} s of preparation; about {eta} left.",
+        "Separación: {model} s de cálculo del modelo por bloque de 6 segundos, {prep} s de preparación; quedan unos {eta}.",
+    ),
+    (
+        "incomplete separation: {got} samples instead of {n}",
+        "separación incompleta: {got} muestras en lugar de {n}",
+    ),
+    (
+        "{tool} not found: put {tool} next to the program or install ffmpeg",
+        "{tool} no encontrado: coloque {tool} junto al programa o instale ffmpeg",
+    ),
+    (
+        "Track {n}: {codec} {layout} ({ch} channels, {sr} Hz)",
+        "Pista {n}: {codec} {layout} ({ch} canales, {sr} Hz)",
+    ),
+    (
+        "cannot start ffprobe",
+        "no se puede iniciar ffprobe",
+    ),
+    (
+        "ffprobe cannot read this file: {err}",
+        "ffprobe no puede leer este archivo: {err}",
+    ),
+    (
+        "unreadable ffprobe answer",
+        "respuesta de ffprobe ilegible",
+    ),
+    (
+        "cannot start ffmpeg",
+        "no se puede iniciar ffmpeg",
+    ),
+    (
+        "ffmpeg failed ({step}): {err}",
+        "ffmpeg ha fallado ({step}): {err}",
+    ),
+    (
+        "loudness measurement missing from the ffmpeg output",
+        "falta la medida de sonoridad en la salida de ffmpeg",
+    ),
+    (
+        "ONNX Runtime library not found next to the program",
+        "biblioteca ONNX Runtime no encontrada junto al programa",
+    ),
+    (
+        "missing value after {arg}",
+        "falta un valor después de {arg}",
+    ),
+    (
+        "unknown argument: {arg}",
+        "argumento desconocido: {arg}",
+    ),
+    (
+        "track {n} does not exist",
+        "la pista {n} no existe",
+    ),
+    (
+        "no 5.1 track in this file",
+        "no hay ninguna pista 5.1 en este archivo",
+    ),
+    (
+        "Work folder: {dir}",
+        "Carpeta de trabajo: {dir}",
+    ),
+    (
+        "ERROR:",
+        "ERROR:",
+    ),
+    (
+        "Menu",
+        "Menú",
+    ),
+    (
+        "Preferences",
+        "Preferencias",
+    ),
+    (
+        "Language not available",
+        "Idioma no disponible",
+    ),
+    (
+        "No translation is available for the language of your system ({code}). English is used instead.",
+        "No hay ninguna traducción disponible para el idioma de su sistema ({code}). Se utilizará el inglés en su lugar.",
+    ),
+    (
+        "Language:",
+        "Idioma:",
+    ),
+    (
+        "System language",
+        "Idioma del sistema",
+    ),
+    (
+        "Restart the application to apply this change of language.",
+        "Reinicie la aplicación para que este cambio de idioma tenga efecto.",
+    ),
+    (
+        "Help - Boost Voices 5.1",
+        "Ayuda - Boost Voices 5.1",
+    ),
+    (
+        "Click the button below to open the full manual in your browser.",
+        "Haga clic en el botón de abajo para abrir el manual completo en su navegador.",
+    ),
+    (
+        "Open the full manual in the browser",
+        "Abrir el manual completo en el navegador",
+    ),
+    (
+        "The detailed manual should be in {path}.",
+        "El manual detallado se encuentra en {path}.",
+    ),
+    (
+        "Version {version}",
+        "Versión {version}",
+    ),
+    (
+        "Clearer dialogue in 5.1 film soundtracks",
+        "Diálogos más claros en las bandas sonoras 5.1 de las películas",
+    ),
+    (
+        "Developed by {name}",
+        "Desarrollado por {name}",
+    ),
+    (
+        "Designed with the help of {link} (Anthropic)",
+        "Diseñado con la ayuda de {link} (Anthropic)",
+    ),
+    (
+        "Distributed under the GNU GPL v3 license",
+        "Distribuido bajo la licencia GNU GPL v3",
+    ),
+    (
+        "model: {err}",
+        "modelo: {err}",
+    ),
+    (
+        "{name}:",
+        "{name}:",
+    ),
+    (
+        "Clarity EQ on the voice:",
+        "Ecualizador de claridad en la voz:",
+    ),
+    (
+        "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
+        "Corta los graves de la voz y realza la zona de 2 a 6 kHz. 100 % = la curva de las macros de Audacity; redúzcala si el resultado suena demasiado agudo.",
+    ),
+    (
+        "A task is running. Stop it and quit?",
+        "Hay un proceso en curso. ¿Detenerlo y salir?",
+    ),
+    (
+        "Stopped.",
+        "Detenido.",
+    ),
+    (
+        "cannot read {file}",
+        "no se puede leer {file}",
+    ),
+];
