@@ -98,16 +98,26 @@ jobs:
             *.AppImage
             *.AppImage.sha256
           retention-days: 14
-      - name: Release notes (from CHANGELOG.md and CHANGELOG.fr.md)
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: tools/release-notes.sh "${GITHUB_REF_NAME#v}" > release-notes.md && cat release-notes.md
-      - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/v')
-        with:
-          name: Boost voices 5.1 ${{ github.ref_name }}
-          body_path: release-notes.md
-          files: |
-            *.deb
-            *.deb.sha256
-            *.AppImage
-            *.AppImage.sha256
+      # A release is published for each new version: when VERSION changes on
+      # main (or when a v* tag is pushed), the release vX.Y.Z is created with
+      # its tag, its notes (CHANGELOG.md + CHANGELOG.fr.md) and the packages.
+      # An existing release is never modified from main; a tag push replaces
+      # its files.
+      - name: Publish the release of this version
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(tr -d '[:space:]' < VERSION)"
+          files=(./*.deb ./*.deb.sha256 ./*.AppImage ./*.AppImage.sha256)
+          if gh release view "$v" > /dev/null 2>&1; then
+            if [ "$GITHUB_REF_TYPE" = tag ]; then
+              gh release upload "$v" "${files[@]}" --clobber
+            else
+              echo "Release $v already exists: nothing to publish."
+            fi
+            exit 0
+          fi
+          tools/release-notes.sh "${v#v}" > release-notes.md
+          gh release create "$v" "${files[@]}" --target "$GITHUB_SHA" \
+            --title "Boost voices 5.1 $v" --notes-file release-notes.md --latest

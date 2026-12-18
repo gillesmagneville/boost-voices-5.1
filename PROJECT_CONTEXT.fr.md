@@ -115,7 +115,7 @@ screenshots/          captures d'écran du README
 tools/                conversion et vérification du modèle, release-notes.sh
 build-deb.sh          paquet Debian (fpm)
 build-appimage.sh     AppImage (quick-sharun, ffmpeg inclus), --test
-.github/workflows/    build.yml : modèle, tests, .deb, AppImage, release sur tag v*
+.github/workflows/    build.yml : modèle, tests, .deb, AppImage, release de chaque nouvelle VERSION
 VERSION               la version (lue à la compilation, voir build.rs)
 ```
 
