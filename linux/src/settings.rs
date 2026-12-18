@@ -25,6 +25,8 @@ pub struct Settings {
     pub eq_enabled: bool,
     /// (frequency Hz, gain dB) points of the voice EQ curve.
     pub eq_points: Vec<(f32, f32)>,
+    /// Strength of the EQ curve in % (100 = the curve as given).
+    pub eq_strength: f32,
     pub voice_processing: bool,
     pub loudness1_lufs: f32,
     pub comp_threshold_db: f32,
@@ -102,6 +104,7 @@ impl Default for Settings {
             overlap: 4,
             use_gpu: true,
             eq_enabled: true,
+            eq_strength: 50.0,
             eq_points: vec![
                 (20.0, -40.0),
                 (80.0, -12.0),
@@ -150,12 +153,10 @@ pub fn default_model_path() -> PathBuf {
     if let Some(p) = std::env::var_os("BOOST_VOICES_MODEL") {
         return PathBuf::from(p);
     }
-    if let Ok(me) = std::env::current_exe() {
-        if let Some(d) = me.parent() {
-            let p = d.join("bandit.onnx");
-            if p.exists() {
-                return p;
-            }
+    for d in crate::resource_dirs() {
+        let p = d.join("bandit.onnx");
+        if p.exists() {
+            return p;
         }
     }
     dirs()
@@ -183,7 +184,14 @@ impl Settings {
         config_file()
             .and_then(|p| std::fs::read(p).ok())
             .or_else(|| old_config_file().and_then(|p| std::fs::read(p).ok()))
-            .and_then(|b| serde_json::from_slice(&b).ok())
+            .and_then(|b| serde_json::from_slice::<Settings>(&b).ok())
+            .map(|mut s| {
+                // The program may have moved (archive, .deb, AppImage).
+                if !s.model_path.exists() {
+                    s.model_path = default_model_path();
+                }
+                s
+            })
             .unwrap_or_default()
     }
     pub fn save(&self) {

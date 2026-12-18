@@ -10,8 +10,13 @@ mod stft;
 mod ui;
 
 /// Version from the VERSION file (bumped by build-deb.sh).
+/// Version: the VERSION file, or BOOST_VOICES_VERSION at build time (the
+/// packaging scripts set it to the version being built).
 pub fn version() -> &'static str {
-    include_str!("../VERSION").trim()
+    match option_env!("BOOST_VOICES_VERSION") {
+        Some(v) if !v.is_empty() => v,
+        _ => include_str!("../VERSION").trim(),
+    }
 }
 
 use anyhow::{Result, anyhow, bail};
@@ -25,18 +30,40 @@ pub fn hms(secs: f64) -> String {
     format!("{}:{:02}:{:02}", s / 3600, s % 3600 / 60, s % 60)
 }
 
+/// Folders where the program's files may be: next to the executable, inside
+/// an AppImage ($APPDIR/share/boost-voices) and the .deb layout.
+pub fn resource_dirs() -> Vec<PathBuf> {
+    let mut v = Vec::new();
+    if let Some(d) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|p| p.to_path_buf()))
+    {
+        v.push(d.clone());
+        v.push(d.join("lib"));
+    }
+    if let Some(a) = std::env::var_os("APPDIR") {
+        let a = PathBuf::from(a);
+        v.push(a.join("share/boost-voices"));
+        v.push(a.join("share/boost-voices/lib"));
+    }
+    if !cfg!(windows) {
+        v.push(PathBuf::from("/usr/lib/boost-voices"));
+        v.push(PathBuf::from("/usr/share/boost-voices"));
+    }
+    v
+}
+
 /// Finds the ONNX Runtime library (next to the program, or ORT_DYLIB_PATH).
 pub fn ort_library() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("ORT_DYLIB_PATH") {
         return Some(PathBuf::from(p));
     }
-    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
     let names: &[&str] = if cfg!(windows) {
         &["onnxruntime.dll"]
     } else {
         &["libonnxruntime.so"]
     };
-    for d in [dir.clone(), dir.join("lib"), dir.join("onnxruntime")] {
+    for d in resource_dirs() {
         for n in names {
             if d.join(n).exists() {
                 return Some(d.join(n));
