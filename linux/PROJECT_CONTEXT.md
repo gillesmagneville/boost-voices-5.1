@@ -109,7 +109,7 @@ screenshots/          screenshots of the README
 tools/                model conversion and checks, release-notes.sh
 build-deb.sh          Debian package (fpm)
 build-appimage.sh     AppImage (quick-sharun, ffmpeg included), --test
-.github/workflows/    build.yml: model, tests, .deb, AppImage, release on tag v*
+.github/workflows/    build.yml: model, tests, .deb, AppImage, release of each new VERSION
 VERSION               the version (read at compile time, see build.rs)
 ```
 
