@@ -170,6 +170,11 @@ pub fn default_work_dir() -> PathBuf {
 }
 
 fn config_file() -> Option<PathBuf> {
+    dirs().map(|d| d.config_dir().join("settings.json"))
+}
+
+/// Name used by version 0.1, still read when settings.json does not exist yet.
+fn old_config_file() -> Option<PathBuf> {
     dirs().map(|d| d.config_dir().join("reglages.json"))
 }
 
@@ -177,6 +182,7 @@ impl Settings {
     pub fn load() -> Self {
         config_file()
             .and_then(|p| std::fs::read(p).ok())
+            .or_else(|| old_config_file().and_then(|p| std::fs::read(p).ok()))
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default()
     }

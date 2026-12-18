@@ -125,6 +125,7 @@ fn icon_dirs() -> Vec<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
             v.push(d.join("../share/icons"));
+            v.push(d.join("../../share/icons"));
             v.push(d.join("icons"));
             v.push(d.join("../../assets/icons"));
             v.push(d.join("../../../assets/icons"));
@@ -625,6 +626,7 @@ fn docs_dirs() -> Vec<PathBuf> {
         if let Some(d) = exe.parent() {
             v.push(d.join("docs"));
             v.push(d.join("../share/boost-voices/docs"));
+            v.push(d.join("../../share/boost-voices/docs"));
             v.push(d.join("../../docs"));
             v.push(d.join("../../../docs"));
         }
@@ -635,8 +637,16 @@ fn docs_dirs() -> Vec<PathBuf> {
 
 /// The manual in the interface language, or the English one.
 fn manual_path() -> Option<PathBuf> {
+    // French is the reference manual (no suffix), as in Planche-Contact.
+    let name_of = |l: &str| {
+        if l == "fr" {
+            "boost-voices-manual.html".to_string()
+        } else {
+            format!("boost-voices-manual.{l}.html")
+        }
+    };
     let lang = crate::i18n::language();
-    for name in [format!("boost-voices-manual.{lang}.html"), "boost-voices-manual.en.html".to_string()] {
+    for name in [name_of(lang), name_of("en"), name_of("fr")] {
         for d in docs_dirs() {
             let p = d.join(&name);
             if p.exists() {
