@@ -1,0 +1,172 @@
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+pub const CHANNELS: [&str; 6] = [
+    "Avant gauche",
+    "Avant droite",
+    "Centre",
+    "LFE (basses)",
+    "Arrière gauche",
+    "Arrière droite",
+];
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Settings {
+    /// Level of music + effects kept in the Centre, in dB (−12 = original tool).
+    pub ambiance_db: f32,
+    /// 4 = as the original tool, 2 = twice as fast.
+    pub overlap: usize,
+    pub use_gpu: bool,
+
+    pub eq_enabled: bool,
+    /// (frequency Hz, gain dB) points of the voice EQ curve.
+    pub eq_points: Vec<(f32, f32)>,
+    pub voice_processing: bool,
+    pub loudness1_lufs: f32,
+    pub comp_threshold_db: f32,
+    pub comp_ratio: f32,
+    pub comp_knee_db: f32,
+    pub comp_attack_ms: f32,
+    pub comp_release_ms: f32,
+    pub loudness2_lufs: f32,
+    pub voice_limit_db: f32,
+    pub voice_ceiling_db: f32,
+
+    pub duck_enabled: bool,
+    pub duck_db: f32,
+    pub duck_threshold_db: f32,
+    pub duck_max_pause: f32,
+    pub duck_fade_down: f32,
+    pub duck_fade_up: f32,
+
+    /// Peak ceiling of the per-channel limiter, in dBFS.
+    pub limiter_db: f32,
+    /// Final level of each channel, applied after every effect (dB).
+    pub final_db: [f32; 6],
+
+    pub codec: Codec,
+    pub keep_original_audio: bool,
+    pub track_title: String,
+    pub model_path: PathBuf,
+    pub work_dir: PathBuf,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Codec {
+    Ac3,
+    Eac3,
+    Flac,
+}
+
+impl Codec {
+    pub const ALL: [Codec; 3] = [Codec::Ac3, Codec::Eac3, Codec::Flac];
+    pub fn label(self) -> &'static str {
+        match self {
+            Codec::Ac3 => "AC3 640 kb/s (lu partout)",
+            Codec::Eac3 => "E-AC3 1024 kb/s (meilleure qualité)",
+            Codec::Flac => "FLAC (sans perte, gros fichier)",
+        }
+    }
+    pub fn args(self) -> Vec<String> {
+        let v: &[&str] = match self {
+            Codec::Ac3 => &["-c:a:0", "ac3", "-b:a:0", "640k"],
+            Codec::Eac3 => &["-c:a:0", "eac3", "-b:a:0", "1024k"],
+            Codec::Flac => &["-c:a:0", "flac", "-sample_fmt:a:0", "s32"],
+        };
+        v.iter().map(|s| s.to_string()).collect()
+    }
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            ambiance_db: -12.0,
+            overlap: 4,
+            use_gpu: true,
+            eq_enabled: true,
+            eq_points: vec![
+                (20.0, -40.0),
+                (80.0, -12.0),
+                (150.0, -4.0),
+                (300.0, -2.0),
+                (1000.0, 0.0),
+                (2000.0, 3.0),
+                (3500.0, 5.0),
+                (6000.0, 3.0),
+                (8000.0, 0.0),
+                (20000.0, 0.0),
+            ],
+            voice_processing: true,
+            loudness1_lufs: -23.0,
+            comp_threshold_db: -30.0,
+            comp_ratio: 3.0,
+            comp_knee_db: 8.0,
+            comp_attack_ms: 15.0,
+            comp_release_ms: 250.0,
+            loudness2_lufs: -18.0,
+            voice_limit_db: -3.0,
+            voice_ceiling_db: -1.0,
+            duck_enabled: true,
+            duck_db: -12.0,
+            duck_threshold_db: -36.0,
+            duck_max_pause: 1.5,
+            duck_fade_down: 0.4,
+            duck_fade_up: 0.5,
+            limiter_db: -1.0,
+            final_db: [-3.0, -3.0, 0.0, 0.0, -3.0, -3.0],
+            codec: Codec::Ac3,
+            keep_original_audio: true,
+            track_title: "5.1 voix renforcées".into(),
+            model_path: default_model_path(),
+            work_dir: default_work_dir(),
+        }
+    }
+}
+
+fn dirs() -> Option<directories::ProjectDirs> {
+    directories::ProjectDirs::from("", "", "boost-voices")
+}
+
+pub fn default_model_path() -> PathBuf {
+    if let Ok(me) = std::env::current_exe() {
+        if let Some(d) = me.parent() {
+            let p = d.join("bandit.onnx");
+            if p.exists() {
+                return p;
+            }
+        }
+    }
+    dirs()
+        .map(|d| d.data_dir().join("bandit.onnx"))
+        .unwrap_or_else(|| "bandit.onnx".into())
+}
+
+pub fn default_work_dir() -> PathBuf {
+    dirs()
+        .map(|d| d.cache_dir().to_path_buf())
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+fn config_file() -> Option<PathBuf> {
+    dirs().map(|d| d.config_dir().join("reglages.json"))
+}
+
+impl Settings {
+    pub fn load() -> Self {
+        config_file()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+    pub fn save(&self) {
+        if let Some(p) = config_file() {
+            if let Some(d) = p.parent() {
+                let _ = std::fs::create_dir_all(d);
+            }
+            if let Ok(b) = serde_json::to_vec_pretty(self) {
+                let _ = std::fs::write(p, b);
+            }
+        }
+    }
+}

@@ -1,0 +1,415 @@
+//! Voice separation with the Bandit Plus model (ONNX), streamed over a raw
+//! mono f32 file at 44.1 kHz, with the same chunking, fades and edge padding
+//! as Music-Source-Separation-Training's `demix`. Resumable.
+
+use crate::Progress;
+use crate::stft::{N_FREQ, Stft};
+use anyhow::{Context, Result, anyhow, bail};
+use ort::session::Session;
+use ort::value::TensorRef;
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+
+pub const MODEL_SR: u32 = 44100;
+pub const CHUNK: usize = 264_600;
+const STATE_MAGIC: u32 = 0x4256_3531; // "BV51"
+
+/// Which device the model ended up running on.
+#[derive(Clone, Debug)]
+#[allow(dead_code)]
+pub struct Device {
+    pub label: String,
+    pub gpu: bool,
+}
+
+static ENV: std::sync::OnceLock<ort::environment::Environment> = std::sync::OnceLock::new();
+
+pub fn ort_init(dylib: &Path) -> Result<()> {
+    let env = ort::init_from(dylib)
+        .map_err(|e| {
+            anyhow!(
+                "ONNX Runtime introuvable ou invalide ({}) : {e}",
+                dylib.display()
+            )
+        })?
+        .with_name("boost-voices")
+        .build()
+        .map_err(|e| anyhow!("ONNX Runtime : {e}"))?;
+    let _ = ENV.set(env);
+    Ok(())
+}
+
+fn builder() -> Result<ort::session::builder::SessionBuilder> {
+    let env = ENV
+        .get()
+        .ok_or_else(|| anyhow!("ONNX Runtime n'est pas initialisé"))?;
+    Session::builder(env).map_err(|e| anyhow!("ONNX Runtime : {e}"))
+}
+
+/// Opens the model, on the GPU when possible, otherwise on the CPU.
+pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
+    if !model.exists() {
+        bail!("modèle introuvable : {}", model.display());
+    }
+    let mut gpu_err = String::new();
+    if use_gpu {
+        let attempt = (|| -> Result<Session> {
+            #[cfg(windows)]
+            let b = builder()?
+                .with_memory_pattern(false)
+                .map_err(|e| anyhow!("{e}"))?
+                .with_parallel_execution(false)
+                .map_err(|e| anyhow!("{e}"))?
+                .with_execution_providers([ort::ep::DirectML::default().build().error_on_failure()])
+                .map_err(|e| anyhow!("{e}"))?;
+            #[cfg(not(windows))]
+            let b = builder()?
+                .with_execution_providers([ort::ep::CUDA::default().build().error_on_failure()])
+                .map_err(|e| anyhow!("{e}"))?;
+            let mut b = b;
+            b.commit_from_file(model).map_err(|e| anyhow!("{e}"))
+        })();
+        match attempt {
+            Ok(s) => {
+                let label = if cfg!(windows) {
+                    "carte graphique (DirectML)"
+                } else {
+                    "carte graphique (CUDA)"
+                };
+                return Ok((
+                    s,
+                    Device {
+                        label: label.into(),
+                        gpu: true,
+                    },
+                ));
+            }
+            Err(e) => gpu_err = format!(" ; carte graphique indisponible : {e}"),
+        }
+    }
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4);
+    let mut b = builder()?
+        .with_intra_threads(threads)
+        .map_err(|e| anyhow!("{e}"))?;
+    let s = b.commit_from_file(model).map_err(|e| anyhow!("{e}"))?;
+    Ok((
+        s,
+        Device {
+            label: format!("processeur (lent){gpu_err}"),
+            gpu: false,
+        },
+    ))
+}
+
+pub struct SepFiles {
+    pub input: PathBuf,  // raw f32 mono 44.1 kHz
+    pub speech: PathBuf, // raw f32 mono 44.1 kHz
+    pub rest: PathBuf,   // music + effects, raw f32 mono 44.1 kHz
+    pub state: PathBuf,
+    pub done: PathBuf,
+}
+
+impl SepFiles {
+    pub fn in_dir(dir: &Path) -> Self {
+        SepFiles {
+            input: dir.join("centre_44k.f32"),
+            speech: dir.join("voix_44k.f32"),
+            rest: dir.join("ambiance_44k.f32"),
+            state: dir.join("separation.state"),
+            done: dir.join("separation.ok"),
+        }
+    }
+}
+
+struct Padded {
+    file: File,
+    n: usize,
+    pb: usize,
+}
+
+impl Padded {
+    fn len(&self) -> usize {
+        self.n + 2 * self.pb
+    }
+    fn map(&self, p: usize) -> usize {
+        let q = p as isize - self.pb as isize;
+        let n = self.n as isize;
+        let q = if q < 0 {
+            -q
+        } else if q >= n {
+            2 * (n - 1) - q
+        } else {
+            q
+        };
+        q.clamp(0, n - 1) as usize
+    }
+    /// Reads padded samples [start, start+count).
+    fn read(&mut self, start: usize, count: usize) -> Result<Vec<f32>> {
+        let idx: Vec<usize> = (start..start + count).map(|p| self.map(p)).collect();
+        let lo = *idx.iter().min().unwrap();
+        let hi = *idx.iter().max().unwrap();
+        let mut raw = vec![0u8; (hi - lo + 1) * 4];
+        self.file.seek(SeekFrom::Start(lo as u64 * 4))?;
+        self.file.read_exact(&mut raw)?;
+        Ok(idx
+            .iter()
+            .map(|&q| {
+                let o = (q - lo) * 4;
+                f32::from_le_bytes([raw[o], raw[o + 1], raw[o + 2], raw[o + 3]])
+            })
+            .collect())
+    }
+}
+
+fn write_f32(f: &mut File, v: &[f32]) -> Result<()> {
+    let mut b = Vec::with_capacity(v.len() * 4);
+    for x in v {
+        b.extend_from_slice(&x.to_le_bytes());
+    }
+    f.write_all(&b)?;
+    Ok(())
+}
+
+struct State {
+    next: usize,
+    written: usize,
+    acc: Vec<f32>, // [speech C][rest C][counter C]
+}
+
+fn save_state(path: &Path, n: usize, overlap: usize, st: &State) -> Result<()> {
+    let mut b = Vec::new();
+    for v in [
+        STATE_MAGIC as u64,
+        n as u64,
+        overlap as u64,
+        st.next as u64,
+        st.written as u64,
+    ] {
+        b.extend_from_slice(&v.to_le_bytes());
+    }
+    for x in &st.acc {
+        b.extend_from_slice(&x.to_le_bytes());
+    }
+    let tmp = path.with_extension("tmp");
+    fs::write(&tmp, &b)?;
+    fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+fn load_state(path: &Path, n: usize, overlap: usize) -> Option<State> {
+    let b = fs::read(path).ok()?;
+    if b.len() != 40 + 3 * CHUNK * 4 {
+        return None;
+    }
+    let u = |i: usize| u64::from_le_bytes(b[i * 8..i * 8 + 8].try_into().unwrap()) as usize;
+    if u(0) != STATE_MAGIC as usize || u(1) != n || u(2) != overlap {
+        return None;
+    }
+    let acc = b[40..]
+        .chunks_exact(4)
+        .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+        .collect();
+    Some(State {
+        next: u(3),
+        written: u(4),
+        acc,
+    })
+}
+
+/// Separates `files.input` into `files.speech` and `files.rest`.
+/// `overlap` is 4 (as the original tool) or 2 (twice as fast).
+pub fn separate(
+    session: &mut Session,
+    files: &SepFiles,
+    overlap: usize,
+    progress: &Progress,
+) -> Result<()> {
+    if files.done.exists() {
+        progress.log("Séparation déjà faite : réutilisée.");
+        return Ok(());
+    }
+    let overlap = overlap.clamp(1, 8);
+    let n = (fs::metadata(&files.input)
+        .context("centre extrait introuvable")?
+        .len()
+        / 4) as usize;
+    if n == 0 {
+        bail!("le canal Centre extrait est vide");
+    }
+    let step = CHUNK / overlap;
+    let border = CHUNK - step;
+    let fade = CHUNK / 10;
+    let pb = if n > 2 * border { border } else { 0 };
+    let mut src = Padded {
+        file: File::open(&files.input)?,
+        n,
+        pb,
+    };
+    let np = src.len();
+
+    let mut st = match load_state(&files.state, n, overlap) {
+        Some(s) => {
+            progress.log(&format!(
+                "Reprise de la séparation à {:.0} %.",
+                100.0 * s.next as f64 / np as f64
+            ));
+            s
+        }
+        None => State {
+            next: 0,
+            written: 0,
+            acc: vec![0.0; 3 * CHUNK],
+        },
+    };
+    let open = |p: &Path, len: usize| -> Result<File> {
+        let f = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(false)
+            .open(p)?;
+        f.set_len(len as u64 * 4)?;
+        let mut f = f;
+        f.seek(SeekFrom::End(0))?;
+        Ok(f)
+    };
+    let mut out_s = open(&files.speech, st.written)?;
+    let mut out_r = open(&files.rest, st.written)?;
+
+    let window: Vec<f32> = (0..CHUNK)
+        .map(|j| {
+            if fade > 1 && j < fade {
+                j as f32 / (fade - 1) as f32
+            } else if fade > 1 && j >= CHUNK - fade {
+                (CHUNK - 1 - j) as f32 / (fade - 1) as f32
+            } else {
+                1.0
+            }
+        })
+        .collect();
+    let stft = Stft::new();
+    let t = Stft::n_frames(CHUNK);
+    let total_chunks = np.div_ceil(step);
+    let started = std::time::Instant::now();
+    let first_chunk = st.next / step;
+    let mut since_save = 0;
+
+    // Emits finalized padded positions [st.next, upto) from the accumulator front.
+    let emit = |st: &mut State, upto: usize, out_s: &mut File, out_r: &mut File| -> Result<()> {
+        let cnt = upto - st.next;
+        let mut vs = Vec::with_capacity(cnt);
+        let mut vr = Vec::with_capacity(cnt);
+        for j in 0..cnt {
+            let p = st.next + j;
+            if p < pb || p >= pb + n {
+                continue;
+            }
+            let c = st.acc[2 * CHUNK + j];
+            let (a, b) = if c > 0.0 {
+                (st.acc[j] / c, st.acc[CHUNK + j] / c)
+            } else {
+                (0.0, 0.0)
+            };
+            vs.push(if a.is_finite() { a } else { 0.0 });
+            vr.push(if b.is_finite() { b } else { 0.0 });
+        }
+        write_f32(out_s, &vs)?;
+        write_f32(out_r, &vr)?;
+        st.written += vs.len();
+        for k in 0..3 {
+            let buf = &mut st.acc[k * CHUNK..(k + 1) * CHUNK];
+            buf.copy_within(cnt.., 0);
+            buf[CHUNK - cnt..].fill(0.0);
+        }
+        st.next = upto;
+        Ok(())
+    };
+
+    while st.next < np {
+        if progress.cancelled() {
+            out_s.flush()?;
+            out_r.flush()?;
+            save_state(&files.state, n, overlap, &st)?;
+            bail!("arrêt demandé : la séparation reprendra là où elle s'est arrêtée");
+        }
+        let i = st.next;
+        let len = (np - i).min(CHUNK);
+        let mut part = src.read(i, len)?;
+        if len < CHUNK {
+            let reflect = len > CHUNK / 2;
+            for j in len..CHUNK {
+                let v = if reflect {
+                    part[2 * (len - 1) - j]
+                } else {
+                    0.0
+                };
+                part.push(v);
+            }
+        }
+        let spec = stft.forward(&part);
+        let outputs = session
+            .run(ort::inputs!["spec" => TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?])
+            .map_err(|e| anyhow!("modèle : {e}"))?;
+        let (_, y) = outputs["stems"]
+            .try_extract_tensor::<f32>()
+            .map_err(|e| anyhow!("modèle : {e}"))?;
+        let plane = N_FREQ * t * 2;
+        if y.len() != 3 * plane {
+            bail!("sortie du modèle inattendue ({} valeurs)", y.len());
+        }
+        let speech = stft.inverse(&y[..plane], t, CHUNK);
+        let rest_spec: Vec<f32> = (0..plane)
+            .map(|k| y[plane + k] + y[2 * plane + k])
+            .collect();
+        let rest = stft.inverse(&rest_spec, t, CHUNK);
+        drop(outputs);
+
+        let first = i == 0;
+        let last = i + step >= np;
+        for j in 0..len {
+            let mut w = window[j];
+            if (first && j < fade) || (last && j >= CHUNK - fade) {
+                w = 1.0;
+            }
+            st.acc[j] += speech[j] * w;
+            st.acc[CHUNK + j] += rest[j] * w;
+            st.acc[2 * CHUNK + j] += w;
+        }
+        let upto = if last { np } else { i + step };
+        emit(&mut st, upto, &mut out_s, &mut out_r)?;
+
+        let done_chunks = st.next.div_ceil(step);
+        let frac = st.next as f64 / np as f64;
+        let elapsed = started.elapsed().as_secs_f64();
+        let per = elapsed / (done_chunks - first_chunk).max(1) as f64;
+        let eta = per * total_chunks.saturating_sub(done_chunks) as f64;
+        progress.set(
+            frac,
+            &format!(
+                "Séparation des voix : {:.1} %, reste environ {}",
+                frac * 100.0,
+                crate::hms(eta)
+            ),
+        );
+        since_save += 1;
+        if since_save >= 10 {
+            out_s.flush()?;
+            out_r.flush()?;
+            save_state(&files.state, n, overlap, &st)?;
+            since_save = 0;
+        }
+    }
+    out_s.flush()?;
+    out_r.flush()?;
+    if st.written != n {
+        bail!(
+            "séparation incomplète : {} échantillons au lieu de {n}",
+            st.written
+        );
+    }
+    fs::write(&files.done, b"ok")?;
+    let _ = fs::remove_file(&files.state);
+    Ok(())
+}

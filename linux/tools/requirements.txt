@@ -1,0 +1,15 @@
+# Only needed to convert the Bandit Plus checkpoint to ONNX (done by CI).
+torch
+torchaudio
+onnx
+onnxscript
+numpy
+pyyaml
+ml_collections
+einops
+librosa
+spafe
+pytorch_lightning
+omegaconf
+setuptools<81
+soundfile
