@@ -1,55 +1,149 @@
-# Boost voices 5.1
+<p align="center">
+  <img src="assets/icons/hicolor/256x256/apps/boost-voices.png" alt="Boost voices 5.1" width="160">
+</p>
 
-Makes dialogue easier to understand in 5.1 movie soundtracks. *Voix plus claires dans les films en 5.1.*
+<h1 align="center">Boost voices 5.1</h1>
 
-The program takes a film (MKV, MP4…) with a 5.1 track and writes a new file with an extra 5.1 track where:
+<p align="center">
+🇫🇷 <a href="README.fr.md">Version française</a>
+</p>
 
-1. **The Centre channel is cleaned by AI**: the [Bandit Plus](https://github.com/ZFTurbo/Music-Source-Separation-Training) model separates speech from music and effects, and the ambiance is put back at a lower level (−12 dB by default).
-2. **The voice is processed**: clarity EQ (low cut, 2–6 kHz presence), loudness normalisation, compressor, limiter.
-3. **Front and rear channels are ducked** while someone speaks (−12 dB by default, same algorithm as Audacity's Auto Duck).
-4. **Every channel gets a peak limiter** (−1 dBFS) and **an adjustable final level** (default −3 dB on fronts and rears, 0 dB on Centre and LFE).
+<p align="center">
+<strong>Clearer dialogue in the 5.1 soundtracks of films</strong>
+</p>
 
-The video, subtitles, chapters and the original audio tracks are copied untouched. Every setting is adjustable in the window, and you can listen to a 30-second excerpt (original / processed) before exporting.
+<p align="center">
 
-It is a single Rust program with a graphical interface. The AI model runs with [ONNX Runtime](https://onnxruntime.ai/): on Windows on any DirectX 12 graphics card (DirectML), on Linux on NVIDIA cards (CUDA 12 + cuDNN 9), otherwise on the processor (much slower). No Python is needed.
+![GitHub release](https://img.shields.io/github/v/release/gillesmagneville/boost-voices-5.1-linux)
+![GitHub issues](https://img.shields.io/github/issues/gillesmagneville/boost-voices-5.1-linux)
+![License](https://img.shields.io/badge/License-GPLv3-blue.svg)
+![Platform](https://img.shields.io/badge/Linux-Debian%20%7C%20Ubuntu%20%7C%20AppImage-orange)
+[![Windows](https://img.shields.io/badge/Windows-boost--voices--5.1--windows-0078D6)](https://github.com/gillesmagneville/boost-voices-5.1-windows)
+![GTK](https://img.shields.io/badge/GTK-4-3584E4)
+![Rust](https://img.shields.io/badge/Rust-2024-B7410E)
 
-## Installation
+</p>
 
-Download the archive for your system from the [Releases](../../releases) page (or from the latest successful *build* run in the Actions tab) and unpack it.
+Voices drowned in music and effects, a TV volume that goes up for every line and down for every explosion: Boost voices 5.1 adds to your film a **new 5.1 soundtrack where dialogue is easy to follow**, without touching the picture or the original tracks.
 
-- **Windows**: everything is included (ffmpeg, ONNX Runtime, model). Run `boost-voices.exe`.
-- **Linux**: install ffmpeg (`sudo apt install ffmpeg`), then run `./boost-voices`. For an NVIDIA card the program needs the CUDA 12 and cuDNN 9 libraries. It finds them in `/usr/local/cuda`, in the system libraries, in a Python environment where PyTorch for CUDA 12 is installed (`~/.audacity-data/voix-centre/venv`, `~/.local`), or in the folders listed in `BOOST_VOICES_CUDA_DIRS`. Without them it uses the processor and says why in the log.
+<p align="center">
+  <img src="screenshots/main-window.png" alt="Main window" width="760">
+</p>
 
-## Utilisation (français)
+---
 
-1. **Choisir le film**, puis la piste son 5.1 à traiter.
-2. **Préparer** : la séparation des voix par l'IA, l'étape la plus longue (plusieurs dizaines de minutes pour un film de 2 h avec une carte graphique ; elle reprend là où elle s'est arrêtée si on l'interrompt).
-3. **Écouter 30 s avec ces réglages** à l'endroit choisi, comparer *Original* et *Traité*, ajuster (ambiance gardée dans le Centre, ducking, niveau final de chaque piste…), réécouter.
-4. **Exporter le film** : un nouveau fichier `… [voix+].mkv` est créé à côté de l'original, avec la piste traitée en premier (par défaut) et les pistes d'origine ensuite.
+## Download
 
-Les fichiers de travail (environ 5 Go pour un film de 2 h) restent jusqu'à ce que tu cliques sur *Supprimer les fichiers de travail de ce film*.
+**Latest release: [v0.2.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v0.2.0)** — the Windows version is a separate project, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
+
+**Debian / Ubuntu — 64-bit**
+
+[Download `boost-voices_0.2.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.0/boost-voices_0.2.0_amd64.deb)
+
+```bash
+sudo apt install ./boost-voices_0.2.0_amd64.deb
+```
+
+The program then appears in the applications menu (*Boost voices 5.1*), and in the *Open with* menu of video files.
+
+**Any Linux distribution — AppImage**
+
+[Download `Boost-voices-0.2.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.0/Boost-voices-0.2.0-x86_64.AppImage) (ffmpeg included)
+
+```bash
+chmod +x Boost-voices-0.2.0-x86_64.AppImage
+./Boost-voices-0.2.0-x86_64.AppImage
+```
+
+Each file has its `.sha256` fingerprint on the release page (`sha256sum -c file.sha256`).
+
+---
+
+## What it does
+
+1. **The Centre channel is cleaned by AI.** The [Bandit Plus](https://github.com/ZFTurbo/Music-Source-Separation-Training) model separates speech from music and effects; the ambiance is put back at a lower level (−12 dB by default).
+2. **The voice is processed**: clarity EQ (low cut, 2–6 kHz presence, adjustable strength), loudness normalisation, compressor, limiter.
+3. **Front and rear channels are lowered while someone speaks** (ducking, −12 dB by default, same algorithm as Audacity's *Auto Duck*).
+4. **Every channel gets a peak limiter and an adjustable final level**, applied after all the effects (by default −3 dB on fronts and rears, 0 dB on Centre and LFE).
+
+The video, subtitles, chapters and original audio tracks are copied untouched into a new file, `Film [voix+].mkv`, next to the original. The new track comes first, so players choose it by default.
+
+## Features
+
+- **Everything is adjustable** in the window, and a **30-second excerpt** can be compared (*Original* / *Processed*) before exporting the whole film.
+- **AC3 640 kb/s** (plays everywhere), **E-AC3** or **FLAC** output.
+- **Graphics card**: the separation runs on NVIDIA cards with CUDA 12 (GTX 10xx and later); without one, the program warns, gives an estimate of the duration and offers to continue on the processor.
+- **The separation is done once per film** and resumes where it stopped if interrupted; the settings can then be changed and the film exported again in a few minutes.
+- **Clear log**: time of each line, duration of each step, copy button.
+- **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
+- **Full manual** in the four languages (*Help* tab).
+- **Command line** for scripts: `boost-voices --cli FILM`.
+- No Python, no Audacity: a single program written in Rust.
+
+## Using it
+
+1. **Choose the film**, then the 5.1 soundtrack to process.
+2. **Prepare**: voice separation by the AI, the longest step (a few tens of minutes for a 2-hour film with a graphics card).
+3. **Listen to 30 s** at the chosen place, compare *Original* and *Processed*, adjust, listen again.
+4. **Export**: the new file is created next to the original.
+
+The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*. Everything is explained in the [manual](docs/boost-voices-manual.en.html).
+
+## Graphics card (NVIDIA)
+
+The program needs the NVIDIA driver and the **CUDA 12** and **cuDNN 9** libraries. It finds them in `/usr/local/cuda`, in the system libraries, in a Python environment where PyTorch for CUDA 12 is installed, or in the folders listed in `BOOST_VOICES_CUDA_DIRS`. The simplest way to install them, without administrator rights (about 3 GB, once):
+
+```bash
+python3 -m venv ~/.local/share/boost-voices/cuda
+~/.local/share/boost-voices/cuda/bin/pip install nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 \
+    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.*"
+```
+
+Without them, the log says which library is missing, and the program offers to continue on the processor (about 10 times slower).
 
 ## Command line
 
 ```
-boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance -12] [--overlap 4] [--codec ac3|eac3|flac] [--cpu] [--preview SECONDS]
+boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance -12] [--overlap 4]
+             [--codec ac3|eac3|flac] [--cpu] [--preview SECONDS] [--language en|fr|de|es]
+boost-voices [FILM]          # opens the window, on that film
+boost-voices --version
 ```
 
-## Building
+## Building from source
 
-```
+On Debian / Ubuntu:
+
+```bash
+sudo apt install cargo libgtk-4-dev ffmpeg
 cargo build --release
 ```
 
-At run time the program needs, next to the executable (or in the `PATH` for ffmpeg): `ffmpeg`, `ffprobe` (and `ffplay` for listening), the ONNX Runtime library (`onnxruntime.dll` / `libonnxruntime.so*`, or the `ORT_DYLIB_PATH` variable) and `bandit.onnx`.
+To build the packages:
 
-`bandit.onnx` is produced by `tools/convert_model.sh` from the Bandit Plus (DnR) checkpoint published by Music-Source-Separation-Training. The conversion replaces complex-number operations by real ones; STFT and inverse STFT are done in Rust (`src/stft.rs`) and match `torch.stft` / `torch.istft`. `tools/verify_onnx.py` compares the ONNX model with the original PyTorch model.
+```bash
+gem install --user-install fpm      # once
+./build-deb.sh                      # asks major / minor / patch / no-version-change
+./build-appimage.sh --test
+```
+
+Both scripts download the separation model (from the [`model-bandit-plus-v2`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/model-bandit-plus-v2) release) and ONNX Runtime 1.23.2 for CUDA 12 (from PyPI), and check their fingerprints. The model can also be converted yourself with `tools/convert_model.sh` (needs PyTorch); `tools/verify_onnx.py` compares the ONNX model with the original. The [project context](PROJECT_CONTEXT.md) describes how the program is built.
+
+## Documentation
+
+- [User manual](docs/boost-voices-manual.en.html) (also in [French](docs/boost-voices-manual.html), [German](docs/boost-voices-manual.de.html) and [Spanish](docs/boost-voices-manual.es.html))
+- [Changelog](CHANGELOG.md)
+- [Project context](PROJECT_CONTEXT.md)
+- [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md)
 
 ## License
 
-GNU General Public License v3.0 or later (see `LICENSE`).
+Boost voices 5.1 is free software, distributed under the **GNU General Public License version 3** (GPL-3.0-only): see [LICENSE](LICENSE).
+
+The code of conduct is the Contributor Covenant 3.0 (CC BY-SA 4.0). The separation model and ONNX Runtime are under the MIT license.
 
 ## Credits
 
+- Author: **Gilles MAGNEVILLE**. Designed with the help of Claude.ai (Anthropic).
 - Bandit model: K. N. Watcharasupat et al., *A Generalized Bandsplit Neural Network for Cinematic Audio Source Separation* (2023); Bandit Plus checkpoint and code from [ZFTurbo/Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MIT).
-- [ffmpeg](https://ffmpeg.org/), [ONNX Runtime](https://onnxruntime.ai/), [egui](https://github.com/emilk/egui), [ort](https://github.com/pykeio/ort).
+- [ffmpeg](https://ffmpeg.org/), [ONNX Runtime](https://onnxruntime.ai/), [ort](https://github.com/pykeio/ort), [gtk4-rs](https://gtk-rs.org/).

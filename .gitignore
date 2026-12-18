@@ -1,3 +1,7 @@
 /target
 *.onnx
 /dist
+/model
+*.deb
+*.AppImage
+*.AppImage.sha256

@@ -1,0 +1,45 @@
+# Journal des modifications
+
+🇬🇧 [English version](CHANGELOG.md)
+
+Toutes les modifications notables de **Boost voices 5.1** sont consignées dans ce fichier.
+
+Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
+
+## [0.2.0] - 2026-12-19
+
+Première version publique. Boost voices 5.1 remplace la chaîne Audacity (macros `Voix-1`, `Voix-2`, `Voix-3` et script `voix-tout.sh`) par un seul programme avec une fenêtre, qui fait tout le travail sur un film sans Audacity et sans Python.
+
+### Ajouté
+
+- **Interface graphique en GTK 4**, dans le style de Planche-Contact : un onglet *Traitement* avec tous les réglages, un onglet *Aide* qui ouvre le manuel complet, un onglet *À propos*, et un menu ☰ avec **Préférences** (langue de l'interface).
+- **Quatre langues** : anglais, français, allemand et espagnol. Le programme suit la langue du système et se replie sur l'anglais, avec un avertissement, quand la langue du système n'est pas disponible. La langue peut être imposée dans *☰ → Préférences* (appliquée au prochain démarrage) ou avec `--language`.
+- **Manuel complet** dans les quatre langues (`docs/boost-voices-manual*.html`), ouvert par l'onglet *Aide*.
+- **Niveau final de chaque piste réglable** (Avant gauche/droite, Centre, LFE, Arrière gauche/droite), appliqué **après** tous les effets (ducking, limiteur…), ainsi que le plafond du limiteur de chaque piste.
+- Réglage de l'**intensité de l'égaliseur de clarté** (de 0 à 100 %, 50 % par défaut).
+- **Journal lisible** : il défile tout seul, se sélectionne et se copie (bouton *Copier le journal*), donne l'heure de chaque ligne et la durée de chaque étape.
+- **Avertissement quand la séparation tournerait sur le processeur** (pas de carte graphique utilisable) : la raison et une estimation de la durée sont affichées, avec *Continuer sur le processeur* ou *Annuler*.
+- **Paquet Debian** (`build-deb.sh`) et **AppImage** (`build-appimage.sh`, ffmpeg inclus), construits par le workflow GitHub Actions et joints à chaque release avec leurs empreintes `.sha256`.
+- Le programme peut s'ouvrir sur un film depuis le gestionnaire de fichiers (*Ouvrir avec*), ou avec `boost-voices FILM`.
+- Option `--version`.
+- Documentation du projet bilingue : README, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY et PROJECT_CONTEXT, en anglais et en français.
+- Icône de l'application (la même pour les versions Linux et Windows).
+
+### Modifié
+
+- **L'égaliseur de clarté ne s'applique plus qu'à la voix séparée**, et non plus à tout le canal Centre. Avec la courbe des macros Audacity appliquée à tout, l'ambiance gardée dans le Centre perdait ses graves et gagnait de la présence ; comme le ducking baisse aussi les pistes avant et arrière, riches en graves, pendant qu'on parle, la bande son traitée paraissait **plus aiguë** que l'originale. La hauteur des sons ne change pas (vérifié avec des sons de test sur les six pistes) : seul l'équilibre grave/aigu était touché. L'ambiance garde maintenant son propre timbre, et l'intensité de l'égaliseur est réglable (50 % par défaut, 100 % = la courbe des macros).
+- **Séparation beaucoup plus rapide sur les cartes graphiques NVIDIA** : le modèle est maintenant exporté avec des tailles fixes et simplifié (3 350 opérations au lieu de 11 715), et le bloc suivant est préparé pendant que la carte graphique calcule le bloc en cours. Le journal indique le temps de calcul du modèle pour chaque bloc de 6 secondes.
+- L'ONNX Runtime livré pour Linux est la version 1.23.2 pour **CUDA 12** : les versions plus récentes demandent CUDA 13, qui ne prend plus en charge les cartes GTX 10xx (Pascal).
+- Le fichier des réglages s'appelle maintenant `settings.json` (l'ancien `reglages.json` est encore lu).
+
+### Corrigé
+
+- Compatibilité avec **ffmpeg 8** : le filtre d'égalisation avait plus de points que les versions récentes de ffmpeg n'en acceptent.
+
+## [0.1.0] - 2026-12-18
+
+Version de test, non publiée.
+
+### Ajouté
+
+- Première version du programme en Rust : séparation par IA des voix du canal Centre (modèle Bandit Plus converti en ONNX, STFT calculée en Rust), traitement de la voix (égaliseur, sonie, compresseur, limiteur), ducking des autres pistes identique à l'*Auto Duck* d'Audacity, limiteur par piste, export AC3 / E-AC3 / FLAC dans un fichier MKV avec les pistes d'origine, et un mode ligne de commande (`--cli`).

@@ -1,0 +1,45 @@
+# Changelog
+
+🇫🇷 [Version française](CHANGELOG.fr.md)
+
+All notable changes to **Boost voices 5.1** will be documented in this file.
+
+The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
+
+## [0.2.0] - 2026-12-19
+
+First public release. Boost voices 5.1 replaces the Audacity chain (macros `Voix-1`, `Voix-2`, `Voix-3` and the `voix-tout.sh` script) by a single program with a window, which does the whole job on a film without Audacity and without Python.
+
+### Added
+
+- **Graphical interface in GTK 4**, in the style of Planche-Contact: a *Processing* tab with every setting, a *Help* tab that opens the full manual, an *About* tab, and a ☰ menu with **Preferences** (interface language).
+- **Four languages**: English, French, German and Spanish. The program follows the system language and falls back to English, with a warning, when the system language is not available. The language can be forced in *☰ → Preferences* (applied at the next start) or with `--language`.
+- **Full manual** in the four languages (`docs/boost-voices-manual*.html`), opened by the *Help* tab.
+- **Final level of every channel adjustable** (Front left/right, Centre, LFE, Rear left/right), applied **after** all the effects (ducking, limiter...), plus the ceiling of the per-channel limiter.
+- **Clarity EQ strength** slider (0 to 100 %, 50 % by default).
+- **Readable log**: it scrolls by itself, can be selected and copied (*Copy the log* button), shows the time of each line and the duration of each step.
+- **Warning when the separation would run on the processor** (no usable graphics card): the reason and an estimate of the duration are shown, with *Continue on the processor* or *Cancel*.
+- **Debian package** (`build-deb.sh`) and **AppImage** (`build-appimage.sh`, with ffmpeg included), built by the GitHub Actions workflow and attached to each release with their `.sha256` fingerprints.
+- The program can be opened on a film from the file manager (*Open with*), or with `boost-voices FILM`.
+- `--version` option.
+- Bilingual project documentation: README, CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY and PROJECT_CONTEXT, in English and in French.
+- Application icon (the same for the Linux and Windows versions).
+
+### Changed
+
+- **The clarity EQ is now applied to the separated voice only**, no longer to the whole Centre channel. With the curve of the Audacity macros applied to everything, the ambiance kept in the Centre lost its bass and gained presence, and since ducking also lowers the bass-rich front and rear channels while someone speaks, the processed soundtrack sounded **brighter** than the original. There is no change of pitch (checked with test tones on the six channels): only the tone balance was affected. The ambiance now keeps its own tone, and the EQ strength is adjustable (50 % by default, 100 % = the curve of the macros).
+- **Much faster separation on NVIDIA graphics cards**: the model is now exported with fixed sizes and simplified (3,350 operations instead of 11,715), and the next block is prepared while the graphics card computes the current one. The log shows the computation time of the model for each 6-second block.
+- The ONNX Runtime shipped for Linux is version 1.23.2 for **CUDA 12**: newer versions need CUDA 13, which no longer supports GTX 10xx (Pascal) cards.
+- The settings file is now `settings.json` (the former `reglages.json` is still read).
+
+### Fixed
+
+- Compatibility with **ffmpeg 8**: the EQ filter had more points than recent ffmpeg versions accept.
+
+## [0.1.0] - 2026-12-18
+
+Test version, not published.
+
+### Added
+
+- First version of the program in Rust: AI separation of the voices of the Centre channel (Bandit Plus model converted to ONNX, STFT computed in Rust), voice processing (EQ, loudness, compressor, limiter), ducking of the other channels identical to Audacity's *Auto Duck*, per-channel limiter, AC3 / E-AC3 / FLAC export in an MKV file with the original tracks, and a command-line mode (`--cli`).

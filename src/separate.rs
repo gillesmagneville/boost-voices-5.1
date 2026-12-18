@@ -40,7 +40,10 @@ pub fn ort_init(dylib: &Path) -> Result<()> {
         .map_err(|e| {
             anyhow!(
                 "{}",
-                tf("ONNX Runtime missing or invalid ({file}): {err}", &[("file", &dylib.display()), ("err", &e)])
+                tf(
+                    "ONNX Runtime missing or invalid ({file}): {err}",
+                    &[("file", &dylib.display()), ("err", &e)]
+                )
             )
         })?
         .with_name("boost-voices")
@@ -108,6 +111,8 @@ fn preload_cuda() -> Vec<String> {
         .unwrap_or_default();
     let mut sites: Vec<PathBuf> = Vec::new();
     for venv in [
+        // Environment suggested by the README for the CUDA libraries.
+        home.join(".local/share/boost-voices/cuda/lib"),
         home.join(".audacity-data/voix-centre/venv/lib"),
         home.join(".local/lib"),
     ] {
@@ -210,7 +215,10 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
     let label = if gpu_err.is_empty() {
         t("processor (slow)").to_string()
     } else {
-        tf("processor (slow); graphics card unavailable: {err}", &[("err", &gpu_err)])
+        tf(
+            "processor (slow); graphics card unavailable: {err}",
+            &[("err", &gpu_err)],
+        )
     };
     Ok((
         s,
@@ -400,7 +408,7 @@ pub fn separate(
         Some(s) => {
             progress.log(&tf(
                 "Resuming the separation at {pc} %.",
-                &[("pc", &format!("{:.0}", 100.0 * s.next as f64 / np as f64))]
+                &[("pc", &format!("{:.0}", 100.0 * s.next as f64 / np as f64))],
             ));
             s
         }
@@ -518,7 +526,10 @@ pub fn separate(
                         .try_extract_tensor::<f32>()
                         .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
                     if y.len() != 3 * plane {
-                        bail!(tf("unexpected model output ({n} values)", &[("n", &y.len())]));
+                        bail!(tf(
+                            "unexpected model output ({n} values)",
+                            &[("n", &y.len())]
+                        ));
                     }
                     Ok(y.to_vec())
                 })();
@@ -542,7 +553,9 @@ pub fn separate(
                 out_r.flush()?;
                 save_state(&files.state, n, overlap, &st)?;
                 drop(to_model);
-                bail!(t("stopped by the user: the separation will resume where it stopped"));
+                bail!(t(
+                    "stopped by the user: the separation will resume where it stopped"
+                ));
             }
             let tp = std::time::Instant::now();
             if queued < np {
@@ -588,7 +601,10 @@ pub fn separate(
                 frac,
                 &tf(
                     "Voice separation: {pc} %, about {eta} left",
-                    &[("pc", &format!("{:.1}", frac * 100.0)), ("eta", &crate::hms(eta))]
+                    &[
+                        ("pc", &format!("{:.1}", frac * 100.0)),
+                        ("eta", &crate::hms(eta)),
+                    ],
                 ),
             );
             if done_here == 3 || done_here % 100 == 0 {

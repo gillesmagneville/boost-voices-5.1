@@ -86,9 +86,8 @@ pub fn ort_library() -> Option<PathBuf> {
 pub fn ensure_ort() -> Result<()> {
     static INIT: OnceLock<Result<(), String>> = OnceLock::new();
     INIT.get_or_init(|| {
-        let lib = ort_library().ok_or_else(|| {
-            t("ONNX Runtime library not found next to the program").to_string()
-        })?;
+        let lib = ort_library()
+            .ok_or_else(|| t("ONNX Runtime library not found next to the program").to_string())?;
         separate::ort_init(&lib).map_err(|e| e.to_string())
     })
     .clone()
@@ -159,16 +158,28 @@ fn cli(args: Vec<String>) -> Result<()> {
         settings: set,
     };
     let progress = Progress::default();
-    eprintln!("{}", tf("Work folder: {dir}", &[("dir", &job.work_dir().display())]));
+    eprintln!(
+        "{}",
+        tf("Work folder: {dir}", &[("dir", &job.work_dir().display())])
+    );
     pipeline::extract_centre(&job, &progress)?;
     ensure_ort()?;
     pipeline::separate(&job, &progress)?;
     if let Some(t0) = preview {
         let (a, b) = pipeline::preview(&job, t0, 30.0, &progress)?;
-        eprintln!("\n{}", tf("Excerpts: {a} and {b}", &[("a", &a.display()), ("b", &b.display())]));
+        eprintln!(
+            "\n{}",
+            tf(
+                "Excerpts: {a} and {b}",
+                &[("a", &a.display()), ("b", &b.display())]
+            )
+        );
     } else {
         pipeline::export(&job, &progress)?;
-        eprintln!("\n{}", tf("Finished: {file}", &[("file", &job.output.display())]));
+        eprintln!(
+            "\n{}",
+            tf("Finished: {file}", &[("file", &job.output.display())])
+        );
     }
     Ok(())
 }
@@ -184,6 +195,10 @@ mod envfix {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--version" || a == "-V") {
+        println!("boost-voices {}", version());
+        return;
+    }
     let cli_mode = args.first().map(|a| a == "--cli").unwrap_or(false);
     // Language: --language, else the Preferences, else the system language.
     let lang_arg = args
@@ -207,10 +222,15 @@ fn main() {
         return;
     }
     // Film given on the command line (or by "Open with" in the file manager).
-    let film = args
-        .iter()
-        .find(|a| !a.starts_with("--"))
-        .map(std::path::PathBuf::from);
+    let mut film = None;
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a == "--language" {
+            it.next();
+        } else if !a.starts_with("--") && film.is_none() {
+            film = Some(std::path::PathBuf::from(a));
+        }
+    }
     if let Err(e) = ui::run(film, unsupported) {
         eprintln!("{} {e:#}", t("ERROR:"));
         std::process::exit(1);
