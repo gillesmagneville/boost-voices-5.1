@@ -47,6 +47,72 @@ fn builder() -> Result<ort::session::builder::SessionBuilder> {
     Session::builder(env).map_err(|e| anyhow!("ONNX Runtime : {e}"))
 }
 
+/// Linux: loads the CUDA 12 / cuDNN 9 libraries ONNX Runtime needs from the
+/// usual places, including a Python environment with PyTorch (pip "nvidia-*"
+/// packages), so that no system-wide CUDA install is required.
+#[cfg(not(windows))]
+fn preload_cuda() -> Vec<String> {
+    const LIBS: &[&str] = &[
+        "libcudart.so.12",
+        "libcublasLt.so.12",
+        "libcublas.so.12",
+        "libcurand.so.10",
+        "libcufft.so.11",
+        "libcudnn_graph.so.9",
+        "libcudnn_ops.so.9",
+        "libcudnn_heuristic.so.9",
+        "libcudnn_adv.so.9",
+        "libcudnn_cnn.so.9",
+        "libcudnn_engines_precompiled.so.9",
+        "libcudnn_engines_runtime_compiled.so.9",
+        "libcudnn.so.9",
+    ];
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(v) = std::env::var_os("BOOST_VOICES_CUDA_DIRS") {
+        dirs.extend(std::env::split_paths(&v));
+    }
+    if let Some(d) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|p| p.to_path_buf()))
+    {
+        dirs.push(d.join("cuda"));
+        dirs.push(d);
+    }
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let mut sites: Vec<PathBuf> = Vec::new();
+    for venv in [
+        home.join(".audacity-data/voix-centre/venv/lib"),
+        home.join(".local/lib"),
+    ] {
+        if let Ok(rd) = fs::read_dir(&venv) {
+            for e in rd.flatten() {
+                sites.push(e.path().join("site-packages/nvidia"));
+            }
+        }
+    }
+    for site in sites {
+        if let Ok(rd) = fs::read_dir(&site) {
+            for e in rd.flatten() {
+                dirs.push(e.path().join("lib"));
+            }
+        }
+    }
+    dirs.push("/usr/local/cuda/lib64".into());
+    dirs.push("/usr/lib/x86_64-linux-gnu".into());
+    let mut missing = Vec::new();
+    for lib in LIBS {
+        match dirs.iter().map(|d| d.join(lib)).find(|p| p.exists()) {
+            Some(p) => {
+                let _ = ort::util::preload_dylib(&p);
+            }
+            None => missing.push(lib.to_string()),
+        }
+    }
+    missing
+}
+
 /// Opens the model, on the GPU when possible, otherwise on the CPU.
 pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
     if !model.exists() {
@@ -63,6 +129,16 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
                 .map_err(|e| anyhow!("{e}"))?
                 .with_execution_providers([ort::ep::DirectML::default().build().error_on_failure()])
                 .map_err(|e| anyhow!("{e}"))?;
+            #[cfg(not(windows))]
+            {
+                let missing = preload_cuda();
+                if !missing.is_empty() {
+                    bail!(
+                        "bibliothèques CUDA 12 / cuDNN 9 introuvables ({})",
+                        missing.join(", ")
+                    );
+                }
+            }
             #[cfg(not(windows))]
             let b = builder()?
                 .with_execution_providers([ort::ep::CUDA::default().build().error_on_failure()])
