@@ -67,7 +67,10 @@ pub fn detect_system_language() -> Option<String> {
 /// translation ("?" if it could not be detected) and English is used instead.
 pub fn resolve(preference: &str) -> (&'static str, Option<String>) {
     if preference != "system" {
-        if let Some(c) = AVAILABLE.iter().find(|c| **c == preference && **c != "system") {
+        if let Some(c) = AVAILABLE
+            .iter()
+            .find(|c| **c == preference && **c != "system")
+        {
             return (c, None);
         }
     }
@@ -201,17 +204,32 @@ mod tests {
     fn every_text_is_translated() {
         let used = used_texts();
         assert!(used.len() > 100, "found only {} texts", used.len());
-        for (code, table) in [("fr", fr::STRINGS), ("de", de::STRINGS), ("es", es::STRINGS)] {
+        for (code, table) in [
+            ("fr", fr::STRINGS),
+            ("de", de::STRINGS),
+            ("es", es::STRINGS),
+        ] {
             let keys: std::collections::HashSet<&str> = table.iter().map(|p| p.0).collect();
-            let missing: Vec<&String> = used.iter().filter(|u| !keys.contains(u.as_str())).collect();
-            assert!(missing.is_empty(), "{code}: {} missing: {missing:#?}", missing.len());
-            let unused: Vec<&&str> = keys.iter().filter(|k| !used.iter().any(|u| u == **k)).collect();
+            let missing: Vec<&String> =
+                used.iter().filter(|u| !keys.contains(u.as_str())).collect();
+            assert!(
+                missing.is_empty(),
+                "{code}: {} missing: {missing:#?}",
+                missing.len()
+            );
+            let unused: Vec<&&str> = keys
+                .iter()
+                .filter(|k| !used.iter().any(|u| u == **k))
+                .collect();
             assert!(unused.is_empty(), "{code}: unused: {unused:#?}");
             // placeholders kept
             for (en, tr) in table {
                 for part in en.split('{').skip(1) {
                     let name = part.split('}').next().unwrap();
-                    assert!(tr.contains(&format!("{{{name}}}")), "{code}: {{{name}}} lost in {tr}");
+                    assert!(
+                        tr.contains(&format!("{{{name}}}")),
+                        "{code}: {{{name}}} lost in {tr}"
+                    );
                 }
             }
         }

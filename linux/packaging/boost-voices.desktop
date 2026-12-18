@@ -1,0 +1,15 @@
+[Desktop Entry]
+Name=Boost voices 5.1
+Comment=Clearer dialogue in 5.1 film soundtracks
+Comment[de]=Klarere Dialoge in 5.1-Filmtonspuren
+Comment[es]=Diálogos más claros en las bandas sonoras 5.1 de las películas
+Comment[fr]=Des dialogues plus clairs dans les bandes son 5.1 des films
+Keywords=5.1;dialogue;voice;centre;center;audio;film;movie;
+Keywords[fr]=5.1;dialogue;voix;centre;audio;film;
+Exec=boost-voices %f
+Icon=boost-voices
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Video;
+MimeType=video/x-matroska;video/mp4;video/quicktime;video/x-msvideo;video/mp2t;audio/x-matroska;
+StartupWMClass=io.github.gillesmagneville.BoostVoices

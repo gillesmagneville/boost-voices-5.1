@@ -2,9 +2,9 @@
 
 use crate::dsp::{DuckDetector, Ducker, Limiter, db};
 use crate::ffmpeg::{self, AudioStream, MediaInfo, s};
+use crate::i18n::{t, tf};
 use crate::separate::{self, MODEL_SR, SepFiles};
 use crate::settings::Settings;
-use crate::i18n::{t, tf};
 use anyhow::{Context, Result, bail};
 use std::collections::VecDeque;
 use std::fs::{self, File};
@@ -42,7 +42,15 @@ impl Progress {
         let elapsed = s
             .step
             .as_ref()
-            .map(|(_, t)| format!(" · {}", tf("elapsed {t}", &[("t", &crate::hms(t.elapsed().as_secs_f64()))])))
+            .map(|(_, t)| {
+                format!(
+                    " · {}",
+                    tf(
+                        "elapsed {t}",
+                        &[("t", &crate::hms(t.elapsed().as_secs_f64()))]
+                    )
+                )
+            })
             .unwrap_or_default();
         s.message = format!("{message}{elapsed}");
         if std::env::var_os("BOOST_VOICES_VERBOSE").is_some() {
@@ -157,16 +165,11 @@ pub fn default_output(input: &Path, has_video: bool) -> PathBuf {
     input.with_file_name(format!("{stem} {}.{ext}", t("[voices+]")))
 }
 
-/// Checks done before starting: disk space estimate, channel count.
-pub fn needed_disk_bytes(info: &MediaInfo, stream: &AudioStream) -> u64 {
-    let d = info.duration;
-    (d * MODEL_SR as f64 * 4.0 * 3.0 + d * stream.sample_rate as f64 * 4.0) as u64
-}
-
 /// Step 1: extract the Centre channel as raw f32 mono at 44.1 kHz.
 pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     let work = job.work_dir();
-    fs::create_dir_all(&work).with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
+    fs::create_dir_all(&work)
+        .with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
     let files = SepFiles::in_dir(&work);
     let ok = work.join("extraction.ok");
     if ok.exists() && files.input.exists() {
@@ -197,7 +200,12 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
         s("f32le"),
         files.input.to_string_lossy().into(),
     ];
-    ffmpeg::run(&args, job.info.duration, progress, t("Extracting the Centre channel"))?;
+    ffmpeg::run(
+        &args,
+        job.info.duration,
+        progress,
+        t("Extracting the Centre channel"),
+    )?;
     fs::write(ok, b"ok")?;
     Ok(())
 }
@@ -215,7 +223,10 @@ pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
     }
     let (mut session, device) =
         separate::open_model(&job.settings.model_path, job.settings.use_gpu)?;
-    progress.log(&tf("Voice separation on: {device}", &[("device", &device.label)]));
+    progress.log(&tf(
+        "Voice separation on: {device}",
+        &[("device", &device.label)],
+    ));
     for w in separate::take_ort_warnings() {
         progress.log(&w);
     }
@@ -226,7 +237,10 @@ pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
         let reason = if device.reason.is_empty() {
             String::new()
         } else {
-            format!("{}\n\n", tf("Reason: {reason}", &[("reason", &device.reason)]))
+            format!(
+                "{}\n\n",
+                tf("Reason: {reason}", &[("reason", &device.reason)])
+            )
         };
         let q = format!(
             "{}\n\n{reason}{}",
@@ -237,7 +251,9 @@ pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
             )
         );
         if !progress.confirm(&q) {
-            bail!(t("separation cancelled: the graphics card is not available"));
+            bail!(t(
+                "separation cancelled: the graphics card is not available"
+            ));
         }
     }
     progress.begin_step(t("Voice separation"));
@@ -271,12 +287,26 @@ fn eq_filter(points: &[(f32, f32)], strength: f32, sr: u32) -> String {
         }
         pts[pts.len() - 1].1
     };
-    let mut entries = Vec::new();
+    // One point every 1/6 octave (firequalizer interpolates linearly between
+    // them), without the inner points of flat stretches: recent ffmpeg
+    // versions (8.x) refuse expressions with more than about a hundred
+    // entries.
+    let mut pts_out: Vec<(f64, f64)> = Vec::new();
     let mut f = 10.0f64;
     while f < sr as f64 / 2.0 {
-        entries.push(format!("entry({:.1},{:.2})", f, gain(f.ln())));
-        f *= 2f64.powf(1.0 / 12.0);
+        pts_out.push((f, (gain(f.ln()) * 100.0).round() / 100.0));
+        f *= 2f64.powf(1.0 / 6.0);
     }
+    let entries: Vec<String> = pts_out
+        .iter()
+        .enumerate()
+        .filter(|(i, p)| {
+            *i == 0
+                || *i == pts_out.len() - 1
+                || !(pts_out[i - 1].1 == p.1 && pts_out[i + 1].1 == p.1)
+        })
+        .map(|(_, (f, g))| format!("entry({f:.1},{g:.2})"))
+        .collect();
     format!(
         "firequalizer=gain_entry='{}':delay=0.1:zero_phase=on",
         entries.join(";")
@@ -402,7 +432,12 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
     let g2 = (set.loudness2_lufs as f64 - i2).clamp(-40.0, 40.0);
     progress.log(&tf(
         "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
-        &[("i1", &format!("{i1:.1}")), ("i2", &format!("{i2:.1}")), ("g1", &format!("{g1:+.1}")), ("g2", &format!("{g2:+.1}"))]
+        &[
+            ("i1", &format!("{i1:.1}")),
+            ("i2", &format!("{i2:.1}")),
+            ("g1", &format!("{g1:+.1}")),
+            ("g2", &format!("{g2:+.1}")),
+        ],
     ));
     fs::write(&cache, format!("{key}\n{g1}\n{g2}\n"))?;
     Ok((g1, g2))
@@ -485,9 +520,12 @@ fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> R
         "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
         &[
             ("n", &regions.len()),
-            ("pc", &format!("{:.0}", 100.0 * spoken as f64 / frames.max(1) as f64)),
+            (
+                "pc",
+                &format!("{:.0}", 100.0 * spoken as f64 / frames.max(1) as f64),
+            ),
             ("db", &-set.duck_db),
-        ]
+        ],
     ));
     Ok(Ducker::new(
         regions,
@@ -754,9 +792,19 @@ pub fn export(job: &Job, progress: &Progress) -> Result<()> {
         settings: job.settings.clone(),
     };
     let args = writer_for_export(&job2);
-    let label = tf("Mixing and encoding ({codec})", &[("codec", &job.settings.codec.label())]);
+    let label = tf(
+        "Mixing and encoding ({codec})",
+        &[("codec", &job.settings.codec.label())],
+    );
     progress.begin_step(&label);
-    let r = mix(&job2, &centre, None, args, progress, t("Mixing and encoding"));
+    let r = mix(
+        &job2,
+        &centre,
+        None,
+        args,
+        progress,
+        t("Mixing and encoding"),
+    );
     progress.end_step();
     if let Err(e) = r {
         let _ = fs::remove_file(&tmp_out);
@@ -773,7 +821,11 @@ pub fn export(job: &Job, progress: &Progress) -> Result<()> {
     let dd = (out.duration - job.info.duration).abs();
     progress.log(&tf(
         "Check: {track}; duration {d} (difference {dd} s).",
-        &[("track", &first.describe()), ("d", &crate::hms(out.duration)), ("dd", &format!("{dd:.1}"))]
+        &[
+            ("track", &first.describe()),
+            ("d", &crate::hms(out.duration)),
+            ("dd", &format!("{dd:.1}")),
+        ],
     ));
     if first.channels != 6 || dd > 2.0 {
         bail!(t(
@@ -821,7 +873,14 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
         s("pcm_s16le"),
         proc_.to_string_lossy().into(),
     ]);
-    mix(job, &centre, Some((t0, len)), w, progress, t("Processed excerpt"))?;
+    mix(
+        job,
+        &centre,
+        Some((t0, len)),
+        w,
+        progress,
+        t("Processed excerpt"),
+    )?;
     let _ = fs::remove_file(&centre);
     Ok((orig, proc_))
 }
@@ -832,4 +891,19 @@ pub fn clean(job: &Job) -> Result<()> {
         fs::remove_dir_all(&w)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn eq_filter_stays_short_enough_for_recent_ffmpeg() {
+        let set = Settings::default();
+        for sr in [44100, 48000, 96000] {
+            let f = eq_filter(&set.eq_points, 100.0, sr);
+            let n = f.matches("entry(").count();
+            assert!(n > 20 && n <= 80, "{n} entries at {sr} Hz");
+        }
+    }
 }

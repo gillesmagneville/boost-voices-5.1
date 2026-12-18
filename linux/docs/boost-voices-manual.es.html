@@ -160,6 +160,10 @@
 <p>La separación de voces exige mucho cálculo. Con una tarjeta NVIDIA tarda más o menos la duración de la película o menos; en el procesador, cuente varias veces la duración de la película.</p>
 <ul>
     <li><strong>Bibliotecas necesarias:</strong> CUDA 12 y cuDNN 9. Boost Voices las busca en las carpetas habituales (<code>/usr/local/cuda/lib64</code>, <code>/usr/lib/x86_64-linux-gnu</code>), en un entorno Python que contenga PyTorch (<code>~/.audacity-data/voix-centre/venv</code>, <code>~/.local/lib/python3.*/site-packages/nvidia</code>) y en las carpetas indicadas por la variable <code>BOOST_VOICES_CUDA_DIRS</code>.</li>
+    <li><strong>Instalar estas bibliotecas sin derechos de administrador</strong> (unos 3 GB, una sola vez; solo hace falta el controlador NVIDIA del sistema): Boost Voices las encuentra después por sí solo.
+<pre><code>python3 -m venv ~/.local/share/boost-voices/cuda
+~/.local/share/boost-voices/cuda/bin/pip install nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 \
+    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.*"</code></pre></li>
     <li><strong>Tarjetas antiguas:</strong> las tarjetas de la serie GTX 10xx (Pascal) funcionan, porque Boost Voices usa ONNX Runtime 1.23, compilado para CUDA 12.</li>
     <li><strong>Memoria:</strong> 4 GB de memoria gráfica bastan. Si es posible, cierre el navegador web durante la separación: consume mucha.</li>
     <li><strong>Paso al procesador:</strong> si la tarjeta no se puede usar, una ventana da el motivo, mide la velocidad del procesador y anuncia la duración estimada, y luego propone <strong>Continuar con el procesador</strong> o <strong>Cancelar</strong>.</li>

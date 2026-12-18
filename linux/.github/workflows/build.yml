@@ -11,7 +11,9 @@ permissions:
   contents: write
 
 env:
-  ORT_GPU_VERSION: "1.23.2"
+  # The separation model is published once in its own release, so that
+  # build-deb.sh and build-appimage.sh can download it on any machine.
+  MODEL_RELEASE: model-bandit-plus-v2
 
 jobs:
   model:
@@ -22,7 +24,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dist/bandit.onnx
-          key: bandit-onnx-${{ hashFiles('tools/export_onnx.py', 'tools/convert_model.sh') }}
+          key: bandit-onnx-${{ hashFiles('tools/export_onnx.py', 'tools/convert_model.sh', 'tools/requirements.txt') }}
       - uses: actions/setup-python@v5
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -33,11 +35,28 @@ jobs:
           pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install -r tools/requirements.txt
           tools/convert_model.sh dist
+      - name: Checksum
+        run: cd dist && sha256sum bandit.onnx > bandit.onnx.sha256 && cat bandit.onnx.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: model
-          path: dist/bandit.onnx
+          path: |
+            dist/bandit.onnx
+            dist/bandit.onnx.sha256
           retention-days: 7
+      - name: Publish the model release (once)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$MODEL_RELEASE" > /dev/null 2>&1; then
+            echo "Release $MODEL_RELEASE already exists."
+          else
+            gh release create "$MODEL_RELEASE" dist/bandit.onnx dist/bandit.onnx.sha256 \
+              --title "Separation model (Bandit Plus, ONNX)" \
+              --notes "Bandit Plus (DnR) model of [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MIT license), converted to ONNX by \`tools/convert_model.sh\` (static shapes, simplified with onnxsim). Downloaded automatically by \`build-deb.sh\` and \`build-appimage.sh\`. The program releases already contain it: there is nothing to download here to use the program." \
+              --latest=false
+          fi
 
   linux:
     needs: model
@@ -46,30 +65,49 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: System libraries for the interface
-        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev
-      - run: cargo test --release
-      - run: cargo build --release
+      - name: Build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev ffmpeg patchelf binutils strace xvfb ruby
+          sudo gem install --no-document fpm
+      - run: cargo test --release --locked
       - uses: actions/download-artifact@v4
         with:
           name: model
           path: model
-      - name: Package
+      - name: Version check (tag = VERSION)
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          d=dist/boost-voices-linux
-          mkdir -p "$d"
-          cp target/release/boost-voices model/bandit.onnx README.md LICENSE VERSION "$d/"
-          cp -r assets/icons "$d/icons"
-          # ONNX Runtime with CUDA built on CUDA 12, which still supports older cards such as the GTX 10xx series; falls back to the processor without CUDA 12 / cuDNN 9
-          pip download onnxruntime-gpu==$ORT_GPU_VERSION --no-deps --only-binary=:all: --python-version 3.12 --platform manylinux_2_28_x86_64 -d ort
-          unzip -q ort/*.whl -d ortx
-          cp ortx/onnxruntime/capi/libonnxruntime.so* ortx/onnxruntime/capi/libonnxruntime_providers_*.so "$d/"
-          tar -C dist -czf dist/boost-voices-linux-x64.tar.gz boost-voices-linux
+          v="$(tr -d '[:space:]' < VERSION)"
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match VERSION ($v)." >&2
+            exit 1
+          fi
+      - name: Debian package
+        run: ./build-deb.sh --no-version-change --yes
+      - name: AppImage (with test)
+        run: ./build-appimage.sh --test
+      - name: Checksums
+        run: sha256sum ./*.deb > "$(ls ./*.deb | head -n 1).sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: boost-voices-linux-x64
-          path: dist/boost-voices-linux-x64.tar.gz
+          path: |
+            *.deb
+            *.deb.sha256
+            *.AppImage
+            *.AppImage.sha256
+          retention-days: 14
+      - name: Release notes (from CHANGELOG.md and CHANGELOG.fr.md)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: tools/release-notes.sh "${GITHUB_REF_NAME#v}" > release-notes.md && cat release-notes.md
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/v')
         with:
-          files: dist/boost-voices-linux-x64.tar.gz
+          name: Boost voices 5.1 ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: |
+            *.deb
+            *.deb.sha256
+            *.AppImage
+            *.AppImage.sha256

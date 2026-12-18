@@ -45,7 +45,10 @@ pub fn check_tools() -> Result<()> {
             .stderr(Stdio::null())
             .status();
         if !matches!(ok, Ok(s) if s.success()) {
-            bail!(tf("{tool} not found: put {tool} next to the program or install ffmpeg", &[("tool", &t)]));
+            bail!(tf(
+                "{tool} not found: put {tool} next to the program or install ffmpeg",
+                &[("tool", &t)]
+            ));
         }
     }
     Ok(())
@@ -192,6 +195,9 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
 
 /// Runs ffmpeg with `-progress`, reporting progress over `duration` seconds.
 pub fn run(args: &[String], duration: f64, progress: &Progress, label: &str) -> Result<String> {
+    if std::env::var_os("BOOST_VOICES_DEBUG").is_some() {
+        eprintln!("ffmpeg {}", args.join(" "));
+    }
     let mut child = command("ffmpeg")
         .args([
             "-hide_banner",
@@ -240,7 +246,16 @@ pub fn run(args: &[String], duration: f64, progress: &Progress, label: &str) -> 
         let tail: Vec<&str> = err.lines().rev().take(6).collect();
         bail!(
             "{}",
-            tf("ffmpeg failed ({step}): {err}", &[("step", &label), ("err", &tail.into_iter().rev().collect::<Vec<_>>().join(" | "))])
+            tf(
+                "ffmpeg failed ({step}): {err}",
+                &[
+                    ("step", &label),
+                    (
+                        "err",
+                        &tail.into_iter().rev().collect::<Vec<_>>().join(" | ")
+                    )
+                ]
+            )
         );
     }
     Ok(err)
