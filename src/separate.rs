@@ -3,6 +3,7 @@
 //! as Music-Source-Separation-Training's `demix`. Resumable.
 
 use crate::Progress;
+use crate::i18n::{t, tf};
 use crate::stft::{N_FREQ, Stft};
 use anyhow::{Context, Result, anyhow, bail};
 use ort::session::Session;
@@ -38,8 +39,8 @@ pub fn ort_init(dylib: &Path) -> Result<()> {
     let env = ort::init_from(dylib)
         .map_err(|e| {
             anyhow!(
-                "ONNX Runtime introuvable ou invalide ({}) : {e}",
-                dylib.display()
+                "{}",
+                tf("ONNX Runtime missing or invalid ({file}): {err}", &[("file", &dylib.display()), ("err", &e)])
             )
         })?
         .with_name("boost-voices")
@@ -67,7 +68,7 @@ pub fn ort_init(dylib: &Path) -> Result<()> {
 fn builder() -> Result<ort::session::builder::SessionBuilder> {
     let env = ENV
         .get()
-        .ok_or_else(|| anyhow!("ONNX Runtime n'est pas initialisé"))?;
+        .ok_or_else(|| anyhow!(t("ONNX Runtime is not initialised")))?;
     Session::builder(env).map_err(|e| anyhow!("ONNX Runtime : {e}"))
 }
 
@@ -140,7 +141,7 @@ fn preload_cuda() -> Vec<String> {
 /// Opens the model, on the GPU when possible, otherwise on the CPU.
 pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
     if !model.exists() {
-        bail!("modèle introuvable : {}", model.display());
+        bail!(tf("model not found: {file}", &[("file", &model.display())]));
     }
     let mut gpu_err = String::new();
     if use_gpu {
@@ -157,10 +158,10 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
             {
                 let missing = preload_cuda();
                 if !missing.is_empty() {
-                    bail!(
-                        "bibliothèques CUDA 12 / cuDNN 9 introuvables ({})",
-                        missing.join(", ")
-                    );
+                    bail!(tf(
+                        "CUDA 12 / cuDNN 9 libraries not found ({libs})",
+                        &[("libs", &missing.join(", "))]
+                    ));
                 }
             }
             // The graph runs almost entirely on the GPU: a couple of CPU
@@ -183,9 +184,9 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
         match attempt {
             Ok(s) => {
                 let label = if cfg!(windows) {
-                    "carte graphique (DirectML)"
+                    t("graphics card (DirectML)")
                 } else {
-                    "carte graphique (CUDA)"
+                    t("graphics card (CUDA)")
                 };
                 return Ok((
                     s,
@@ -207,9 +208,9 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
         .map_err(|e| anyhow!("{e}"))?;
     let s = b.commit_from_file(model).map_err(|e| anyhow!("{e}"))?;
     let label = if gpu_err.is_empty() {
-        "processeur (lent)".to_string()
+        t("processor (slow)").to_string()
     } else {
-        format!("processeur (lent) ; carte graphique indisponible : {gpu_err}")
+        tf("processor (slow); graphics card unavailable: {err}", &[("err", &gpu_err)])
     };
     Ok((
         s,
@@ -225,7 +226,7 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
 pub fn chunk_count(files: &SepFiles, overlap: usize) -> Result<usize> {
     let overlap = overlap.clamp(1, 8);
     let n = (fs::metadata(&files.input)
-        .context("centre extrait introuvable")?
+        .context(t("extracted Centre channel not found"))?
         .len()
         / 4) as usize;
     let step = CHUNK / overlap;
@@ -243,7 +244,7 @@ pub fn time_one_chunk(session: &mut Session) -> Result<f64> {
         let t0 = std::time::Instant::now();
         session
             .run(ort::inputs!["spec" => TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?])
-            .map_err(|e| anyhow!("modèle : {e}"))?;
+            .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
         secs = t0.elapsed().as_secs_f64();
     }
     Ok(secs)
@@ -373,16 +374,16 @@ pub fn separate(
     progress: &Progress,
 ) -> Result<()> {
     if files.done.exists() {
-        progress.log("Séparation déjà faite : réutilisée.");
+        progress.log(t("Separation already done: reused."));
         return Ok(());
     }
     let overlap = overlap.clamp(1, 8);
     let n = (fs::metadata(&files.input)
-        .context("centre extrait introuvable")?
+        .context(t("extracted Centre channel not found"))?
         .len()
         / 4) as usize;
     if n == 0 {
-        bail!("le canal Centre extrait est vide");
+        bail!(t("the extracted Centre channel is empty"));
     }
     let step = CHUNK / overlap;
     let border = CHUNK - step;
@@ -397,9 +398,9 @@ pub fn separate(
 
     let mut st = match load_state(&files.state, n, overlap) {
         Some(s) => {
-            progress.log(&format!(
-                "Reprise de la séparation à {:.0} %.",
-                100.0 * s.next as f64 / np as f64
+            progress.log(&tf(
+                "Resuming the separation at {pc} %.",
+                &[("pc", &format!("{:.0}", 100.0 * s.next as f64 / np as f64))]
             ));
             s
         }
@@ -435,8 +436,8 @@ pub fn separate(
         })
         .collect();
     let stft = Stft::new();
-    let t = Stft::n_frames(CHUNK);
-    let plane = N_FREQ * t * 2;
+    let nt = Stft::n_frames(CHUNK);
+    let plane = N_FREQ * nt * 2;
     let total_chunks = np.div_ceil(step);
     let started = std::time::Instant::now();
     let first_chunk = st.next / step;
@@ -509,15 +510,15 @@ pub fn separate(
                 let t0 = std::time::Instant::now();
                 let r = (|| -> Result<Vec<f32>> {
                     let tensor =
-                        TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?;
+                        TensorRef::from_array_view(([1usize, 1, N_FREQ, nt, 2], &spec[..]))?;
                     let outputs = session
                         .run(ort::inputs!["spec" => tensor])
-                        .map_err(|e| anyhow!("modèle : {e}"))?;
+                        .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
                     let (_, y) = outputs["stems"]
                         .try_extract_tensor::<f32>()
-                        .map_err(|e| anyhow!("modèle : {e}"))?;
+                        .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
                     if y.len() != 3 * plane {
-                        bail!("sortie du modèle inattendue ({} valeurs)", y.len());
+                        bail!(tf("unexpected model output ({n} values)", &[("n", &y.len())]));
                     }
                     Ok(y.to_vec())
                 })();
@@ -541,7 +542,7 @@ pub fn separate(
                 out_r.flush()?;
                 save_state(&files.state, n, overlap, &st)?;
                 drop(to_model);
-                bail!("arrêt demandé : la séparation reprendra là où elle s'est arrêtée");
+                bail!(t("stopped by the user: the separation will resume where it stopped"));
             }
             let tp = std::time::Instant::now();
             if queued < np {
@@ -551,17 +552,17 @@ pub fn separate(
             prep_secs += tp.elapsed().as_secs_f64();
             let (y, secs) = from_model
                 .recv()
-                .map_err(|_| anyhow!("le calcul du modèle s'est arrêté"))??;
+                .map_err(|_| anyhow!(t("the model computation stopped")))??;
             model_secs += secs;
             done_here += 1;
             let tp = std::time::Instant::now();
             let i = st.next;
             let len = (np - i).min(CHUNK);
-            let speech = stft.inverse(&y[..plane], t, CHUNK);
+            let speech = stft.inverse(&y[..plane], nt, CHUNK);
             let rest_spec: Vec<f32> = (0..plane)
                 .map(|k| y[plane + k] + y[2 * plane + k])
                 .collect();
-            let rest = stft.inverse(&rest_spec, t, CHUNK);
+            let rest = stft.inverse(&rest_spec, nt, CHUNK);
 
             let first = i == 0;
             let last = i + step >= np;
@@ -585,18 +586,19 @@ pub fn separate(
             let eta = per * total_chunks.saturating_sub(done_chunks) as f64;
             progress.set(
                 frac,
-                &format!(
-                    "Séparation des voix : {:.1} %, reste environ {}",
-                    frac * 100.0,
-                    crate::hms(eta)
+                &tf(
+                    "Voice separation: {pc} %, about {eta} left",
+                    &[("pc", &format!("{:.1}", frac * 100.0)), ("eta", &crate::hms(eta))]
                 ),
             );
             if done_here == 3 || done_here % 100 == 0 {
-                progress.log(&format!(
-                    "Séparation : {:.2} s de calcul du modèle par bloc de 6 s, {:.2} s de préparation ; reste environ {}.",
-                    model_secs / done_here as f64,
-                    prep_secs / done_here as f64,
-                    crate::hms(eta)
+                progress.log(&tf(
+                    "Separation: {model} s of model computation per 6-second block, {prep} s of preparation; about {eta} left.",
+                    &[
+                        ("model", &format!("{:.2}", model_secs / done_here as f64)),
+                        ("prep", &format!("{:.2}", prep_secs / done_here as f64)),
+                        ("eta", &crate::hms(eta)),
+                    ]
                 ));
             }
             since_save += 1;
@@ -613,10 +615,10 @@ pub fn separate(
     out_s.flush()?;
     out_r.flush()?;
     if st.written != n {
-        bail!(
-            "séparation incomplète : {} échantillons au lieu de {n}",
-            st.written
-        );
+        bail!(tf(
+            "incomplete separation: {got} samples instead of {n}",
+            &[("got", &st.written), ("n", &n)]
+        ));
     }
     fs::write(&files.done, b"ok")?;
     let _ = fs::remove_file(&files.state);

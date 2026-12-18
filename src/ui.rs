@@ -1,7 +1,7 @@
 //! GTK 4 interface, in the style of Planche-Contact.
 
 use crate::ffmpeg::{self, MediaInfo};
-use crate::i18n::{l, lf};
+use crate::i18n::{t, tf};
 use crate::pipeline::{self, Job, Progress};
 use crate::settings::{Codec, Settings, channel_names};
 use crate::{ensure_ort, hms, version};
@@ -91,7 +91,7 @@ struct W {
 
 type App = Rc<(W, RefCell<State>)>;
 
-pub fn run(film: Option<PathBuf>) -> Result<()> {
+pub fn run(film: Option<PathBuf>, unsupported_language: Option<String>) -> Result<()> {
     let app = gtk::Application::builder()
         .application_id(APP_ID)
         .flags(gio::ApplicationFlags::NON_UNIQUE)
@@ -112,7 +112,7 @@ pub fn run(film: Option<PathBuf>) -> Result<()> {
         }
         gtk::Window::set_default_icon_name("boost-voices");
     });
-    app.connect_activate(move |app| build(app, film.clone()));
+    app.connect_activate(move |app| build(app, film.clone(), unsupported_language.clone()));
     let code = app.run_with_args::<&str>(&[]);
     if code != glib::ExitCode::SUCCESS {
         anyhow::bail!("GTK");
@@ -160,14 +160,35 @@ fn row(grid: &gtk::Grid, r: i32, text: &str, w: &impl IsA<gtk::Widget>) {
     grid.attach(w, 1, r, 1, 1);
 }
 
-fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
+fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language: Option<String>) {
     let window = gtk::ApplicationWindow::builder()
         .application(app)
         .title("Boost Voices 5.1")
         .default_width(1000)
-        .default_height(940)
+        .default_height(1000)
         .icon_name("boost-voices")
         .build();
+    // Title bar with a menu giving access to the Preferences: deliberately
+    // not in the About tab, which stays purely informative (as in
+    // Planche-Contact).
+    let header = gtk::HeaderBar::new();
+    let menu_button = gtk::MenuButton::builder().icon_name("open-menu-symbolic").tooltip_text(t("Menu")).build();
+    let popover = gtk::Popover::new();
+    let menu_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    menu_box.set_margin_top(6);
+    menu_box.set_margin_bottom(6);
+    menu_box.set_margin_start(6);
+    menu_box.set_margin_end(6);
+    let prefs_item = gtk::Button::with_label(t("Preferences"));
+    prefs_item.add_css_class("flat");
+    if let Some(lb) = prefs_item.child().and_then(|c| c.downcast::<gtk::Label>().ok()) {
+        lb.set_xalign(0.0);
+    }
+    menu_box.append(&prefs_item);
+    popover.set_child(Some(&menu_box));
+    menu_button.set_popover(Some(&popover));
+    header.pack_end(&menu_button);
+    window.set_titlebar(Some(&header));
     let notebook = gtk::Notebook::new();
     window.set_child(Some(&notebook));
 
@@ -185,13 +206,10 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     let film = gtk::Entry::builder()
         .hexpand(true)
         .editable(false)
-        .placeholder_text(l(
-            "Choisis un film avec une piste 5.1",
-            "Choose a film with a 5.1 track",
-        ))
+        .placeholder_text(t("Choose a film with a 5.1 track"))
         .build();
-    let film_btn = gtk::Button::with_label(l("Choisir…", "Choose…"));
-    files.attach(&label(l("Film :", "Film:")), 0, 0, 1, 1);
+    let film_btn = gtk::Button::with_label(t("Choose…"));
+    files.attach(&label(t("Film:")), 0, 0, 1, 1);
     files.attach(&film, 1, 0, 3, 1);
     files.attach(&film_btn, 4, 0, 1, 1);
     let track_list = gtk::StringList::new(&[]);
@@ -201,12 +219,12 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
         .build();
     let film_info = label("");
     film_info.add_css_class("dim");
-    files.attach(&label(l("Piste son :", "Audio track:")), 0, 1, 1, 1);
+    files.attach(&label(t("Audio track:")), 0, 1, 1, 1);
     files.attach(&track, 1, 1, 2, 1);
     files.attach(&film_info, 3, 1, 2, 1);
     let output = gtk::Entry::builder().hexpand(true).build();
-    let out_btn = gtk::Button::with_label(l("Choisir…", "Choose…"));
-    files.attach(&label(l("Fichier produit :", "Output file:")), 0, 2, 1, 1);
+    let out_btn = gtk::Button::with_label(t("Choose…"));
+    files.attach(&label(t("Output file:")), 0, 2, 1, 1);
     files.attach(&output, 1, 2, 3, 1);
     files.attach(&out_btn, 4, 2, 1, 1);
     page.append(&files);
@@ -224,7 +242,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
         .hexpand(true)
         .build();
     left.attach(
-        &title(l("Voix (canal Centre)", "Voice (Centre channel)")),
+        &title(t("Voice (Centre channel)")),
         0,
         0,
         2,
@@ -234,55 +252,37 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     row(
         &left,
         1,
-        l(
-            "Ambiance gardée dans le Centre :",
-            "Ambiance kept in the Centre:",
-        ),
+        t("Ambiance kept in the Centre:"),
         &ambiance,
     );
-    let eq = gtk::CheckButton::with_label(l(
-        "Égaliseur de clarté (coupe les graves, renforce 2 à 6 kHz)",
-        "Clarity EQ (low cut, 2–6 kHz boost)",
-    ));
+    let eq = gtk::CheckButton::with_label(t("Clarity EQ (low cut, 2–6 kHz boost)"));
     eq.set_active(s.eq_enabled);
     left.attach(&eq, 0, 2, 2, 1);
-    let voice = gtk::CheckButton::with_label(l(
-        "Niveau de voix régulier (normalisation, compresseur, limiteur)",
-        "Even voice level (normalisation, compressor, limiter)",
-    ));
+    let voice = gtk::CheckButton::with_label(t("Even voice level (normalisation, compressor, limiter)"));
     voice.set_active(s.voice_processing);
     left.attach(&voice, 0, 3, 2, 1);
     left.attach(
-        &title(l(
-            "Baisse de l'ambiance quand on parle (avant et arrière)",
-            "Lower the ambiance while people speak (fronts and rears)",
-        )),
+        &title(t("Lower the ambiance while people speak (fronts and rears)")),
         0,
         4,
         2,
         1,
     );
-    let duck = gtk::CheckButton::with_label(l("Activer le ducking", "Enable ducking"));
+    let duck = gtk::CheckButton::with_label(t("Enable ducking"));
     duck.set_active(s.duck_enabled);
     left.attach(&duck, 0, 5, 2, 1);
     let duck_db = db_scale(-30.0, 0.0, 0.5, s.duck_db as f64, "dB");
     row(
         &left,
         6,
-        l(
-            "Baisse pendant les dialogues :",
-            "Reduction during dialogue:",
-        ),
+        t("Reduction during dialogue:"),
         &duck_db,
     );
     let duck_thr = db_scale(-60.0, -10.0, 1.0, s.duck_threshold_db as f64, "dB");
     row(
         &left,
         7,
-        l(
-            "Seuil de détection de la voix :",
-            "Voice detection threshold:",
-        ),
+        t("Voice detection threshold:"),
         &duck_thr,
     );
     // column 2: final levels
@@ -292,10 +292,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
         .hexpand(true)
         .build();
     right.attach(
-        &title(l(
-            "Niveau final de chaque piste (après tous les effets)",
-            "Final level of each channel (after every effect)",
-        )),
+        &title(t("Final level of each channel (after every effect)")),
         0,
         0,
         2,
@@ -304,14 +301,14 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     let mut finals = Vec::new();
     for (i, name) in channel_names().iter().enumerate() {
         let sc = db_scale(-24.0, 6.0, 0.5, s.final_db[i] as f64, "dB");
-        row(&right, 1 + i as i32, &format!("{name} :"), &sc);
+        row(&right, 1 + i as i32, &tf("{name}:", &[("name", name)]), &sc);
         finals.push(sc);
     }
     let ceiling = db_scale(-6.0, 0.0, 0.1, s.limiter_db as f64, "dBFS");
     row(
         &right,
         7,
-        l("Plafond anti-saturation :", "Anti-clipping ceiling:"),
+        t("Anti-clipping ceiling:"),
         &ceiling,
     );
     settings_grid.attach(&left, 0, 0, 1, 1);
@@ -324,42 +321,36 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     let codec_names: Vec<&str> = Codec::ALL.iter().map(|c| c.label()).collect();
     let codec = gtk::DropDown::from_strings(&codec_names);
     codec.set_selected(Codec::ALL.iter().position(|c| *c == s.codec).unwrap_or(0) as u32);
-    opts.append(&label(l("Format :", "Format:")));
+    opts.append(&label(t("Format:")));
     opts.append(&codec);
     let quality = gtk::DropDown::from_strings(&[
-        l("maximale", "best"),
-        l("rapide (2× plus court)", "fast (2× shorter)"),
+        t("best"),
+        t("fast (2× shorter)"),
     ]);
     quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
-    opts.append(&label(l("Qualité de séparation :", "Separation quality:")));
+    opts.append(&label(t("Separation quality:")));
     opts.append(&quality);
-    let gpu = gtk::CheckButton::with_label(l("Carte graphique", "Graphics card"));
+    let gpu = gtk::CheckButton::with_label(t("Graphics card"));
     gpu.set_active(s.use_gpu);
     opts.append(&gpu);
-    let keep = gtk::CheckButton::with_label(l(
-        "Garder les pistes son d'origine",
-        "Keep the original audio tracks",
-    ));
+    let keep = gtk::CheckButton::with_label(t("Keep the original audio tracks"));
     keep.set_active(s.keep_original_audio);
     opts.append(&keep);
     page.append(&opts);
 
     // preview row
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    prev.append(&label(l("Extrait à partir de :", "Excerpt from:")));
+    prev.append(&label(t("Excerpt from:")));
     let preview_pos = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 1.0);
     preview_pos.set_hexpand(true);
     preview_pos.set_draw_value(true);
     preview_pos.set_value_pos(gtk::PositionType::Right);
     preview_pos.set_format_value_func(|_, v| hms(v));
     prev.append(&preview_pos);
-    let preview_btn = gtk::Button::with_label(l("Écouter 30 s", "Listen to 30 s"));
-    preview_btn.set_tooltip_text(Some(l(
-        "Prépare un extrait de 30 s avec les réglages actuels, puis le joue",
-        "Renders a 30-second excerpt with the current settings, then plays it",
-    )));
-    let play_orig = gtk::Button::with_label(l("▶ Original", "▶ Original"));
-    let play_proc = gtk::Button::with_label(l("▶ Traité", "▶ Processed"));
+    let preview_btn = gtk::Button::with_label(t("Listen to 30 s"));
+    preview_btn.set_tooltip_text(Some(t("Renders a 30-second excerpt with the current settings, then plays it")));
+    let play_orig = gtk::Button::with_label(t("▶ Original"));
+    let play_proc = gtk::Button::with_label(t("▶ Processed"));
     let stop_play = gtk::Button::with_label("■");
     for b in [&preview_btn, &play_orig, &play_proc, &stop_play] {
         prev.append(b);
@@ -368,23 +359,17 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
 
     // buttons
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    let start = gtk::Button::with_label(l("Lancer l'export", "Start the export"));
+    let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
-    let prepare = gtk::Button::with_label(l("Préparer", "Prepare"));
-    prepare.set_tooltip_text(Some(l(
-        "Séparation des voix par l'IA : l'étape la plus longue, faite une seule fois par film",
-        "AI voice separation: the longest step, done once per film",
-    )));
-    let stop = gtk::Button::with_label(l("Arrêter", "Stop"));
-    let advanced = gtk::Button::with_label(l("Réglages avancés…", "Advanced settings…"));
-    let reset = gtk::Button::with_label(l("Réinitialiser", "Reset"));
-    let results = gtk::Button::with_label(l("Afficher le résultat", "Show the result"));
-    let clean = gtk::Button::with_label(l("Nettoyer", "Clean up"));
-    clean.set_tooltip_text(Some(l(
-        "Supprimer les fichiers de travail de ce film (environ 5 Go pour 2 h)",
-        "Delete this film's work files (about 5 GB for 2 hours)",
-    )));
-    let quit = gtk::Button::with_label(l("Quitter", "Quit"));
+    let prepare = gtk::Button::with_label(t("Prepare"));
+    prepare.set_tooltip_text(Some(t("AI voice separation: the longest step, done once per film")));
+    let stop = gtk::Button::with_label(t("Stop"));
+    let advanced = gtk::Button::with_label(t("Advanced settings…"));
+    let reset = gtk::Button::with_label(t("Reset"));
+    let results = gtk::Button::with_label(t("Show the result"));
+    let clean = gtk::Button::with_label(t("Clean up"));
+    clean.set_tooltip_text(Some(t("Delete this film's work files (about 5 GB for 2 hours)")));
+    let quit = gtk::Button::with_label(t("Quit"));
     for b in [&start, &prepare, &stop, &advanced, &reset, &results, &clean] {
         btns.append(b);
     }
@@ -408,11 +393,11 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     bar.add_css_class("accent-progress");
     bottom.append(&bar);
     let log_head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    log_head.append(&title(l("Journal", "Log")));
+    log_head.append(&title(t("Log")));
     let log_spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     log_spacer.set_hexpand(true);
     log_head.append(&log_spacer);
-    let copy_log = gtk::Button::with_label(l("Copier le journal", "Copy the log"));
+    let copy_log = gtk::Button::with_label(t("Copy the log"));
     log_head.append(&copy_log);
     bottom.append(&log_head);
     // Read-only but selectable: the cursor stays visible so that text can be
@@ -431,7 +416,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     let scroll = gtk::ScrolledWindow::builder()
         .child(&log)
         .vexpand(true)
-        .min_content_height(160)
+        .min_content_height(120)
         .build();
     bottom.append(&scroll);
 
@@ -454,15 +439,15 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     }
     notebook.append_page(
         &tab,
-        Some(&gtk::Label::new(Some(l("Traitement", "Processing")))),
+        Some(&gtk::Label::new(Some(t("Processing")))),
     );
     notebook.append_page(
-        &help_page(),
-        Some(&gtk::Label::new(Some(l("Aide", "Help")))),
+        &help_page(&window),
+        Some(&gtk::Label::new(Some(t("Help")))),
     );
     notebook.append_page(
         &about_page(),
-        Some(&gtk::Label::new(Some(l("À propos", "About")))),
+        Some(&gtk::Label::new(Some(t("About")))),
     );
 
     let inputs: Vec<gtk::Widget> = vec![
@@ -539,6 +524,14 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
     let a: App = Rc::new((w, RefCell::new(st)));
 
     connect(&a, &film_btn, &out_btn, &quit);
+    {
+        let a = a.clone();
+        let popover = popover.clone();
+        prefs_item.connect_clicked(move |_| {
+            popover.popdown();
+            preferences_dialog(&a);
+        });
+    }
     if let Err(e) = ffmpeg::check_tools() {
         set_status(&a, &format!("{e:#}"), true);
     }
@@ -552,80 +545,179 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>) {
         glib::ControlFlow::Continue
     });
     window.present();
+    // System language with no translation: said once, after the window is shown.
+    if let Some(code) = unsupported_language {
+        let dlg = gtk::AlertDialog::builder()
+            .modal(true)
+            .message(t("Language not available"))
+            .detail(tf(
+                "No translation is available for the language of your system ({code}). English is used instead.",
+                &[("code", &code)],
+            ))
+            .buttons(["OK"])
+            .build();
+        dlg.show(Some(&window));
+    }
 }
 
-fn help_page() -> gtk::Widget {
-    let text = l(
-        "<b>À quoi sert Boost Voices 5.1 ?</b>\n\
-Dans beaucoup de films, les dialogues sont couverts par la musique et les bruitages. Boost Voices crée une nouvelle piste 5.1 où les voix sont plus claires, sans toucher à l'image ni aux pistes d'origine.\n\n\
-<b>Ce que fait le traitement</b>\n\
-1. Le canal Centre, celui des dialogues, est séparé par une IA (modèle Bandit Plus) en voix d'un côté, musique et effets de l'autre. L'ambiance est remise moins fort (−12 dB par défaut).\n\
-2. La voix passe par un égaliseur de clarté, une normalisation de sonie, un compresseur et un limiteur.\n\
-3. Les pistes avant et arrière baissent pendant les dialogues (ducking, −12 dB par défaut).\n\
-4. Chaque piste passe par un limiteur (plafond −1 dBFS), puis reçoit son niveau final réglable.\n\n\
-<b>Utilisation</b>\n\
-1. <b>Choisir…</b> le film, puis la piste son 5.1 si le film en a plusieurs.\n\
-2. <b>Préparer</b> lance la séparation des voix : c'est l'étape la plus longue. Si tu l'arrêtes, elle reprend où elle en était.\n\
-3. Choisis un moment du film et clique sur <b>Écouter 30 s avec ces réglages</b>. Compare <b>▶ Original</b> et <b>▶ Traité</b>, change les réglages et réécoute autant que tu veux : seule la séparation est longue, le reste prend quelques secondes à quelques minutes.\n\
-4. <b>Lancer l'export</b> crée le fichier « … [voix+].mkv » à côté du film : nouvelle piste en premier (par défaut), pistes d'origine ensuite, vidéo, sous-titres et chapitres copiés tels quels.\n\
-5. Quand le résultat te convient, <b>Supprimer les fichiers de travail</b> libère environ 5 Go pour un film de 2 h.\n\n\
-<b>Carte graphique</b>\n\
-Sous Linux, une carte NVIDIA est utilisée si les bibliothèques CUDA 12 et cuDNN 9 sont présentes. Sinon la séparation tourne sur le processeur, beaucoup plus lentement ; le journal indique pourquoi.\n\n\
-<b>Ligne de commande</b>\n\
-<tt>boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance -12] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--preview SECONDES]</tt>",
-        "<b>What is Boost Voices 5.1 for?</b>\n\
-In many films, dialogue is buried under music and sound effects. Boost Voices creates a new 5.1 track where voices are clearer, without touching the picture or the original tracks.\n\n\
-<b>What the processing does</b>\n\
-1. The Centre channel, where dialogue lives, is split by an AI (Bandit Plus model) into voice on one side, music and effects on the other. The ambiance is put back at a lower level (−12 dB by default).\n\
-2. The voice goes through a clarity EQ, loudness normalisation, a compressor and a limiter.\n\
-3. Front and rear channels are lowered while people speak (ducking, −12 dB by default).\n\
-4. Every channel goes through a limiter (ceiling −1 dBFS), then gets its adjustable final level.\n\n\
-<b>How to use it</b>\n\
-1. <b>Choose…</b> the film, then the 5.1 audio track if there are several.\n\
-2. <b>Prepare</b> runs the voice separation, the longest step. If you stop it, it resumes where it was.\n\
-3. Pick a moment of the film and click <b>Listen to 30 s with these settings</b>. Compare <b>▶ Original</b> and <b>▶ Processed</b>, change the settings and listen again as often as you like: only the separation is long.\n\
-4. <b>Start the export</b> writes “… [voix+].mkv” next to the film: new track first (default), original tracks next, video, subtitles and chapters copied as they are.\n\
-5. Once you are happy with the result, <b>Delete the work files</b> frees about 5 GB for a 2-hour film.\n\n\
-<b>Graphics card</b>\n\
-On Linux an NVIDIA card is used when the CUDA 12 and cuDNN 9 libraries are present. Otherwise the separation runs on the processor, much more slowly; the log says why.\n\n\
-<b>Command line</b>\n\
-<tt>boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance -12] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--preview SECONDS]</tt>",
-    );
-    let lb = gtk::Label::new(None);
-    lb.set_markup(text);
-    lb.set_wrap(true);
-    lb.set_xalign(0.0);
-    lb.set_yalign(0.0);
-    lb.set_margin_top(20);
-    lb.set_margin_start(24);
-    lb.set_margin_end(24);
-    lb.set_selectable(true);
-    gtk::ScrolledWindow::builder().child(&lb).build().upcast()
+fn preferences_dialog(a: &App) {
+    let win = gtk::Window::builder()
+        .title(t("Preferences"))
+        .transient_for(&a.0.window)
+        .modal(true)
+        .default_width(360)
+        .build();
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    b.set_margin_top(20);
+    b.set_margin_bottom(20);
+    b.set_margin_start(20);
+    b.set_margin_end(20);
+    let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    row.append(&gtk::Label::new(Some(t("Language:"))));
+    // Language names in their own language (usual convention for language pickers).
+    let names: Vec<&str> = crate::i18n::AVAILABLE
+        .iter()
+        .map(|c| match *c {
+            "system" => t("System language"),
+            "en" => "English",
+            "fr" => "Français",
+            "de" => "Deutsch",
+            "es" => "Español",
+            other => other,
+        })
+        .collect();
+    let dd = gtk::DropDown::from_strings(&names);
+    let current = a.1.borrow().settings.language.clone();
+    dd.set_selected(crate::i18n::AVAILABLE.iter().position(|c| *c == current).unwrap_or(0) as u32);
+    dd.set_hexpand(true);
+    row.append(&dd);
+    b.append(&row);
+    let notice = gtk::Label::new(Some(t("Restart the application to apply this change of language.")));
+    notice.add_css_class("dim");
+    notice.set_wrap(true);
+    notice.set_xalign(0.0);
+    notice.set_visible(false);
+    b.append(&notice);
+    {
+        let a = a.clone();
+        let notice = notice.clone();
+        dd.connect_selected_notify(move |d| {
+            let code = crate::i18n::AVAILABLE[(d.selected() as usize).min(crate::i18n::AVAILABLE.len() - 1)];
+            read_settings(&a);
+            let mut st = a.1.borrow_mut();
+            if st.settings.language != code {
+                st.settings.language = code.to_string();
+                st.settings.save();
+                notice.set_visible(true);
+            }
+        });
+    }
+    win.set_child(Some(&b));
+    win.present();
+}
+
+pub const AUTHOR_NAME: &str = "Gilles MAGNEVILLE";
+
+/// Folders where the manuals may be (installed package, AppImage, sources).
+fn docs_dirs() -> Vec<PathBuf> {
+    let mut v = Vec::new();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(d) = exe.parent() {
+            v.push(d.join("docs"));
+            v.push(d.join("../share/boost-voices/docs"));
+            v.push(d.join("../../docs"));
+            v.push(d.join("../../../docs"));
+        }
+    }
+    v.push(PathBuf::from("/usr/share/boost-voices/docs"));
+    v
+}
+
+/// The manual in the interface language, or the English one.
+fn manual_path() -> Option<PathBuf> {
+    let lang = crate::i18n::language();
+    for name in [format!("boost-voices-manual.{lang}.html"), "boost-voices-manual.en.html".to_string()] {
+        for d in docs_dirs() {
+            let p = d.join(&name);
+            if p.exists() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+fn help_page(window: &gtk::ApplicationWindow) -> gtk::Widget {
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 15);
+    b.set_margin_top(20);
+    b.set_margin_start(30);
+    b.set_margin_end(30);
+    let title = gtk::Label::new(None);
+    title.set_markup(&format!("<big><b>{}</b></big>", t("Help - Boost Voices 5.1")));
+    b.append(&title);
+    let info = gtk::Label::new(Some(t("Click the button below to open the full manual in your browser.")));
+    info.set_wrap(true);
+    b.append(&info);
+    let button = gtk::Button::with_label(t("Open the full manual in the browser"));
+    button.set_halign(gtk::Align::Center);
+    let fallback = gtk::Label::new(None);
+    fallback.set_wrap(true);
+    fallback.set_selectable(true);
+    {
+        let window = window.clone();
+        let fallback = fallback.clone();
+        button.connect_clicked(move |_| match manual_path() {
+            Some(p) => {
+                let launcher = gtk::UriLauncher::new(&gio::File::for_path(&p).uri());
+                launcher.launch(Some(&window), None::<&gio::Cancellable>, |_| {});
+            }
+            None => fallback.set_text(&tf(
+                "The detailed manual should be in {path}.",
+                &[("path", &"docs/boost-voices-manual.html")],
+            )),
+        });
+    }
+    b.append(&button);
+    b.append(&fallback);
+    b.upcast()
 }
 
 fn about_page() -> gtk::Widget {
-    let b = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    b.set_valign(gtk::Align::Center);
-    b.set_halign(gtk::Align::Center);
+    let b = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    b.set_margin_top(30);
+    b.set_margin_start(30);
+    b.set_margin_end(30);
     let img = gtk::Image::from_icon_name("boost-voices");
-    img.set_pixel_size(160);
+    img.set_pixel_size(128);
     b.append(&img);
-    let t = gtk::Label::new(Some("Boost Voices 5.1"));
-    t.add_css_class("big-title");
-    b.append(&t);
-    b.append(&gtk::Label::new(Some(&format!("Version {}", version()))));
-    let d = gtk::Label::new(Some(l(
-        "Des voix plus claires dans les films en 5.1",
-        "Clearer voices in 5.1 films",
-    )));
-    b.append(&d);
-    let lic = gtk::Label::new(None);
-    lic.set_markup(&lf(
-        "Licence GNU GPL v3\n<a href=\"https://github.com/gillesmagneville/boost-voices-5.1-linux\">github.com/gillesmagneville/boost-voices-5.1-linux</a>\n\nSéparation des voix : modèle Bandit Plus (K. N. Watcharasupat et al.),\npoids publiés par Music-Source-Separation-Training (ZFTurbo).\nffmpeg, ONNX Runtime, GTK 4.".into(),
-        "GNU GPL v3 license\n<a href=\"https://github.com/gillesmagneville/boost-voices-5.1-linux\">github.com/gillesmagneville/boost-voices-5.1-linux</a>\n\nVoice separation: Bandit Plus model (K. N. Watcharasupat et al.),\nweights published by Music-Source-Separation-Training (ZFTurbo).\nffmpeg, ONNX Runtime, GTK 4.".into(),
-    ));
-    lic.set_justify(gtk::Justification::Center);
-    b.append(&lic);
+    let name = gtk::Label::new(None);
+    name.set_markup("<span size='large'><b>Boost Voices 5.1</b></span>");
+    name.set_margin_top(10);
+    b.append(&name);
+    let ver = gtk::Label::new(Some(&tf("Version {version}", &[("version", &version())])));
+    ver.set_margin_top(6);
+    b.append(&ver);
+    let small = |markup: String, top: i32| {
+        let l = gtk::Label::new(None);
+        l.set_markup(&format!("<span size='small'>{markup}</span>"));
+        l.set_justify(gtk::Justification::Center);
+        l.set_wrap(true);
+        l.set_margin_top(top);
+        b.append(&l);
+    };
+    small(glib::markup_escape_text(t("Clearer dialogue in 5.1 film soundtracks")).to_string(), 16);
+    small(glib::markup_escape_text(&tf("Developed by {name}", &[("name", &AUTHOR_NAME)])).to_string(), 22);
+    small(tf("Designed with the help of {link} (Anthropic)", &[("link", &"<a href=\"https://claude.ai\">Claude.ai</a>")]), 4);
+    small(glib::markup_escape_text(t("Distributed under the GNU GPL v3 license")).to_string(), 10);
+    small(
+        "<a href=\"https://github.com/gillesmagneville/boost-voices-5.1-linux\">github.com/gillesmagneville/boost-voices-5.1-linux</a>".into(),
+        4,
+    );
+    small(
+        glib::markup_escape_text(t("Voice separation: Bandit Plus model (K. N. Watcharasupat et al.),\nweights published by Music-Source-Separation-Training (ZFTurbo).")).to_string()
+            + "\nffmpeg · ONNX Runtime · GTK 4",
+        22,
+    );
     b.upcast()
 }
 
@@ -722,19 +814,13 @@ fn open_film(a: &App, p: PathBuf) {
                 .set_range(0.0, (info.duration - 30.0).max(1.0));
             w.preview_pos.set_value((info.duration / 3.0).floor());
             let usable = info.audio.iter().any(|t| t.usable());
-            w.film_info.set_text(&lf(
-                format!("Durée {}", hms(info.duration)),
-                format!("Duration {}", hms(info.duration)),
-            ));
+            w.film_info.set_text(&tf("Duration {d}", &[("d", &hms(info.duration))]));
             if usable {
                 set_status(a, "", false);
             } else {
                 set_status(
                     a,
-                    l(
-                        "Ce fichier n'a pas de piste 5.1 (6 canaux).",
-                        "This file has no 5.1 track (6 channels).",
-                    ),
+                    t("This file has no 5.1 track (6 channels)."),
                     true,
                 );
             }
@@ -773,9 +859,9 @@ fn refresh(a: &App) {
     w.start.set_sensitive(!busy && has_job);
     w.prepare.set_sensitive(!busy && has_job && !sep_done);
     w.prepare.set_label(if sep_done {
-        l("Séparation faite ✔", "Separation done ✔")
+        t("Separation done ✔")
     } else {
-        l("Préparer", "Prepare")
+        t("Prepare")
     });
     w.preview_btn.set_sensitive(!busy && sep_done);
     w.play_orig.set_sensitive(has_prev);
@@ -812,10 +898,7 @@ fn start(a: &App, task: Task) {
         ensure_ort()?;
         pipeline::separate(&job, &progress)?;
         match task {
-            Task::Prepare => Ok(l(
-                "Séparation prête : écoute des extraits, règle, puis lance l'export.",
-                "Separation ready: listen to excerpts, adjust, then start the export.",
-            )
+            Task::Prepare => Ok(t("Separation ready: listen to excerpts, adjust, then start the export.")
             .into()),
             Task::Preview => {
                 let (o, p) = pipeline::preview(&job, pos, 30.0, &progress)?;
@@ -823,10 +906,7 @@ fn start(a: &App, task: Task) {
             }
             Task::Export => {
                 pipeline::export(&job, &progress)?;
-                Ok(lf(
-                    format!("Terminé avec succès : {}", job.output.display()),
-                    format!("Finished successfully: {}", job.output.display()),
-                ))
+                Ok(tf("Finished successfully: {file}", &[("file", &job.output.display())]))
             }
         }
     });
@@ -883,8 +963,8 @@ fn tick(a: &App) {
             .message(head)
             .detail(detail)
             .buttons([
-                l("Annuler", "Cancel"),
-                l("Continuer sur le processeur", "Continue on the processor"),
+                t("Cancel"),
+                t("Continue on the processor"),
             ])
             .cancel_button(0)
             .default_button(0)
@@ -911,10 +991,7 @@ fn tick(a: &App) {
                     a.1.borrow_mut().previews = Some((o, p.clone()));
                     set_status(
                         a,
-                        l(
-                            "Extrait prêt : écoute du résultat traité.",
-                            "Excerpt ready: playing the processed result.",
-                        ),
+                        t("Excerpt ready: playing the processed result."),
                         false,
                     );
                     play(a, &p);
@@ -970,7 +1047,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         let a = a.clone();
         film_btn.connect_clicked(move |_| {
             let filter = gtk::FileFilter::new();
-            filter.set_name(Some(l("Films et sons", "Films and audio")));
+            filter.set_name(Some(t("Films and audio")));
             for e in [
                 "mkv", "mka", "mp4", "m4v", "mov", "avi", "ts", "m2ts", "ac3", "eac3", "dts",
                 "wav", "flac", "MKV", "MP4",
@@ -980,7 +1057,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
             let filters = gio::ListStore::new::<gtk::FileFilter>();
             filters.append(&filter);
             let dlg = gtk::FileDialog::builder()
-                .title(l("Choisir le film", "Choose the film"))
+                .title(t("Choose the film"))
                 .filters(&filters)
                 .build();
             let a2 = a.clone();
@@ -997,7 +1074,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         let a = a.clone();
         out_btn.connect_clicked(move |_| {
             let dlg = gtk::FileDialog::builder()
-                .title(l("Enregistrer le film traité", "Save the processed film"))
+                .title(t("Save the processed film"))
                 .build();
             let cur = PathBuf::from(a.0.output.text().to_string());
             if let Some(n) = cur.file_name() {
@@ -1041,7 +1118,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
                 .progress
                 .cancel
                 .store(true, std::sync::atomic::Ordering::Relaxed);
-            set_status(&a, l("Arrêt en cours…", "Stopping…"), false);
+            set_status(&a, t("Stopping…"), false);
         });
     }
     {
@@ -1075,7 +1152,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
             a.1.borrow_mut().settings = s;
             set_status(
                 &a,
-                l("Réglages d'origine rétablis.", "Default settings restored."),
+                t("Default settings restored."),
                 false,
             );
         });
@@ -1100,7 +1177,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
                 match pipeline::clean(&j) {
                     Ok(()) => set_status(
                         &a,
-                        l("Fichiers de travail supprimés.", "Work files deleted."),
+                        t("Work files deleted."),
                         false,
                     ),
                     Err(e) => set_status(&a, &format!("{e:#}"), true),
@@ -1137,7 +1214,7 @@ fn advanced_dialog(a: &App) {
     read_settings(a);
     let s = a.1.borrow().settings.clone();
     let win = gtk::Window::builder()
-        .title(l("Réglages avancés", "Advanced settings"))
+        .title(t("Advanced settings"))
         .transient_for(&a.0.window)
         .modal(true)
         .default_width(620)
@@ -1158,65 +1235,59 @@ fn advanced_dialog(a: &App) {
     };
     let l1 = db_scale(-40.0, -10.0, 0.5, s.loudness1_lufs as f64, "LUFS");
     add(
-        l(
-            "Sonie de la voix avant compression :",
-            "Voice loudness before compression:",
-        ),
+        t("Voice loudness before compression:"),
         l1.upcast_ref(),
     );
     let ct = db_scale(-60.0, 0.0, 0.5, s.comp_threshold_db as f64, "dB");
     add(
-        l("Seuil du compresseur :", "Compressor threshold:"),
+        t("Compressor threshold:"),
         ct.upcast_ref(),
     );
     let cr = db_scale(1.0, 10.0, 0.1, s.comp_ratio as f64, ": 1");
     add(
-        l("Taux de compression :", "Compression ratio:"),
+        t("Compression ratio:"),
         cr.upcast_ref(),
     );
     let ca = db_scale(1.0, 100.0, 1.0, s.comp_attack_ms as f64, "ms");
-    add(l("Attaque :", "Attack:"), ca.upcast_ref());
+    add(t("Attack:"), ca.upcast_ref());
     let crl = db_scale(20.0, 1000.0, 10.0, s.comp_release_ms as f64, "ms");
-    add(l("Relâchement :", "Release:"), crl.upcast_ref());
+    add(t("Release:"), crl.upcast_ref());
     let l2 = db_scale(-40.0, -10.0, 0.5, s.loudness2_lufs as f64, "LUFS");
     add(
-        l("Sonie finale de la voix :", "Final voice loudness:"),
+        t("Final voice loudness:"),
         l2.upcast_ref(),
     );
     let vl = db_scale(-12.0, 0.0, 0.5, s.voice_limit_db as f64, "dB");
     add(
-        l("Seuil du limiteur de voix :", "Voice limiter threshold:"),
+        t("Voice limiter threshold:"),
         vl.upcast_ref(),
     );
     let vc = db_scale(-6.0, 0.0, 0.1, s.voice_ceiling_db as f64, "dB");
     add(
-        l("Niveau maximal de la voix :", "Voice peak level:"),
+        t("Voice peak level:"),
         vc.upcast_ref(),
     );
     let mp = db_scale(0.2, 5.0, 0.1, s.duck_max_pause as f64, "s");
     add(
-        l(
-            "Ducking : pause maximale dans un dialogue :",
-            "Ducking: longest pause within dialogue:",
-        ),
+        t("Ducking: longest pause within dialogue:"),
         mp.upcast_ref(),
     );
     let fd = db_scale(0.0, 2.0, 0.05, s.duck_fade_down as f64, "s");
     add(
-        l("Ducking : durée de la baisse :", "Ducking: fade-down time:"),
+        t("Ducking: fade-down time:"),
         fd.upcast_ref(),
     );
     let fu = db_scale(0.0, 2.0, 0.05, s.duck_fade_up as f64, "s");
     add(
-        l("Ducking : durée de la remontée :", "Ducking: fade-up time:"),
+        t("Ducking: fade-up time:"),
         fu.upcast_ref(),
     );
     let title_e = gtk::Entry::builder()
-        .text(&s.track_title)
+        .text(s.track_title())
         .hexpand(true)
         .build();
     add(
-        l("Nom de la nouvelle piste :", "Name of the new track:"),
+        t("Name of the new track:"),
         title_e.upcast_ref(),
     );
     let model_e = gtk::Entry::builder()
@@ -1224,7 +1295,7 @@ fn advanced_dialog(a: &App) {
         .hexpand(true)
         .build();
     add(
-        l("Modèle (bandit.onnx) :", "Model (bandit.onnx):"),
+        t("Model (bandit.onnx):"),
         model_e.upcast_ref(),
     );
     let work_e = gtk::Entry::builder()
@@ -1232,12 +1303,12 @@ fn advanced_dialog(a: &App) {
         .hexpand(true)
         .build();
     add(
-        l("Dossier de travail :", "Work folder:"),
+        t("Work folder:"),
         work_e.upcast_ref(),
     );
-    let ok = gtk::Button::with_label(l("Valider", "OK"));
+    let ok = gtk::Button::with_label(t("OK"));
     ok.add_css_class("suggested-action");
-    let cancel = gtk::Button::with_label(l("Annuler", "Cancel"));
+    let cancel = gtk::Button::with_label(t("Cancel"));
     let bb = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     bb.set_halign(gtk::Align::End);
     bb.append(&cancel);
@@ -1266,7 +1337,8 @@ fn advanced_dialog(a: &App) {
                 s.duck_max_pause = mp.value() as f32;
                 s.duck_fade_down = fd.value() as f32;
                 s.duck_fade_up = fu.value() as f32;
-                s.track_title = title_e.text().to_string();
+                let title = title_e.text().to_string();
+                s.track_title = if title == t("5.1 boosted voices") { String::new() } else { title };
                 s.model_path = PathBuf::from(model_e.text().to_string());
                 s.work_dir = PathBuf::from(work_e.text().to_string());
                 s.save();

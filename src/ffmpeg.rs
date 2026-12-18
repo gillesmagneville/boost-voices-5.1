@@ -1,6 +1,7 @@
 //! Locating and driving ffmpeg / ffprobe / ffplay.
 
 use crate::Progress;
+use crate::i18n::{t, tf};
 use anyhow::{Context, Result, anyhow, bail};
 use serde::Deserialize;
 use std::io::{BufRead, BufReader, Read};
@@ -46,7 +47,7 @@ pub fn check_tools() -> Result<()> {
             .stderr(Stdio::null())
             .status();
         if !matches!(ok, Ok(s) if s.success()) {
-            bail!("{t} est introuvable : place {t} à côté du programme ou installe ffmpeg");
+            bail!(tf("{tool} not found: put {tool} next to the program or install ffmpeg", &[("tool", &t)]));
         }
     }
     Ok(())
@@ -66,19 +67,21 @@ pub struct AudioStream {
 
 impl AudioStream {
     pub fn describe(&self) -> String {
-        let mut s = format!(
-            "Piste {} : {} {} ({} canaux, {} Hz)",
-            self.audio_index + 1,
-            self.codec,
-            self.layout,
-            self.channels,
-            self.sample_rate
+        let mut s = tf(
+            "Track {n}: {codec} {layout} ({ch} channels, {sr} Hz)",
+            &[
+                ("n", &(self.audio_index + 1)),
+                ("codec", &self.codec),
+                ("layout", &self.layout),
+                ("ch", &self.channels),
+                ("sr", &self.sample_rate),
+            ],
         );
         if !self.language.is_empty() {
             s += &format!(" [{}]", self.language);
         }
         if !self.title.is_empty() {
-            s += &format!(" « {} »", self.title);
+            s += &format!(" “{}”", self.title);
         }
         s
     }
@@ -130,15 +133,15 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
         ])
         .arg(input)
         .output()
-        .context("impossible de lancer ffprobe")?;
+        .context(t("cannot start ffprobe"))?;
     if !out.status.success() {
-        bail!(
-            "ffprobe ne sait pas lire ce fichier : {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
+        bail!(tf(
+            "ffprobe cannot read this file: {err}",
+            &[("err", &String::from_utf8_lossy(&out.stderr).trim())]
+        ));
     }
     let p: ProbeOut =
-        serde_json::from_slice(&out.stdout).context("réponse de ffprobe illisible")?;
+        serde_json::from_slice(&out.stdout).context(t("unreadable ffprobe answer"))?;
     let mut info = MediaInfo::default();
     let mut ai = 0;
     for s in &p.streams {
@@ -204,7 +207,7 @@ pub fn run(args: &[String], duration: f64, progress: &Progress, label: &str) -> 
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .context("impossible de lancer ffmpeg")?;
+        .context(t("cannot start ffmpeg"))?;
     progress.begin_step(label);
     let stderr = child.stderr.take().unwrap();
     let err_thread = std::thread::spawn(move || {
@@ -233,13 +236,13 @@ pub fn run(args: &[String], duration: f64, progress: &Progress, label: &str) -> 
         progress.end_step();
     }
     if progress.cancelled() {
-        bail!("arrêt demandé");
+        bail!(t("stopped by the user"));
     }
     if !status.success() {
         let tail: Vec<&str> = err.lines().rev().take(6).collect();
         bail!(
-            "ffmpeg a échoué ({label}) : {}",
-            tail.into_iter().rev().collect::<Vec<_>>().join(" | ")
+            "{}",
+            tf("ffmpeg failed ({step}): {err}", &[("step", &label), ("err", &tail.into_iter().rev().collect::<Vec<_>>().join(" | "))])
         );
     }
     Ok(err)
@@ -252,7 +255,7 @@ pub fn parse_integrated(stderr: &str) -> Result<f64> {
         .filter_map(|l| l.trim().strip_prefix("I:"))
         .last()
         .and_then(|v| v.trim().trim_end_matches("LUFS").trim().parse().ok())
-        .ok_or_else(|| anyhow!("mesure de sonie introuvable dans la sortie de ffmpeg"))
+        .ok_or_else(|| anyhow!(t("loudness measurement missing from the ffmpeg output")))
 }
 
 pub fn spawn_reader(args: &[String]) -> Result<Child> {
@@ -262,7 +265,7 @@ pub fn spawn_reader(args: &[String]) -> Result<Child> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .context("impossible de lancer ffmpeg")
+        .context(t("cannot start ffmpeg"))
 }
 
 pub fn spawn_writer(args: &[String]) -> Result<Child> {
@@ -273,7 +276,7 @@ pub fn spawn_writer(args: &[String]) -> Result<Child> {
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .context("impossible de lancer ffmpeg")
+        .context(t("cannot start ffmpeg"))
 }
 
 pub fn s<T: ToString>(v: T) -> String {

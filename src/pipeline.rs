@@ -4,6 +4,7 @@ use crate::dsp::{DuckDetector, Ducker, Limiter, db};
 use crate::ffmpeg::{self, AudioStream, MediaInfo, s};
 use crate::separate::{self, MODEL_SR, SepFiles};
 use crate::settings::Settings;
+use crate::i18n::{t, tf};
 use anyhow::{Context, Result, bail};
 use std::collections::VecDeque;
 use std::fs::{self, File};
@@ -41,7 +42,7 @@ impl Progress {
         let elapsed = s
             .step
             .as_ref()
-            .map(|(_, t)| format!(" · écoulé {}", crate::hms(t.elapsed().as_secs_f64())))
+            .map(|(_, t)| format!(" · {}", tf("elapsed {t}", &[("t", &crate::hms(t.elapsed().as_secs_f64()))])))
             .unwrap_or_default();
         s.message = format!("{message}{elapsed}");
         if std::env::var_os("BOOST_VOICES_VERBOSE").is_some() {
@@ -153,7 +154,7 @@ pub fn default_output(input: &Path, has_video: bool) -> PathBuf {
         .map(|s| s.to_string_lossy().to_string())
         .unwrap_or_else(|| "film".into());
     let ext = if has_video { "mkv" } else { "mka" };
-    input.with_file_name(format!("{stem} [voix+].{ext}"))
+    input.with_file_name(format!("{stem} {}.{ext}", t("[voices+]")))
 }
 
 /// Checks done before starting: disk space estimate, channel count.
@@ -165,18 +166,18 @@ pub fn needed_disk_bytes(info: &MediaInfo, stream: &AudioStream) -> u64 {
 /// Step 1: extract the Centre channel as raw f32 mono at 44.1 kHz.
 pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     let work = job.work_dir();
-    fs::create_dir_all(&work).with_context(|| format!("impossible de créer {}", work.display()))?;
+    fs::create_dir_all(&work).with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
     let files = SepFiles::in_dir(&work);
     let ok = work.join("extraction.ok");
     if ok.exists() && files.input.exists() {
-        progress.log("Canal Centre déjà extrait : réutilisé.");
+        progress.log(t("Centre channel already extracted: reused."));
         return Ok(());
     }
     if !job.stream.usable() {
-        bail!(
-            "la piste choisie a {} canaux : il faut une piste 5.1 (6 canaux)",
-            job.stream.channels
-        );
+        bail!(tf(
+            "the chosen track has {n} channels: a 5.1 track (6 channels) is needed",
+            &[("n", &job.stream.channels)]
+        ));
     }
     let pan = if job.stream.layout.starts_with("5.1") {
         "pan=mono|c0=FC"
@@ -196,7 +197,7 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
         s("f32le"),
         files.input.to_string_lossy().into(),
     ];
-    ffmpeg::run(&args, job.info.duration, progress, "Extraction du Centre")?;
+    ffmpeg::run(&args, job.info.duration, progress, t("Extracting the Centre channel"))?;
     fs::write(ok, b"ok")?;
     Ok(())
 }
@@ -205,41 +206,41 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
 pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
     let files = SepFiles::in_dir(&job.work_dir());
     if files.done.exists() {
-        progress.log("Séparation déjà faite : réutilisée.");
+        progress.log(t("Separation already done: reused."));
         return Ok(separate::Device {
-            label: "déjà fait".into(),
+            label: String::new(),
             gpu: true,
             reason: String::new(),
         });
     }
     let (mut session, device) =
         separate::open_model(&job.settings.model_path, job.settings.use_gpu)?;
-    progress.log(&format!("Séparation des voix sur : {}", device.label));
+    progress.log(&tf("Voice separation on: {device}", &[("device", &device.label)]));
     for w in separate::take_ort_warnings() {
         progress.log(&w);
     }
     if job.settings.use_gpu && !device.gpu {
-        progress.set(0.0, "Mesure de la vitesse du processeur…");
+        progress.set(0.0, t("Measuring the processor speed…"));
         let per = separate::time_one_chunk(&mut session)?;
         let total = separate::chunk_count(&files, job.settings.overlap)? as f64 * per;
         let reason = if device.reason.is_empty() {
             String::new()
         } else {
-            format!("Raison : {}\n\n", device.reason)
+            format!("{}\n\n", tf("Reason: {reason}", &[("reason", &device.reason)]))
         };
         let q = format!(
-            "La carte graphique n'a pas pu être utilisée\n\n{reason}\
-             La séparation des voix va tourner sur le processeur, beaucoup plus lentement : \
-             environ {} pour ce film ({:.1} s par bloc de 6 s).\n\n\
-             Continuer sur le processeur ?",
-            crate::hms(total),
-            per
+            "{}\n\n{reason}{}",
+            t("The graphics card could not be used"),
+            tf(
+                "The voice separation will run on the processor, much more slowly: about {total} for this film ({per} s per 6-second block).\n\nContinue on the processor?",
+                &[("total", &crate::hms(total)), ("per", &format!("{per:.1}"))]
+            )
         );
         if !progress.confirm(&q) {
-            bail!("séparation annulée : la carte graphique n'est pas disponible");
+            bail!(t("separation cancelled: the graphics card is not available"));
         }
     }
-    progress.begin_step("Séparation des voix");
+    progress.begin_step(t("Voice separation"));
     separate::separate(&mut session, &files, job.settings.overlap, progress)?;
     progress.end_step();
     for w in separate::take_ort_warnings() {
@@ -388,11 +389,14 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
         let err = ffmpeg::run(&args, dur, progress, label)?;
         ffmpeg::parse_integrated(&err)
     };
-    let i1 = measure(1, (0.0, 0.0), "Mesure de la sonie de la voix (1/2)")?;
+    let i1 = measure(1, (0.0, 0.0), t("Measuring the voice loudness (1/2)"))?;
     let g1 = (set.loudness1_lufs as f64 - i1).clamp(-40.0, 40.0);
-    let i2 = measure(2, (g1, 0.0), "Mesure de la sonie de la voix (2/2)")?;
+    let i2 = measure(2, (g1, 0.0), t("Measuring the voice loudness (2/2)"))?;
     let g2 = (set.loudness2_lufs as f64 - i2).clamp(-40.0, 40.0);
-    progress.log(&format!("Voix : sonie {i1:.1} LUFS puis {i2:.1} LUFS après compression ; gains {g1:+.1} dB et {g2:+.1} dB."));
+    progress.log(&tf(
+        "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
+        &[("i1", &format!("{i1:.1}")), ("i2", &format!("{i2:.1}")), ("g1", &format!("{g1:+.1}")), ("g2", &format!("{g2:+.1}"))]
+    ));
     fs::write(&cache, format!("{key}\n{g1}\n{g2}\n"))?;
     Ok((g1, g2))
 }
@@ -420,7 +424,7 @@ fn render_centre(
         out.to_string_lossy().into(),
     ]);
     let dur = range.map(|r| r.1).unwrap_or(job.info.duration);
-    ffmpeg::run(&args, dur, progress, "Traitement de la voix (Centre)")?;
+    ffmpeg::run(&args, dur, progress, t("Processing the voice (Centre)"))?;
     Ok(())
 }
 
@@ -446,7 +450,7 @@ fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> R
     if !set.duck_enabled {
         return Ok(Ducker::none());
     }
-    progress.begin_step("Repérage des passages parlés (ducking)");
+    progress.begin_step(t("Finding the spoken passages (ducking)"));
     let sr = job.sr() as f64;
     let mut det = DuckDetector::new(
         sr,
@@ -470,11 +474,13 @@ fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> R
     let regions = det.finish();
     progress.end_step();
     let spoken: i64 = regions.iter().map(|(a, b)| b - a).sum();
-    progress.log(&format!(
-        "{} passages parlés, {:.0} % du film : ambiance baissée de {} dB pendant ces passages.",
-        regions.len(),
-        100.0 * spoken as f64 / frames.max(1) as f64,
-        -set.duck_db
+    progress.log(&tf(
+        "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
+        &[
+            ("n", &regions.len()),
+            ("pc", &format!("{:.0}", 100.0 * spoken as f64 / frames.max(1) as f64)),
+            ("db", &-set.duck_db),
+        ]
     ));
     Ok(Ducker::new(
         regions,
@@ -576,7 +582,7 @@ fn mix(
         if progress.cancelled() {
             let _ = dec.kill();
             let _ = enc.kill();
-            bail!("arrêt demandé");
+            bail!(t("stopped by the user"));
         }
         let n = read_f32(&mut din, &mut ib)? / 6;
         let m = if n > 0 {
@@ -652,16 +658,16 @@ fn mix(
     let de = dec_err.join().unwrap_or_default();
     let ee = enc_err.join().unwrap_or_default();
     if !st.success() {
-        bail!(
-            "ffmpeg a échoué à l'écriture : {}",
-            ee.lines().last().unwrap_or("")
-        );
+        bail!(tf(
+            "ffmpeg failed while writing: {err}",
+            &[("err", &ee.lines().last().unwrap_or(""))]
+        ));
     }
     if pos == 0 {
-        bail!(
-            "aucun son lu dans le film : {}",
-            de.lines().last().unwrap_or("")
-        );
+        bail!(tf(
+            "no sound read from the film: {err}",
+            &[("err", &de.lines().last().unwrap_or(""))]
+        ));
     }
     let _ = de;
     Ok(())
@@ -701,7 +707,7 @@ fn writer_for_export(job: &Job) -> Vec<String> {
         s("copy"),
     ]);
     a.extend(set.codec.args());
-    a.extend([s("-metadata:s:a:0"), format!("title={}", set.track_title)]);
+    a.extend([s("-metadata:s:a:0"), format!("title={}", set.track_title())]);
     if !job.stream.language.is_empty() {
         a.extend([
             s("-metadata:s:a:0"),
@@ -721,7 +727,7 @@ fn writer_for_export(job: &Job) -> Vec<String> {
 /// Steps 3 to 5 for the whole film.
 pub fn export(job: &Job, progress: &Progress) -> Result<()> {
     if job.output == job.input {
-        bail!("le fichier de sortie doit être différent du film d'origine");
+        bail!(t("the output file must differ from the original film"));
     }
     let work = job.work_dir();
     let centre = work.join("centre_traite.f32");
@@ -741,36 +747,31 @@ pub fn export(job: &Job, progress: &Progress) -> Result<()> {
         settings: job.settings.clone(),
     };
     let args = writer_for_export(&job2);
-    progress.log(&format!(
-        "Mixage et encodage ({})…",
-        job.settings.codec.label()
-    ));
-    progress.begin_step("Mixage et encodage");
-    let r = mix(&job2, &centre, None, args, progress, "Mixage et encodage");
+    let label = tf("Mixing and encoding ({codec})", &[("codec", &job.settings.codec.label())]);
+    progress.begin_step(&label);
+    let r = mix(&job2, &centre, None, args, progress, t("Mixing and encoding"));
     progress.end_step();
     if let Err(e) = r {
         let _ = fs::remove_file(&tmp_out);
         return Err(e);
     }
-    fs::rename(&tmp_out, &job.output).context("impossible de renommer le fichier final")?;
+    fs::rename(&tmp_out, &job.output).context(t("cannot rename the final file"))?;
     job2.output = job.output.clone();
     // check
     let out = ffmpeg::probe(&job.output)?;
     let first = out
         .audio
         .first()
-        .context("le fichier produit n'a pas de piste audio")?;
+        .context(t("the output file has no audio track"))?;
     let dd = (out.duration - job.info.duration).abs();
-    progress.log(&format!(
-        "Contrôle : {} ; durée {} (écart {:.1} s).",
-        first.describe(),
-        crate::hms(out.duration),
-        dd
+    progress.log(&tf(
+        "Check: {track}; duration {d} (difference {dd} s).",
+        &[("track", &first.describe()), ("d", &crate::hms(out.duration)), ("dd", &format!("{dd:.1}"))]
     ));
     if first.channels != 6 || dd > 2.0 {
-        bail!(
-            "le fichier produit ne semble pas correct (canaux ou durée) : vérifie-le avant de l'utiliser"
-        );
+        bail!(t(
+            "the output file does not look right (channels or duration): check it before using it"
+        ));
     }
     let _ = fs::remove_file(&centre);
     Ok(())
@@ -799,7 +800,7 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
         ],
         len,
         progress,
-        "Extrait original",
+        t("Original excerpt"),
     )?;
     render_centre(job, &centre, Some((t0, len)), progress)?;
     let mut w = vec![s("-f"), s("f32le"), s("-ar"), s(job.sr()), s("-ac"), s("6")];
@@ -813,7 +814,7 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
         s("pcm_s16le"),
         proc_.to_string_lossy().into(),
     ]);
-    mix(job, &centre, Some((t0, len)), w, progress, "Extrait traité")?;
+    mix(job, &centre, Some((t0, len)), w, progress, t("Processed excerpt"))?;
     let _ = fs::remove_file(&centre);
     Ok((orig, proc_))
 }

@@ -1,15 +1,15 @@
-use crate::i18n::l;
+use crate::i18n::t;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 pub fn channel_names() -> [&'static str; 6] {
     [
-        l("Avant gauche", "Front left"),
-        l("Avant droite", "Front right"),
-        l("Centre", "Centre"),
-        l("LFE (basses)", "LFE (bass)"),
-        l("Arrière gauche", "Rear left"),
-        l("Arrière droite", "Rear right"),
+        t("Front left"),
+        t("Front right"),
+        t("Centre"),
+        t("LFE (bass)"),
+        t("Rear left"),
+        t("Rear right"),
     ]
 }
 
@@ -50,7 +50,10 @@ pub struct Settings {
 
     pub codec: Codec,
     pub keep_original_audio: bool,
+    /// Empty = the translated default name.
     pub track_title: String,
+    /// "system", "en", "fr", "de" or "es" (applied at the next start).
+    pub language: String,
     pub model_path: PathBuf,
     pub work_dir: PathBuf,
 }
@@ -66,18 +69,9 @@ impl Codec {
     pub const ALL: [Codec; 3] = [Codec::Ac3, Codec::Eac3, Codec::Flac];
     pub fn label(self) -> &'static str {
         match self {
-            Codec::Ac3 => l(
-                "AC3 640 kb/s (lu partout)",
-                "AC3 640 kb/s (plays everywhere)",
-            ),
-            Codec::Eac3 => l(
-                "E-AC3 1024 kb/s (meilleure qualité)",
-                "E-AC3 1024 kb/s (better quality)",
-            ),
-            Codec::Flac => l(
-                "FLAC (sans perte, gros fichier)",
-                "FLAC (lossless, large file)",
-            ),
+            Codec::Ac3 => t("AC3 640 kb/s (plays everywhere)"),
+            Codec::Eac3 => t("E-AC3 1024 kb/s (better quality)"),
+            Codec::Flac => t("FLAC (lossless, large file)"),
         }
     }
     pub fn args(self) -> Vec<String> {
@@ -87,6 +81,17 @@ impl Codec {
             Codec::Flac => &["-c:a:0", "flac", "-sample_fmt:a:0", "s32"],
         };
         v.iter().map(|s| s.to_string()).collect()
+    }
+}
+
+impl Settings {
+    /// Title of the new audio track.
+    pub fn track_title(&self) -> String {
+        if self.track_title.trim().is_empty() {
+            t("5.1 boosted voices").into()
+        } else {
+            self.track_title.clone()
+        }
     }
 }
 
@@ -129,7 +134,8 @@ impl Default for Settings {
             final_db: [-3.0, -3.0, 0.0, 0.0, -3.0, -3.0],
             codec: Codec::Ac3,
             keep_original_audio: true,
-            track_title: l("5.1 voix renforcées", "5.1 boosted voices").into(),
+            track_title: String::new(),
+            language: "system".into(),
             model_path: default_model_path(),
             work_dir: default_work_dir(),
         }
