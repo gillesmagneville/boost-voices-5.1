@@ -1,18 +1,17 @@
 [package]
 description = "Boost dialogue in 5.1 movie soundtracks (AI voice separation, EQ, ducking, adjustable levels)"
-license = "GPL-3.0-or-later"
+license = "GPL-3.0-only"
 name = "boost-voices"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
 anyhow = "1.0.105"
 directories = "6.0.0"
-eframe = "0.38"
-ndarray = "0.17"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+gtk = { version = "0.11", package = "gtk4", features = ["v4_12"] }
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "ndarray", "std", "cuda", "directml"] }
 realfft = "3"
-rfd = "0.18"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 

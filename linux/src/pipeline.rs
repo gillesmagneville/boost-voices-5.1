@@ -18,6 +18,12 @@ pub struct ProgressState {
     pub fraction: f64,
     pub message: String,
     pub log: Vec<String>,
+    /// A yes/no question the interface must put to the user (see `Progress::confirm`).
+    pub question: Option<String>,
+    pub answer: Option<bool>,
+    /// Set by the graphical interface; without it, questions get "yes".
+    pub interactive: bool,
+    step: Option<(String, std::time::Instant)>,
 }
 
 /// Shared between the worker thread and the interface.
@@ -28,12 +34,18 @@ pub struct Progress {
 }
 
 impl Progress {
+    /// Progress of the current step; the step's elapsed time is appended.
     pub fn set(&self, fraction: f64, message: &str) {
         let mut s = self.state.lock().unwrap();
         s.fraction = fraction;
-        s.message = message.to_string();
+        let elapsed = s
+            .step
+            .as_ref()
+            .map(|(_, t)| format!(" · écoulé {}", crate::hms(t.elapsed().as_secs_f64())))
+            .unwrap_or_default();
+        s.message = format!("{message}{elapsed}");
         if std::env::var_os("BOOST_VOICES_VERBOSE").is_some() {
-            eprint!("\r{message}          ");
+            eprint!("\r{}          ", s.message);
         }
     }
     pub fn log(&self, line: &str) {
@@ -47,29 +59,51 @@ impl Progress {
             eprintln!("\n{stamp}  {line}");
         }
     }
+    /// Starts a timed step: logged now, and with its duration by `end_step`.
+    pub fn begin_step(&self, label: &str) {
+        self.log(&format!("▶ {label}…"));
+        self.state.lock().unwrap().step = Some((label.to_string(), std::time::Instant::now()));
+    }
+    pub fn end_step(&self) {
+        let step = self.state.lock().unwrap().step.take();
+        if let Some((label, t)) = step {
+            self.log(&format!(
+                "✔ {label} : {}",
+                crate::hms(t.elapsed().as_secs_f64())
+            ));
+        }
+    }
     pub fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)
     }
+    /// Asks the user a yes/no question and waits for the answer (graphical
+    /// interface). Without an interface, logs the question and answers yes.
+    pub fn confirm(&self, question: &str) -> bool {
+        {
+            let mut s = self.state.lock().unwrap();
+            if !s.interactive {
+                drop(s);
+                self.log(question);
+                return true;
+            }
+            s.answer = None;
+            s.question = Some(question.to_string());
+        }
+        loop {
+            if self.cancelled() {
+                return false;
+            }
+            if let Some(a) = self.state.lock().unwrap().answer.take() {
+                return a;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
 }
 
+/// Local wall-clock time, HH:MM:SS.
 fn now_hms() -> String {
-    let t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    // local offset is not available in std: show UTC-independent elapsed clock
-    let _ = t;
-    chrono_like()
-}
-
-fn chrono_like() -> String {
-    use std::sync::OnceLock;
-    static START: OnceLock<std::time::Instant> = OnceLock::new();
-    let e = START
-        .get_or_init(std::time::Instant::now)
-        .elapsed()
-        .as_secs_f64();
-    crate::hms(e)
+    chrono::Local::now().format("%H:%M:%S").to_string()
 }
 
 pub struct Job {
@@ -149,7 +183,6 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     } else {
         "pan=mono|c0=c2"
     };
-    progress.log("Extraction du canal Centre…");
     let args = vec![
         s("-i"),
         job.input.to_string_lossy().into(),
@@ -176,13 +209,42 @@ pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
         return Ok(separate::Device {
             label: "déjà fait".into(),
             gpu: true,
+            reason: String::new(),
         });
     }
     let (mut session, device) =
         separate::open_model(&job.settings.model_path, job.settings.use_gpu)?;
     progress.log(&format!("Séparation des voix sur : {}", device.label));
+    for w in separate::take_ort_warnings() {
+        progress.log(&w);
+    }
+    if job.settings.use_gpu && !device.gpu {
+        progress.set(0.0, "Mesure de la vitesse du processeur…");
+        let per = separate::time_one_chunk(&mut session)?;
+        let total = separate::chunk_count(&files, job.settings.overlap)? as f64 * per;
+        let reason = if device.reason.is_empty() {
+            String::new()
+        } else {
+            format!("Raison : {}\n\n", device.reason)
+        };
+        let q = format!(
+            "La carte graphique n'a pas pu être utilisée\n\n{reason}\
+             La séparation des voix va tourner sur le processeur, beaucoup plus lentement : \
+             environ {} pour ce film ({:.1} s par bloc de 6 s).\n\n\
+             Continuer sur le processeur ?",
+            crate::hms(total),
+            per
+        );
+        if !progress.confirm(&q) {
+            bail!("séparation annulée : la carte graphique n'est pas disponible");
+        }
+    }
+    progress.begin_step("Séparation des voix");
     separate::separate(&mut session, &files, job.settings.overlap, progress)?;
-    progress.log("Séparation terminée.");
+    progress.end_step();
+    for w in separate::take_ort_warnings() {
+        progress.log(&w);
+    }
     Ok(device)
 }
 
@@ -384,7 +446,7 @@ fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> R
     if !set.duck_enabled {
         return Ok(Ducker::none());
     }
-    progress.log("Repérage des passages parlés (ducking)…");
+    progress.begin_step("Repérage des passages parlés (ducking)");
     let sr = job.sr() as f64;
     let mut det = DuckDetector::new(
         sr,
@@ -406,6 +468,7 @@ fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> R
         at += n as i64;
     }
     let regions = det.finish();
+    progress.end_step();
     let spoken: i64 = regions.iter().map(|(a, b)| b - a).sum();
     progress.log(&format!(
         "{} passages parlés, {:.0} % du film : ambiance baissée de {} dB pendant ces passages.",
@@ -682,7 +745,9 @@ pub fn export(job: &Job, progress: &Progress) -> Result<()> {
         "Mixage et encodage ({})…",
         job.settings.codec.label()
     ));
+    progress.begin_step("Mixage et encodage");
     let r = mix(&job2, &centre, None, args, progress, "Mixage et encodage");
+    progress.end_step();
     if let Err(e) = r {
         let _ = fs::remove_file(&tmp_out);
         return Err(e);

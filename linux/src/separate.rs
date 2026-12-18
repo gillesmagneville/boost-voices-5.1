@@ -21,9 +21,18 @@ const STATE_MAGIC: u32 = 0x4256_3531; // "BV51"
 pub struct Device {
     pub label: String,
     pub gpu: bool,
+    /// Why the graphics card could not be used (empty otherwise).
+    pub reason: String,
 }
 
 static ENV: std::sync::OnceLock<ort::environment::Environment> = std::sync::OnceLock::new();
+/// Warnings printed by ONNX Runtime (e.g. nodes left on the CPU), shown in the log.
+static ORT_WARNINGS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// Takes the ONNX Runtime warnings collected since the last call.
+pub fn take_ort_warnings() -> Vec<String> {
+    std::mem::take(&mut *ORT_WARNINGS.lock().unwrap())
+}
 
 pub fn ort_init(dylib: &Path) -> Result<()> {
     let env = ort::init_from(dylib)
@@ -34,6 +43,21 @@ pub fn ort_init(dylib: &Path) -> Result<()> {
             )
         })?
         .with_name("boost-voices")
+        .with_logger(std::sync::Arc::new(
+            |level: ort::logging::LogLevel, _cat: &str, _id: &str, _loc: &str, msg: &str| {
+                if matches!(
+                    level,
+                    ort::logging::LogLevel::Warning
+                        | ort::logging::LogLevel::Error
+                        | ort::logging::LogLevel::Fatal
+                ) {
+                    ORT_WARNINGS
+                        .lock()
+                        .unwrap()
+                        .push(format!("ONNX Runtime : {msg}"));
+                }
+            },
+        ))
         .build()
         .map_err(|e| anyhow!("ONNX Runtime : {e}"))?;
     let _ = ENV.set(env);
@@ -139,9 +163,19 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
                     );
                 }
             }
+            // The graph runs almost entirely on the GPU: a couple of CPU
+            // threads that do not spin are enough and leave the cores to the
+            // STFT and file work done alongside.
             #[cfg(not(windows))]
             let b = builder()?
-                .with_execution_providers([ort::ep::CUDA::default().build().error_on_failure()])
+                .with_intra_threads(2)
+                .map_err(|e| anyhow!("{e}"))?
+                .with_intra_op_spinning(false)
+                .map_err(|e| anyhow!("{e}"))?
+                .with_execution_providers([ort::ep::CUDA::default()
+                    .with_conv_max_workspace(true)
+                    .build()
+                    .error_on_failure()])
                 .map_err(|e| anyhow!("{e}"))?;
             let mut b = b;
             b.commit_from_file(model).map_err(|e| anyhow!("{e}"))
@@ -158,10 +192,11 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
                     Device {
                         label: label.into(),
                         gpu: true,
+                        reason: String::new(),
                     },
                 ));
             }
-            Err(e) => gpu_err = format!(" ; carte graphique indisponible : {e}"),
+            Err(e) => gpu_err = format!("{e}"),
         }
     }
     let threads = std::thread::available_parallelism()
@@ -171,13 +206,47 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
         .with_intra_threads(threads)
         .map_err(|e| anyhow!("{e}"))?;
     let s = b.commit_from_file(model).map_err(|e| anyhow!("{e}"))?;
+    let label = if gpu_err.is_empty() {
+        "processeur (lent)".to_string()
+    } else {
+        format!("processeur (lent) ; carte graphique indisponible : {gpu_err}")
+    };
     Ok((
         s,
         Device {
-            label: format!("processeur (lent){gpu_err}"),
+            label,
             gpu: false,
+            reason: gpu_err,
         },
     ))
+}
+
+/// Number of model runs needed for `files.input` (same arithmetic as `separate`).
+pub fn chunk_count(files: &SepFiles, overlap: usize) -> Result<usize> {
+    let overlap = overlap.clamp(1, 8);
+    let n = (fs::metadata(&files.input)
+        .context("centre extrait introuvable")?
+        .len()
+        / 4) as usize;
+    let step = CHUNK / overlap;
+    let border = CHUNK - step;
+    let pb = if n > 2 * border { border } else { 0 };
+    Ok((n + 2 * pb).div_ceil(step))
+}
+
+/// Seconds the model takes for one chunk (after one warm-up run).
+pub fn time_one_chunk(session: &mut Session) -> Result<f64> {
+    let t = Stft::n_frames(CHUNK);
+    let spec = vec![0.0f32; N_FREQ * t * 2];
+    let mut secs = 0.0;
+    for _ in 0..2 {
+        let t0 = std::time::Instant::now();
+        session
+            .run(ort::inputs!["spec" => TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?])
+            .map_err(|e| anyhow!("modèle : {e}"))?;
+        secs = t0.elapsed().as_secs_f64();
+    }
+    Ok(secs)
 }
 
 pub struct SepFiles {
@@ -367,10 +436,14 @@ pub fn separate(
         .collect();
     let stft = Stft::new();
     let t = Stft::n_frames(CHUNK);
+    let plane = N_FREQ * t * 2;
     let total_chunks = np.div_ceil(step);
     let started = std::time::Instant::now();
     let first_chunk = st.next / step;
     let mut since_save = 0;
+    let mut model_secs = 0.0f64;
+    let mut prep_secs = 0.0f64;
+    let mut done_here = 0usize;
 
     // Emits finalized padded positions [st.next, upto) from the accumulator front.
     let emit = |st: &mut State, upto: usize, out_s: &mut File, out_r: &mut File| -> Result<()> {
@@ -403,14 +476,8 @@ pub fn separate(
         Ok(())
     };
 
-    while st.next < np {
-        if progress.cancelled() {
-            out_s.flush()?;
-            out_r.flush()?;
-            save_state(&files.state, n, overlap, &st)?;
-            bail!("arrêt demandé : la séparation reprendra là où elle s'est arrêtée");
-        }
-        let i = st.next;
+    // Reads chunk at padded position i (reflect-padding the tail) and returns its spectrum.
+    let mut prepare = |i: usize| -> Result<Vec<f32>> {
         let len = (np - i).min(CHUNK);
         let mut part = src.read(i, len)?;
         if len < CHUNK {
@@ -424,59 +491,125 @@ pub fn separate(
                 part.push(v);
             }
         }
-        let spec = stft.forward(&part);
-        let outputs = session
-            .run(ort::inputs!["spec" => TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?])
-            .map_err(|e| anyhow!("modèle : {e}"))?;
-        let (_, y) = outputs["stems"]
-            .try_extract_tensor::<f32>()
-            .map_err(|e| anyhow!("modèle : {e}"))?;
-        let plane = N_FREQ * t * 2;
-        if y.len() != 3 * plane {
-            bail!("sortie du modèle inattendue ({} valeurs)", y.len());
-        }
-        let speech = stft.inverse(&y[..plane], t, CHUNK);
-        let rest_spec: Vec<f32> = (0..plane)
-            .map(|k| y[plane + k] + y[2 * plane + k])
-            .collect();
-        let rest = stft.inverse(&rest_spec, t, CHUNK);
-        drop(outputs);
+        Ok(stft.forward(&part))
+    };
 
-        let first = i == 0;
-        let last = i + step >= np;
-        for j in 0..len {
-            let mut w = window[j];
-            if (first && j < fade) || (last && j >= CHUNK - fade) {
-                w = 1.0;
+    // The model runs on its own thread, so that reading, STFT, inverse STFT
+    // and writing of the neighbouring chunks happen while the GPU computes.
+    let (to_model, model_in) = std::sync::mpsc::sync_channel::<Vec<f32>>(1);
+    let (model_out, from_model) = std::sync::mpsc::sync_channel::<Result<(Vec<f32>, f64)>>(1);
+    std::thread::scope(|scope| -> Result<()> {
+        // Owned here so that both ends are dropped on any early return
+        // (stop, error), which ends the model thread instead of blocking it.
+        let to_model = to_model;
+        let from_model = from_model;
+        let session = &mut *session;
+        scope.spawn(move || {
+            for spec in model_in {
+                let t0 = std::time::Instant::now();
+                let r = (|| -> Result<Vec<f32>> {
+                    let tensor =
+                        TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?;
+                    let outputs = session
+                        .run(ort::inputs!["spec" => tensor])
+                        .map_err(|e| anyhow!("modèle : {e}"))?;
+                    let (_, y) = outputs["stems"]
+                        .try_extract_tensor::<f32>()
+                        .map_err(|e| anyhow!("modèle : {e}"))?;
+                    if y.len() != 3 * plane {
+                        bail!("sortie du modèle inattendue ({} valeurs)", y.len());
+                    }
+                    Ok(y.to_vec())
+                })();
+                let r = r.map(|y| (y, t0.elapsed().as_secs_f64()));
+                if model_out.send(r).is_err() {
+                    break;
+                }
             }
-            st.acc[j] += speech[j] * w;
-            st.acc[CHUNK + j] += rest[j] * w;
-            st.acc[2 * CHUNK + j] += w;
-        }
-        let upto = if last { np } else { i + step };
-        emit(&mut st, upto, &mut out_s, &mut out_r)?;
+        });
 
-        let done_chunks = st.next.div_ceil(step);
-        let frac = st.next as f64 / np as f64;
-        let elapsed = started.elapsed().as_secs_f64();
-        let per = elapsed / (done_chunks - first_chunk).max(1) as f64;
-        let eta = per * total_chunks.saturating_sub(done_chunks) as f64;
-        progress.set(
-            frac,
-            &format!(
-                "Séparation des voix : {:.1} %, reste environ {}",
-                frac * 100.0,
-                crate::hms(eta)
-            ),
-        );
-        since_save += 1;
-        if since_save >= 10 {
-            out_s.flush()?;
-            out_r.flush()?;
-            save_state(&files.state, n, overlap, &st)?;
-            since_save = 0;
+        let mut queued = st.next; // padded position of the next chunk to send
+        let tp = std::time::Instant::now();
+        if queued < np {
+            to_model.send(prepare(queued)?).ok();
+            queued += step;
         }
-    }
+        prep_secs += tp.elapsed().as_secs_f64();
+        while st.next < np {
+            if progress.cancelled() {
+                out_s.flush()?;
+                out_r.flush()?;
+                save_state(&files.state, n, overlap, &st)?;
+                drop(to_model);
+                bail!("arrêt demandé : la séparation reprendra là où elle s'est arrêtée");
+            }
+            let tp = std::time::Instant::now();
+            if queued < np {
+                to_model.send(prepare(queued)?).ok();
+                queued += step;
+            }
+            prep_secs += tp.elapsed().as_secs_f64();
+            let (y, secs) = from_model
+                .recv()
+                .map_err(|_| anyhow!("le calcul du modèle s'est arrêté"))??;
+            model_secs += secs;
+            done_here += 1;
+            let tp = std::time::Instant::now();
+            let i = st.next;
+            let len = (np - i).min(CHUNK);
+            let speech = stft.inverse(&y[..plane], t, CHUNK);
+            let rest_spec: Vec<f32> = (0..plane)
+                .map(|k| y[plane + k] + y[2 * plane + k])
+                .collect();
+            let rest = stft.inverse(&rest_spec, t, CHUNK);
+
+            let first = i == 0;
+            let last = i + step >= np;
+            for j in 0..len {
+                let mut w = window[j];
+                if (first && j < fade) || (last && j >= CHUNK - fade) {
+                    w = 1.0;
+                }
+                st.acc[j] += speech[j] * w;
+                st.acc[CHUNK + j] += rest[j] * w;
+                st.acc[2 * CHUNK + j] += w;
+            }
+            let upto = if last { np } else { i + step };
+            emit(&mut st, upto, &mut out_s, &mut out_r)?;
+            prep_secs += tp.elapsed().as_secs_f64();
+
+            let done_chunks = st.next.div_ceil(step);
+            let frac = st.next as f64 / np as f64;
+            let elapsed = started.elapsed().as_secs_f64();
+            let per = elapsed / (done_chunks - first_chunk).max(1) as f64;
+            let eta = per * total_chunks.saturating_sub(done_chunks) as f64;
+            progress.set(
+                frac,
+                &format!(
+                    "Séparation des voix : {:.1} %, reste environ {}",
+                    frac * 100.0,
+                    crate::hms(eta)
+                ),
+            );
+            if done_here == 3 || done_here % 100 == 0 {
+                progress.log(&format!(
+                    "Séparation : {:.2} s de calcul du modèle par bloc de 6 s, {:.2} s de préparation ; reste environ {}.",
+                    model_secs / done_here as f64,
+                    prep_secs / done_here as f64,
+                    crate::hms(eta)
+                ));
+            }
+            since_save += 1;
+            if since_save >= 10 {
+                out_s.flush()?;
+                out_r.flush()?;
+                save_state(&files.state, n, overlap, &st)?;
+                since_save = 0;
+            }
+        }
+        drop(to_model);
+        Ok(())
+    })?;
     out_s.flush()?;
     out_r.flush()?;
     if st.written != n {

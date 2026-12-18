@@ -1,14 +1,17 @@
+use crate::i18n::l;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-pub const CHANNELS: [&str; 6] = [
-    "Avant gauche",
-    "Avant droite",
-    "Centre",
-    "LFE (basses)",
-    "Arrière gauche",
-    "Arrière droite",
-];
+pub fn channel_names() -> [&'static str; 6] {
+    [
+        l("Avant gauche", "Front left"),
+        l("Avant droite", "Front right"),
+        l("Centre", "Centre"),
+        l("LFE (basses)", "LFE (bass)"),
+        l("Arrière gauche", "Rear left"),
+        l("Arrière droite", "Rear right"),
+    ]
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -63,9 +66,18 @@ impl Codec {
     pub const ALL: [Codec; 3] = [Codec::Ac3, Codec::Eac3, Codec::Flac];
     pub fn label(self) -> &'static str {
         match self {
-            Codec::Ac3 => "AC3 640 kb/s (lu partout)",
-            Codec::Eac3 => "E-AC3 1024 kb/s (meilleure qualité)",
-            Codec::Flac => "FLAC (sans perte, gros fichier)",
+            Codec::Ac3 => l(
+                "AC3 640 kb/s (lu partout)",
+                "AC3 640 kb/s (plays everywhere)",
+            ),
+            Codec::Eac3 => l(
+                "E-AC3 1024 kb/s (meilleure qualité)",
+                "E-AC3 1024 kb/s (better quality)",
+            ),
+            Codec::Flac => l(
+                "FLAC (sans perte, gros fichier)",
+                "FLAC (lossless, large file)",
+            ),
         }
     }
     pub fn args(self) -> Vec<String> {
@@ -117,7 +129,7 @@ impl Default for Settings {
             final_db: [-3.0, -3.0, 0.0, 0.0, -3.0, -3.0],
             codec: Codec::Ac3,
             keep_original_audio: true,
-            track_title: "5.1 voix renforcées".into(),
+            track_title: l("5.1 voix renforcées", "5.1 boosted voices").into(),
             model_path: default_model_path(),
             work_dir: default_work_dir(),
         }
@@ -129,6 +141,9 @@ fn dirs() -> Option<directories::ProjectDirs> {
 }
 
 pub fn default_model_path() -> PathBuf {
+    if let Some(p) = std::env::var_os("BOOST_VOICES_MODEL") {
+        return PathBuf::from(p);
+    }
     if let Ok(me) = std::env::current_exe() {
         if let Some(d) = me.parent() {
             let p = d.join("bandit.onnx");
