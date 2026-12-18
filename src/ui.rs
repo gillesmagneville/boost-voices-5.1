@@ -61,6 +61,7 @@ struct W {
     output: gtk::Entry,
     ambiance: gtk::Scale,
     eq: gtk::CheckButton,
+    eq_strength: gtk::Scale,
     voice: gtk::CheckButton,
     duck: gtk::CheckButton,
     duck_db: gtk::Scale,
@@ -122,6 +123,9 @@ pub fn run(film: Option<PathBuf>, unsupported_language: Option<String>) -> Resul
 
 fn icon_dirs() -> Vec<PathBuf> {
     let mut v = Vec::new();
+    if let Some(a) = std::env::var_os("APPDIR") {
+        v.push(PathBuf::from(a).join("share/icons"));
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(d) = exe.parent() {
             v.push(d.join("../share/icons"));
@@ -256,9 +260,13 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         t("Ambiance kept in the Centre:"),
         &ambiance,
     );
-    let eq = gtk::CheckButton::with_label(t("Clarity EQ (low cut, 2–6 kHz boost)"));
+    let eq = gtk::CheckButton::with_label(t("Clarity EQ on the voice:"));
     eq.set_active(s.eq_enabled);
-    left.attach(&eq, 0, 2, 2, 1);
+    eq.set_tooltip_text(Some(t("Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.")));
+    left.attach(&eq, 0, 2, 1, 1);
+    let eq_strength = db_scale(0.0, 100.0, 5.0, s.eq_strength as f64, "%");
+    eq_strength.set_format_value_func(|_, v| format!("{v:.0} %"));
+    left.attach(&eq_strength, 1, 2, 1, 1);
     let voice = gtk::CheckButton::with_label(t("Even voice level (normalisation, compressor, limiter)"));
     voice.set_active(s.voice_processing);
     left.attach(&voice, 0, 3, 2, 1);
@@ -458,6 +466,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         out_btn.clone().upcast(),
         ambiance.clone().upcast(),
         eq.clone().upcast(),
+        eq_strength.clone().upcast(),
         voice.clone().upcast(),
         duck.clone().upcast(),
         duck_db.clone().upcast(),
@@ -483,6 +492,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         output,
         ambiance,
         eq,
+        eq_strength,
         voice,
         duck,
         duck_db,
@@ -631,6 +641,9 @@ fn docs_dirs() -> Vec<PathBuf> {
             v.push(d.join("../../../docs"));
         }
     }
+    if let Some(a) = std::env::var_os("APPDIR") {
+        v.push(PathBuf::from(a).join("share/boost-voices/docs"));
+    }
     v.push(PathBuf::from("/usr/share/boost-voices/docs"));
     v
 }
@@ -750,6 +763,7 @@ fn read_settings(a: &App) {
     let s = &mut st.settings;
     s.ambiance_db = w.ambiance.value() as f32;
     s.eq_enabled = w.eq.is_active();
+    s.eq_strength = w.eq_strength.value() as f32;
     s.voice_processing = w.voice.is_active();
     s.duck_enabled = w.duck.is_active();
     s.duck_db = w.duck_db.value() as f32;
@@ -775,6 +789,7 @@ fn load_settings_into_widgets(a: &App, s: &Settings) {
     a.1.borrow_mut().loading = true;
     w.ambiance.set_value(s.ambiance_db as f64);
     w.eq.set_active(s.eq_enabled);
+    w.eq_strength.set_value(s.eq_strength as f64);
     w.voice.set_active(s.voice_processing);
     w.duck.set_active(s.duck_enabled);
     w.duck_db.set_value(s.duck_db as f64);

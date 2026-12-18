@@ -251,11 +251,12 @@ pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
 
 /// Voice EQ as an ffmpeg `firequalizer`. The curve is interpolated linearly
 /// in log-frequency (like Audacity's Filter Curve) on a 1/12-octave grid.
-fn eq_filter(points: &[(f32, f32)]) -> String {
+fn eq_filter(points: &[(f32, f32)], strength: f32, sr: u32) -> String {
+    let k = (strength.clamp(0.0, 200.0) / 100.0) as f64;
     let mut pts: Vec<(f64, f64)> = points
         .iter()
         .filter(|(f, _)| *f > 0.0)
-        .map(|&(f, g)| ((f as f64).ln(), g as f64))
+        .map(|&(f, g)| ((f as f64).ln(), g as f64 * k))
         .collect();
     pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
     let gain = |lf: f64| -> f64 {
@@ -272,7 +273,7 @@ fn eq_filter(points: &[(f32, f32)]) -> String {
     };
     let mut entries = Vec::new();
     let mut f = 10.0f64;
-    while f < 24000.0 {
+    while f < sr as f64 / 2.0 {
         entries.push(format!("entry({:.1},{:.2})", f, gain(f.ln())));
         f *= 2f64.powf(1.0 / 12.0);
     }
@@ -285,14 +286,19 @@ fn eq_filter(points: &[(f32, f32)]) -> String {
 /// Centre chain up to a given stage, as an ffmpeg filter graph over the
 /// two separated files. `gains` = (first loudness gain, second loudness gain).
 fn centre_graph(set: &Settings, sr: u32, stage: u8, gains: (f64, f64)) -> String {
+    // The clarity EQ is applied to the separated voice only: the ambiance put
+    // back into the Centre keeps its own tone (bass included).
+    let eq = if set.eq_enabled && !set.eq_points.is_empty() && set.eq_strength > 0.0 {
+        format!(",{}", eq_filter(&set.eq_points, set.eq_strength, sr))
+    } else {
+        String::new()
+    };
+    // Same format on both branches, or amerge cannot negotiate.
+    let fmt = format!("aformat=sample_fmts=fltp:sample_rates={sr}:channel_layouts=mono");
     let mut g = format!(
-        "[0:a][1:a]amerge=inputs=2,pan=mono|c0=c0+{:.6}*c1,aresample={sr}",
+        "[0:a]aresample={sr}{eq},{fmt}[v];[1:a]aresample={sr},{fmt}[r];[v][r]amerge=inputs=2,pan=mono|c0=c0+{:.6}*c1",
         db(set.ambiance_db)
     );
-    if set.eq_enabled && !set.eq_points.is_empty() {
-        g += ",";
-        g += &eq_filter(&set.eq_points);
-    }
     if set.voice_processing {
         if stage >= 2 {
             g += &format!(
@@ -347,10 +353,11 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
     let work = job.work_dir();
     let files = SepFiles::in_dir(&work);
     let key = format!(
-        "{:?}|{}|{:?}|{}|{}|{}|{}|{}|{}|{}",
+        "v2|{:?}|{}|{:?}|{}|{}|{}|{}|{}|{}|{}|{}",
         set.ambiance_db,
         set.eq_enabled,
         set.eq_points,
+        set.eq_strength,
         set.loudness1_lufs,
         set.comp_threshold_db,
         set.comp_ratio,

@@ -15,13 +15,11 @@ pub fn tool(name: &str) -> PathBuf {
     } else {
         name.to_string()
     };
-    if let Ok(me) = std::env::current_exe() {
-        if let Some(dir) = me.parent() {
-            for d in [dir.to_path_buf(), dir.join("ffmpeg"), dir.join("bin")] {
-                let p = d.join(&exe);
-                if p.exists() {
-                    return p;
-                }
+    for dir in crate::resource_dirs() {
+        for d in [dir.clone(), dir.join("ffmpeg"), dir.join("bin")] {
+            let p = d.join(&exe);
+            if p.is_file() && d != Path::new("/usr/lib/boost-voices") {
+                return p;
             }
         }
     }

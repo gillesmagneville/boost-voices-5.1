@@ -30,10 +30,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ambiente conservado en el central:",
     ),
     (
-        "Clarity EQ (low cut, 2–6 kHz boost)",
-        "Ecualizador de claridad (corte de graves, realce de 2–6 kHz)",
-    ),
-    (
         "Even voice level (normalisation, compressor, limiter)",
         "Nivel de voz uniforme (normalización, compresor, limitador)",
     ),
@@ -672,5 +668,13 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "{name}:",
         "{name}:",
+    ),
+    (
+        "Clarity EQ on the voice:",
+        "Ecualizador de claridad en la voz:",
+    ),
+    (
+        "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
+        "Corta los graves de la voz y realza la zona de 2 a 6 kHz. 100 % = la curva de las macros de Audacity; redúzcala si el resultado suena demasiado agudo.",
     ),
 ];
