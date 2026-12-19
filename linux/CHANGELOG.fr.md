@@ -6,6 +6,15 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [0.2.1] - 2026-12-19
+
+### Corrigé
+
+- **Après *Préparer*, le journal indique maintenant qu'aucun fichier n'a encore été écrit**, et que *Lancer l'export* crée le film (en réutilisant la séparation déjà faite). Avant, *Préparer* se terminait sans un mot après « ✔ Séparation des voix », ce qui ressemblait à un export raté.
+- **À la fin d'un export, le journal donne le chemin du fichier réellement écrit** (« ✔ Fichier écrit : … »), et le bouton *Afficher le résultat* ouvre son dossier.
+- **Si le dossier choisi n'accepte pas l'écriture, le fichier est écrit dans le dossier Vidéos** (sinon le dossier personnel, sinon le dossier de travail), sous un nom accepté par tous les systèmes, et le journal le signale : des heures de séparation aboutissent toujours à un fichier. La vérification est faite avant les étapes longues.
+- Une erreur interne du programme est maintenant écrite dans le journal avec son message, au lieu d'un arrêt sans explication.
+
 ## [0.2.0] - 2026-12-19
 
 Première version publique. Boost voices 5.1 remplace la chaîne Audacity (macros `Voix-1`, `Voix-2`, `Voix-3` et script `voix-tout.sh`) par un seul programme avec une fenêtre, qui fait tout le travail sur un film sans Audacity et sans Python.

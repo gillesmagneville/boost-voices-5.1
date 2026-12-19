@@ -34,25 +34,25 @@ Voices drowned in music and effects, a TV volume that goes up for every line and
 
 ## Download
 
-**Latest release: [v0.2.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v0.2.0)** — the Windows version is a separate project, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
+**Latest release: [v0.2.1](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v0.2.1)** — the Windows version is a separate project, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
 
 **Debian / Ubuntu — 64-bit**
 
-[Download `boost-voices_0.2.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.0/boost-voices_0.2.0_amd64.deb)
+[Download `boost-voices_0.2.1_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.1/boost-voices_0.2.1_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_0.2.0_amd64.deb
+sudo apt install ./boost-voices_0.2.1_amd64.deb
 ```
 
 The program then appears in the applications menu (*Boost voices 5.1*), and in the *Open with* menu of video files.
 
 **Any Linux distribution — AppImage**
 
-[Download `Boost-voices-0.2.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.0/Boost-voices-0.2.0-x86_64.AppImage) (ffmpeg included)
+[Download `Boost-voices-0.2.1-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.1/Boost-voices-0.2.1-x86_64.AppImage) (ffmpeg included)
 
 ```bash
-chmod +x Boost-voices-0.2.0-x86_64.AppImage
-./Boost-voices-0.2.0-x86_64.AppImage
+chmod +x Boost-voices-0.2.1-x86_64.AppImage
+./Boost-voices-0.2.1-x86_64.AppImage
 ```
 
 Each file has its `.sha256` fingerprint on the release page (`sha256sum -c file.sha256`).

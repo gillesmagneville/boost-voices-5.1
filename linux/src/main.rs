@@ -175,11 +175,8 @@ fn cli(args: Vec<String>) -> Result<()> {
             )
         );
     } else {
-        pipeline::export(&job, &progress)?;
-        eprintln!(
-            "\n{}",
-            tf("Finished: {file}", &[("file", &job.output.display())])
-        );
+        let out = pipeline::export(&job, &progress)?;
+        eprintln!("\n{}", tf("Finished: {file}", &[("file", &out.display())]));
     }
     Ok(())
 }

@@ -925,19 +925,29 @@ fn start(a: &App, task: Task) {
         ensure_ort()?;
         pipeline::separate(&job, &progress)?;
         match task {
-            Task::Prepare => Ok(t(
-                "Separation ready: listen to excerpts, adjust, then start the export.",
-            )
-            .into()),
+            Task::Prepare => {
+                progress.log(&format!(
+                    "✔ {}",
+                    tf(
+                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
+                        &[("button", &t("Start the export"))],
+                    )
+                ));
+                Ok(
+                    t("Separation ready: listen to excerpts, adjust, then start the export.")
+                        .into(),
+                )
+            }
             Task::Preview => {
                 let (o, p) = pipeline::preview(&job, pos, 30.0, &progress)?;
                 Ok(format!("APERCU\n{}\n{}", o.display(), p.display()))
             }
             Task::Export => {
-                pipeline::export(&job, &progress)?;
-                Ok(tf(
-                    "Finished successfully: {file}",
-                    &[("file", &job.output.display())],
+                let out = pipeline::export(&job, &progress)?;
+                Ok(format!(
+                    "EXPORT\n{}\n{}",
+                    out.display(),
+                    tf("Finished successfully: {file}", &[("file", &out.display())])
                 ))
             }
         }
@@ -1020,6 +1030,12 @@ fn tick(a: &App) {
                     a.1.borrow_mut().previews = Some((o, p.clone()));
                     set_status(a, t("Excerpt ready: playing the processed result."), false);
                     play(a, &p);
+                } else if let Some(rest) = msg.strip_prefix("EXPORT\n") {
+                    let (path, text) = rest.split_once('\n').unwrap_or((rest, rest));
+                    // The file really written (it can differ from the one chosen).
+                    a.0.output.set_text(path);
+                    a.1.borrow_mut().output = Some(PathBuf::from(path));
+                    set_status(a, text, false);
                 } else {
                     set_status(a, &msg, false);
                 }
@@ -1035,7 +1051,21 @@ fn tick(a: &App) {
                 );
                 set_status(a, &msg, true);
             }
-            Err(_) => set_status(a, "internal error", true),
+            Err(panic) => {
+                // A bug: say it in the log too, with its message.
+                let what = panic
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
+                    .unwrap_or_default();
+                let msg = tf("internal error: {err}", &[("err", &what)]);
+                let buf = a.0.log.buffer();
+                buf.insert(
+                    &mut buf.end_iter(),
+                    &format!("{}  ✖ {msg}\n", chrono::Local::now().format("%H:%M:%S")),
+                );
+                set_status(a, &msg, true);
+            }
         }
         refresh(a);
     }

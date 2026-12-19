@@ -404,4 +404,18 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
         "Corta los graves de la voz y realza la zona de 2 a 6 kHz. 100 % = la curva de las macros de Audacity; redúzcala si el resultado suena demasiado agudo.",
     ),
+    (
+        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
+        "Separación lista. Todavía no se ha escrito ningún archivo: haga clic en «{button}» para crear la película con la nueva pista.",
+    ),
+    ("File written: {file}", "Archivo escrito: {file}"),
+    (
+        "Cannot write in {dir} ({err}): the file is written to {file} instead.",
+        "No se puede escribir en {dir} ({err}): el archivo se escribe en {file} en su lugar.",
+    ),
+    (
+        "cannot write the output file {file}: {err}",
+        "no se puede escribir el archivo de salida {file}: {err}",
+    ),
+    ("internal error: {err}", "error interno: {err}"),
 ];

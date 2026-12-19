@@ -5,7 +5,7 @@ use crate::ffmpeg::{self, AudioStream, MediaInfo, s};
 use crate::i18n::{t, tf};
 use crate::separate::{self, MODEL_SR, SepFiles};
 use crate::settings::Settings;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use std::collections::VecDeque;
 use std::fs::{self, File};
 use std::hash::{Hash, Hasher};
@@ -769,21 +769,105 @@ fn writer_for_export(job: &Job) -> Vec<String> {
     a
 }
 
-/// Steps 3 to 5 for the whole film.
-pub fn export(job: &Job, progress: &Progress) -> Result<()> {
-    if job.output == job.input {
-        bail!(t("the output file must differ from the original film"));
-    }
-    let work = job.work_dir();
-    let centre = work.join("centre_traite.f32");
-    render_centre(job, &centre, None, progress)?;
-    let tmp_out = job.output.with_extension(format!(
+/// Name of the file written while the export runs, renamed at the end.
+fn partial_name(output: &Path) -> PathBuf {
+    output.with_extension(format!(
         "en-cours.{}",
-        job.output
+        output
             .extension()
             .map(|e| e.to_string_lossy().to_string())
             .unwrap_or_else(|| "mkv".into())
-    ));
+    ))
+}
+
+/// A file name that every system accepts: characters Windows refuses
+/// (`<>:"/\|?*` and control characters) become `_`.
+pub fn safe_file_name(name: &str) -> String {
+    let s: String = name
+        .chars()
+        .map(|c| {
+            if c.is_control() || "<>:\"/\\|?*".contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let s = s.trim_end_matches([' ', '.']).to_string();
+    if s.is_empty() {
+        "film [voix+].mkv".into()
+    } else {
+        s
+    }
+}
+
+/// Where the export can really be written: the chosen file when its folder
+/// accepts a new file, otherwise the same name in the Videos folder, the
+/// home folder or the work folder (logged), so that the hours of work end
+/// in a file.
+fn writable_output(job: &Job, progress: &Progress) -> Result<PathBuf> {
+    let try_dir = |path: &Path| -> std::io::Result<()> {
+        if let Some(d) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            fs::create_dir_all(d)?;
+        }
+        let probe = partial_name(path);
+        fs::File::create(&probe)?;
+        fs::remove_file(&probe)
+    };
+    let mut output = job.output.clone();
+    if cfg!(windows) {
+        if let Some(name) = output.file_name().map(|n| n.to_string_lossy().to_string()) {
+            output.set_file_name(safe_file_name(&name));
+        }
+    }
+    let err = match try_dir(&output) {
+        Ok(()) => return Ok(output),
+        Err(e) => e,
+    };
+    let name = safe_file_name(
+        &output
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default(),
+    );
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(u) = directories::UserDirs::new() {
+        if let Some(v) = u.video_dir() {
+            dirs.push(v.to_path_buf());
+        }
+        dirs.push(u.home_dir().to_path_buf());
+    }
+    dirs.push(job.work_dir());
+    for d in dirs {
+        let candidate = d.join(&name);
+        if candidate != job.input && try_dir(&candidate).is_ok() {
+            progress.log(&tf(
+                "Cannot write in {dir} ({err}): the file is written to {file} instead.",
+                &[
+                    ("dir", &output.parent().unwrap_or(Path::new(".")).display()),
+                    ("err", &err),
+                    ("file", &candidate.display()),
+                ],
+            ));
+            return Ok(candidate);
+        }
+    }
+    Err(anyhow!(tf(
+        "cannot write the output file {file}: {err}",
+        &[("file", &output.display()), ("err", &err)]
+    )))
+}
+
+/// Steps 3 to 5 for the whole film. Returns the file really written.
+pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
+    if job.output == job.input {
+        bail!(t("the output file must differ from the original film"));
+    }
+    let output = writable_output(job, progress)?;
+    let work = job.work_dir();
+    let centre = work.join("centre_traite.f32");
+    render_centre(job, &centre, None, progress)?;
+    let tmp_out = partial_name(&output);
     let mut job2 = Job {
         input: job.input.clone(),
         info: job.info.clone(),
@@ -810,10 +894,10 @@ pub fn export(job: &Job, progress: &Progress) -> Result<()> {
         let _ = fs::remove_file(&tmp_out);
         return Err(e);
     }
-    fs::rename(&tmp_out, &job.output).context(t("cannot rename the final file"))?;
-    job2.output = job.output.clone();
+    fs::rename(&tmp_out, &output).context(t("cannot rename the final file"))?;
+    job2.output = output.clone();
     // check
-    let out = ffmpeg::probe(&job.output)?;
+    let out = ffmpeg::probe(&output)?;
     let first = out
         .audio
         .first()
@@ -833,7 +917,11 @@ pub fn export(job: &Job, progress: &Progress) -> Result<()> {
         ));
     }
     let _ = fs::remove_file(&centre);
-    Ok(())
+    progress.log(&format!(
+        "✔ {}",
+        tf("File written: {file}", &[("file", &output.display())])
+    ));
+    Ok(output)
 }
 
 /// Renders a 30 s excerpt, original and processed, as WAV files to listen to.
@@ -896,6 +984,16 @@ pub fn clean(job: &Job) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn safe_file_name_keeps_what_every_system_accepts() {
+        assert_eq!(
+            safe_file_name("John Wick : Chapitre 4 (2023) [voix+].mkv"),
+            "John Wick _ Chapitre 4 (2023) [voix+].mkv"
+        );
+        assert_eq!(safe_file_name("a/b\\c?.mkv"), "a_b_c_.mkv");
+        assert_eq!(safe_file_name(" . "), "film [voix+].mkv");
+    }
 
     #[test]
     fn eq_filter_stays_short_enough_for_recent_ffmpeg() {
