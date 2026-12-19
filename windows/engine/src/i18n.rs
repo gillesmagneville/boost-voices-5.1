@@ -163,11 +163,17 @@ mod tests {
     /// same tables (`_t.T("...")`, through the engine's `strings` command).
     fn window_sources() -> Vec<String> {
         fn walk(dir: &std::path::Path, out: &mut Vec<String>) {
-            let Ok(entries) = std::fs::read_dir(dir) else { return };
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return;
+            };
             for e in entries.flatten() {
                 let p = e.path();
                 if p.is_dir() {
-                    let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+                    let name = p
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .to_string();
                     if name != "bin" && name != "obj" && !name.ends_with(".Tests") {
                         walk(&p, out);
                     }
@@ -177,7 +183,10 @@ mod tests {
             }
         }
         let mut v = Vec::new();
-        walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../app"), &mut v);
+        walk(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../app"),
+            &mut v,
+        );
         assert!(!v.is_empty(), "the C# sources of the window were not found");
         v
     }
@@ -191,6 +200,7 @@ mod tests {
             include_str!("separate.rs"),
             include_str!("ffmpeg.rs"),
             include_str!("settings.rs"),
+            include_str!("events.rs"),
         ]
         .iter()
         .map(|s| (s.to_string(), false))

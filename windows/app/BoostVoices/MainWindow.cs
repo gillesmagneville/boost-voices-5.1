@@ -712,6 +712,12 @@ public sealed partial class MainWindow : Window
                 await PlayAsync(preview.Processed);
                 break;
             case Done done:
+                if (_runCommand == "export" && !string.IsNullOrEmpty(done.Output))
+                {
+                    // The file really written: it can differ from the one chosen
+                    // when that folder could not be written to.
+                    _output.Text = done.Output;
+                }
                 SetStatus(_runCommand switch
                 {
                     "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),

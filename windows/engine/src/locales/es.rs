@@ -5,26 +5,11 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Choose a film with a 5.1 track",
         "Elija una película con una pista 5.1",
     ),
-    (
-        "Choose…",
-        "Elegir…",
-    ),
-    (
-        "Film:",
-        "Película:",
-    ),
-    (
-        "Audio track:",
-        "Pista de audio:",
-    ),
-    (
-        "Output file:",
-        "Archivo de salida:",
-    ),
-    (
-        "Voice (Centre channel)",
-        "Voz (canal central)",
-    ),
+    ("Choose…", "Elegir…"),
+    ("Film:", "Película:"),
+    ("Audio track:", "Pista de audio:"),
+    ("Output file:", "Archivo de salida:"),
+    ("Voice (Centre channel)", "Voz (canal central)"),
     (
         "Ambiance kept in the Centre:",
         "Ambiente conservado en el central:",
@@ -37,10 +22,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Lower the ambiance while people speak (fronts and rears)",
         "Bajar el ambiente mientras se habla (frontales y traseros)",
     ),
-    (
-        "Enable ducking",
-        "Activar el ducking",
-    ),
+    ("Enable ducking", "Activar el ducking"),
     (
         "Reduction during dialogue:",
         "Reducción durante los diálogos:",
@@ -53,198 +35,81 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Final level of each channel (after every effect)",
         "Nivel final de cada canal (después de todos los efectos)",
     ),
-    (
-        "Anti-clipping ceiling:",
-        "Techo anti-saturación:",
-    ),
-    (
-        "Format:",
-        "Formato:",
-    ),
-    (
-        "best",
-        "máxima",
-    ),
-    (
-        "fast (2× shorter)",
-        "rápida (2× más corta)",
-    ),
-    (
-        "Separation quality:",
-        "Calidad de separación:",
-    ),
-    (
-        "Graphics card",
-        "Tarjeta gráfica",
-    ),
+    ("Anti-clipping ceiling:", "Techo anti-saturación:"),
+    ("Format:", "Formato:"),
+    ("best", "máxima"),
+    ("fast (2× shorter)", "rápida (2× más corta)"),
+    ("Separation quality:", "Calidad de separación:"),
+    ("Graphics card", "Tarjeta gráfica"),
     (
         "Keep the original audio tracks",
         "Conservar las pistas de audio originales",
     ),
-    (
-        "Excerpt from:",
-        "Fragmento a partir de:",
-    ),
-    (
-        "Listen to 30 s",
-        "Escuchar 30 s",
-    ),
+    ("Excerpt from:", "Fragmento a partir de:"),
+    ("Listen to 30 s", "Escuchar 30 s"),
     (
         "Renders a 30-second excerpt with the current settings, then plays it",
         "Genera un fragmento de 30 segundos con los ajustes actuales y luego lo reproduce",
     ),
-    (
-        "▶ Original",
-        "▶ Original",
-    ),
-    (
-        "▶ Processed",
-        "▶ Procesado",
-    ),
-    (
-        "Start the export",
-        "Iniciar la exportación",
-    ),
-    (
-        "Prepare",
-        "Preparar",
-    ),
+    ("▶ Original", "▶ Original"),
+    ("▶ Processed", "▶ Procesado"),
+    ("Start the export", "Iniciar la exportación"),
+    ("Prepare", "Preparar"),
     (
         "AI voice separation: the longest step, done once per film",
         "Separación de voces por IA: el paso más largo, se hace una vez por película",
     ),
-    (
-        "Stop",
-        "Detener",
-    ),
-    (
-        "Advanced settings…",
-        "Ajustes avanzados…",
-    ),
-    (
-        "Reset",
-        "Restablecer",
-    ),
-    (
-        "Show the result",
-        "Mostrar el resultado",
-    ),
-    (
-        "Clean up",
-        "Limpiar",
-    ),
+    ("Stop", "Detener"),
+    ("Advanced settings…", "Ajustes avanzados…"),
+    ("Reset", "Restablecer"),
+    ("Show the result", "Mostrar el resultado"),
+    ("Clean up", "Limpiar"),
     (
         "Delete this film's work files (about 5 GB for 2 hours)",
         "Eliminar los archivos de trabajo de esta película (unos 5 GB para 2 horas)",
     ),
-    (
-        "Quit",
-        "Salir",
-    ),
-    (
-        "Log",
-        "Registro",
-    ),
-    (
-        "Copy the log",
-        "Copiar el registro",
-    ),
-    (
-        "Processing",
-        "Procesamiento",
-    ),
-    (
-        "Help",
-        "Ayuda",
-    ),
-    (
-        "About",
-        "Acerca de",
-    ),
+    ("Quit", "Salir"),
+    ("Log", "Registro"),
+    ("Copy the log", "Copiar el registro"),
+    ("Processing", "Procesamiento"),
+    ("Help", "Ayuda"),
+    ("About", "Acerca de"),
     (
         "This file has no 5.1 track (6 channels).",
         "Este archivo no tiene ninguna pista 5.1 (6 canales).",
     ),
-    (
-        "Separation done ✔",
-        "Separación hecha ✔",
-    ),
+    ("Separation done ✔", "Separación hecha ✔"),
     (
         "Separation ready: listen to excerpts, adjust, then start the export.",
         "Separación lista: escuche fragmentos, ajuste y luego inicie la exportación.",
     ),
-    (
-        "Cancel",
-        "Cancelar",
-    ),
-    (
-        "Continue on the processor",
-        "Continuar con el procesador",
-    ),
+    ("Cancel", "Cancelar"),
+    ("Continue on the processor", "Continuar con el procesador"),
     (
         "Excerpt ready: playing the processed result.",
         "Fragmento listo: se reproduce el resultado procesado.",
     ),
-    (
-        "Films and audio",
-        "Películas y audio",
-    ),
-    (
-        "Choose the film",
-        "Elegir la película",
-    ),
-    (
-        "Save the processed film",
-        "Guardar la película procesada",
-    ),
-    (
-        "Stopping…",
-        "Deteniendo…",
-    ),
+    ("Films and audio", "Películas y audio"),
+    ("Choose the film", "Elegir la película"),
+    ("Save the processed film", "Guardar la película procesada"),
+    ("Stopping…", "Deteniendo…"),
     (
         "Default settings restored.",
         "Ajustes predeterminados restablecidos.",
     ),
-    (
-        "Work files deleted.",
-        "Archivos de trabajo eliminados.",
-    ),
-    (
-        "Advanced settings",
-        "Ajustes avanzados",
-    ),
+    ("Work files deleted.", "Archivos de trabajo eliminados."),
+    ("Advanced settings", "Ajustes avanzados"),
     (
         "Voice loudness before compression:",
         "Sonoridad de la voz antes de la compresión:",
     ),
-    (
-        "Compressor threshold:",
-        "Umbral del compresor:",
-    ),
-    (
-        "Compression ratio:",
-        "Relación de compresión:",
-    ),
-    (
-        "Attack:",
-        "Ataque:",
-    ),
-    (
-        "Release:",
-        "Liberación:",
-    ),
-    (
-        "Final voice loudness:",
-        "Sonoridad final de la voz:",
-    ),
-    (
-        "Voice limiter threshold:",
-        "Umbral del limitador de voz:",
-    ),
-    (
-        "Voice peak level:",
-        "Nivel de pico de la voz:",
-    ),
+    ("Compressor threshold:", "Umbral del compresor:"),
+    ("Compression ratio:", "Relación de compresión:"),
+    ("Attack:", "Ataque:"),
+    ("Release:", "Liberación:"),
+    ("Final voice loudness:", "Sonoridad final de la voz:"),
+    ("Voice limiter threshold:", "Umbral del limitador de voz:"),
+    ("Voice peak level:", "Nivel de pico de la voz:"),
     (
         "Ducking: longest pause within dialogue:",
         "Ducking: pausa máxima dentro de un diálogo:",
@@ -253,50 +118,17 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ducking: fade-down time:",
         "Ducking: duración de la bajada:",
     ),
-    (
-        "Ducking: fade-up time:",
-        "Ducking: duración de la subida:",
-    ),
-    (
-        "Name of the new track:",
-        "Nombre de la nueva pista:",
-    ),
-    (
-        "Model (bandit.onnx):",
-        "Modelo (bandit.onnx):",
-    ),
-    (
-        "Work folder:",
-        "Carpeta de trabajo:",
-    ),
-    (
-        "OK",
-        "Aceptar",
-    ),
-    (
-        "Front left",
-        "Delantero izquierdo",
-    ),
-    (
-        "Front right",
-        "Delantero derecho",
-    ),
-    (
-        "Centre",
-        "Central",
-    ),
-    (
-        "LFE (bass)",
-        "LFE (graves)",
-    ),
-    (
-        "Rear left",
-        "Trasero izquierdo",
-    ),
-    (
-        "Rear right",
-        "Trasero derecho",
-    ),
+    ("Ducking: fade-up time:", "Ducking: duración de la subida:"),
+    ("Name of the new track:", "Nombre de la nueva pista:"),
+    ("Model (bandit.onnx):", "Modelo (bandit.onnx):"),
+    ("Work folder:", "Carpeta de trabajo:"),
+    ("OK", "Aceptar"),
+    ("Front left", "Delantero izquierdo"),
+    ("Front right", "Delantero derecho"),
+    ("Centre", "Central"),
+    ("LFE (bass)", "LFE (graves)"),
+    ("Rear left", "Trasero izquierdo"),
+    ("Rear right", "Trasero derecho"),
     (
         "AC3 640 kb/s (plays everywhere)",
         "AC3 640 kb/s (se reproduce en todas partes)",
@@ -309,34 +141,19 @@ pub const STRINGS: &[(&str, &str)] = &[
         "FLAC (lossless, large file)",
         "FLAC (sin pérdidas, archivo grande)",
     ),
-    (
-        "5.1 boosted voices",
-        "5.1 voces realzadas",
-    ),
+    ("5.1 boosted voices", "5.1 voces realzadas"),
     (
         "Voice separation: Bandit Plus model (K. N. Watcharasupat et al.),\nweights published by Music-Source-Separation-Training (ZFTurbo).",
         "Separación de voces: modelo Bandit Plus (K. N. Watcharasupat et al.),\npesos publicados por Music-Source-Separation-Training (ZFTurbo).",
     ),
-    (
-        "Duration {d}",
-        "Duración {d}",
-    ),
+    ("Duration {d}", "Duración {d}"),
     (
         "Finished successfully: {file}",
         "Terminado con éxito: {file}",
     ),
-    (
-        "elapsed {t}",
-        "transcurrido {t}",
-    ),
-    (
-        "[voices+]",
-        "[voces+]",
-    ),
-    (
-        "cannot create {dir}",
-        "no se puede crear {dir}",
-    ),
+    ("elapsed {t}", "transcurrido {t}"),
+    ("[voices+]", "[voces+]"),
+    ("cannot create {dir}", "no se puede crear {dir}"),
     (
         "Centre channel already extracted: reused.",
         "Canal central ya extraído: reutilizado.",
@@ -361,10 +178,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Measuring the processor speed…",
         "Midiendo la velocidad del procesador…",
     ),
-    (
-        "Reason: {reason}",
-        "Motivo: {reason}",
-    ),
+    ("Reason: {reason}", "Motivo: {reason}"),
     (
         "The graphics card could not be used",
         "No se ha podido usar la tarjeta gráfica",
@@ -377,10 +191,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "separation cancelled: the graphics card is not available",
         "separación cancelada: la tarjeta gráfica no está disponible",
     ),
-    (
-        "Voice separation",
-        "Separación de voces",
-    ),
+    ("Voice separation", "Separación de voces"),
     (
         "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
         "Voz: sonoridad {i1} LUFS, luego {i2} LUFS tras la compresión; ganancias {g1} dB y {g2} dB.",
@@ -405,10 +216,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
         "{n} pasajes hablados, {pc} % de la película: ambiente bajado {db} dB durante ellos.",
     ),
-    (
-        "stopped by the user",
-        "detenido por el usuario",
-    ),
+    ("stopped by the user", "detenido por el usuario"),
     (
         "ffmpeg failed while writing: {err}",
         "ffmpeg ha fallado al escribir: {err}",
@@ -425,10 +233,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Mixing and encoding ({codec})",
         "Mezcla y codificación ({codec})",
     ),
-    (
-        "Mixing and encoding",
-        "Mezcla y codificación",
-    ),
+    ("Mixing and encoding", "Mezcla y codificación"),
     (
         "cannot rename the final file",
         "no se puede cambiar el nombre del archivo final",
@@ -445,14 +250,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "the output file does not look right (channels or duration): check it before using it",
         "el archivo de salida no parece correcto (canales o duración): compruébelo antes de usarlo",
     ),
-    (
-        "Original excerpt",
-        "Fragmento original",
-    ),
-    (
-        "Processed excerpt",
-        "Fragmento procesado",
-    ),
+    ("Original excerpt", "Fragmento original"),
+    ("Processed excerpt", "Fragmento procesado"),
     (
         "ONNX Runtime missing or invalid ({file}): {err}",
         "ONNX Runtime ausente o no válido ({file}): {err}",
@@ -461,26 +260,14 @@ pub const STRINGS: &[(&str, &str)] = &[
         "ONNX Runtime is not initialised",
         "ONNX Runtime no está inicializado",
     ),
-    (
-        "model not found: {file}",
-        "modelo no encontrado: {file}",
-    ),
+    ("model not found: {file}", "modelo no encontrado: {file}"),
     (
         "CUDA 12 / cuDNN 9 libraries not found ({libs})",
         "bibliotecas CUDA 12 / cuDNN 9 no encontradas ({libs})",
     ),
-    (
-        "graphics card (DirectML)",
-        "tarjeta gráfica (DirectML)",
-    ),
-    (
-        "graphics card (CUDA)",
-        "tarjeta gráfica (CUDA)",
-    ),
-    (
-        "processor (slow)",
-        "procesador (lento)",
-    ),
+    ("graphics card (DirectML)", "tarjeta gráfica (DirectML)"),
+    ("graphics card (CUDA)", "tarjeta gráfica (CUDA)"),
+    ("processor (slow)", "procesador (lento)"),
     (
         "processor (slow); graphics card unavailable: {err}",
         "procesador (lento); tarjeta gráfica no disponible: {err}",
@@ -529,22 +316,13 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Track {n}: {codec} {layout} ({ch} channels, {sr} Hz)",
         "Pista {n}: {codec} {layout} ({ch} canales, {sr} Hz)",
     ),
-    (
-        "cannot start ffprobe",
-        "no se puede iniciar ffprobe",
-    ),
+    ("cannot start ffprobe", "no se puede iniciar ffprobe"),
     (
         "ffprobe cannot read this file: {err}",
         "ffprobe no puede leer este archivo: {err}",
     ),
-    (
-        "unreadable ffprobe answer",
-        "respuesta de ffprobe ilegible",
-    ),
-    (
-        "cannot start ffmpeg",
-        "no se puede iniciar ffmpeg",
-    ),
+    ("unreadable ffprobe answer", "respuesta de ffprobe ilegible"),
+    ("cannot start ffmpeg", "no se puede iniciar ffmpeg"),
     (
         "ffmpeg failed ({step}): {err}",
         "ffmpeg ha fallado ({step}): {err}",
@@ -561,58 +339,28 @@ pub const STRINGS: &[(&str, &str)] = &[
         "missing value after {arg}",
         "falta un valor después de {arg}",
     ),
-    (
-        "unknown argument: {arg}",
-        "argumento desconocido: {arg}",
-    ),
-    (
-        "track {n} does not exist",
-        "la pista {n} no existe",
-    ),
+    ("unknown argument: {arg}", "argumento desconocido: {arg}"),
+    ("track {n} does not exist", "la pista {n} no existe"),
     (
         "no 5.1 track in this file",
         "no hay ninguna pista 5.1 en este archivo",
     ),
-    (
-        "Work folder: {dir}",
-        "Carpeta de trabajo: {dir}",
-    ),
-    (
-        "ERROR:",
-        "ERROR:",
-    ),
-    (
-        "Menu",
-        "Menú",
-    ),
-    (
-        "Preferences",
-        "Preferencias",
-    ),
-    (
-        "Language not available",
-        "Idioma no disponible",
-    ),
+    ("Work folder: {dir}", "Carpeta de trabajo: {dir}"),
+    ("ERROR:", "ERROR:"),
+    ("Menu", "Menú"),
+    ("Preferences", "Preferencias"),
+    ("Language not available", "Idioma no disponible"),
     (
         "No translation is available for the language of your system ({code}). English is used instead.",
         "No hay ninguna traducción disponible para el idioma de su sistema ({code}). Se utilizará el inglés en su lugar.",
     ),
-    (
-        "Language:",
-        "Idioma:",
-    ),
-    (
-        "System language",
-        "Idioma del sistema",
-    ),
+    ("Language:", "Idioma:"),
+    ("System language", "Idioma del sistema"),
     (
         "Restart the application to apply this change of language.",
         "Reinicie la aplicación para que este cambio de idioma tenga efecto.",
     ),
-    (
-        "Help - Boost Voices 5.1",
-        "Ayuda - Boost Voices 5.1",
-    ),
+    ("Help - Boost Voices 5.1", "Ayuda - Boost Voices 5.1"),
     (
         "Click the button below to open the full manual in your browser.",
         "Haga clic en el botón de abajo para abrir el manual completo en su navegador.",
@@ -625,18 +373,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The detailed manual should be in {path}.",
         "El manual detallado se encuentra en {path}.",
     ),
-    (
-        "Version {version}",
-        "Versión {version}",
-    ),
+    ("Version {version}", "Versión {version}"),
     (
         "Clearer dialogue in 5.1 film soundtracks",
         "Diálogos más claros en las bandas sonoras 5.1 de las películas",
     ),
-    (
-        "Developed by {name}",
-        "Desarrollado por {name}",
-    ),
+    ("Developed by {name}", "Desarrollado por {name}"),
     (
         "Designed with the help of {link} (Anthropic)",
         "Diseñado con la ayuda de {link} (Anthropic)",
@@ -645,14 +387,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Distributed under the GNU GPL v3 license",
         "Distribuido bajo la licencia GNU GPL v3",
     ),
-    (
-        "model: {err}",
-        "modelo: {err}",
-    ),
-    (
-        "{name}:",
-        "{name}:",
-    ),
+    ("model: {err}", "modelo: {err}"),
+    ("{name}:", "{name}:"),
     (
         "Clarity EQ on the voice:",
         "Ecualizador de claridad en la voz:",
@@ -665,12 +401,20 @@ pub const STRINGS: &[(&str, &str)] = &[
         "A task is running. Stop it and quit?",
         "Hay un proceso en curso. ¿Detenerlo y salir?",
     ),
+    ("Stopped.", "Detenido."),
+    ("cannot read {file}", "no se puede leer {file}"),
     (
-        "Stopped.",
-        "Detenido.",
+        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
+        "Separación lista. Todavía no se ha escrito ningún archivo: haga clic en «{button}» para crear la película con la nueva pista.",
+    ),
+    ("File written: {file}", "Archivo escrito: {file}"),
+    (
+        "Cannot write in {dir} ({err}): the file is written to {file} instead.",
+        "No se puede escribir en {dir} ({err}): el archivo se escribe en {file} en su lugar.",
     ),
     (
-        "cannot read {file}",
-        "no se puede leer {file}",
+        "cannot write the output file {file}: {err}",
+        "no se puede escribir el archivo de salida {file}: {err}",
     ),
+    ("internal error: {err}", "error interno: {err}"),
 ];

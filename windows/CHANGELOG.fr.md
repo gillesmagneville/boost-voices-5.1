@@ -6,6 +6,15 @@ Toutes les modifications notables de **Boost voices 5.1 pour Windows** sont cons
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**. Les numéros de version suivent ceux de la version Linux, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux) : un même numéro signifie un même traitement audio.
 
+## [0.2.1] - 2026-12-19
+
+### Corrigé
+
+- **Après *Préparer*, le journal indique maintenant qu'aucun fichier n'a encore été écrit**, et que *Lancer l'export* crée le film (en réutilisant la séparation déjà faite). Avant, *Préparer* se terminait sans un mot après « ✔ Séparation des voix », ce qui ressemblait à un export raté.
+- **À la fin d'un export, le journal donne le chemin du fichier réellement écrit** (« ✔ Fichier écrit : … »), et le bouton *Afficher le résultat* ouvre son dossier.
+- **Si le dossier choisi n'accepte pas l'écriture, le fichier est écrit dans le dossier Vidéos** (sinon le dossier personnel, sinon le dossier de travail), sous un nom accepté par tous les systèmes, et le journal le signale : des heures de séparation aboutissent toujours à un fichier. La vérification est faite avant les étapes longues.
+- Une erreur interne du programme est maintenant écrite dans le journal avec son message, au lieu d'un arrêt sans explication.
+
 ## [0.2.0] - 2026-12-19
 
 Première version pour Windows. Elle fait le même traitement que la version 0.2.0 pour Linux, avec une fenêtre et un installeur Windows natifs.

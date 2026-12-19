@@ -91,7 +91,16 @@ pub fn pump(progress: &Progress, worker: JoinHandle<Result<Value>>) -> Result<Va
         }
         std::thread::sleep(Duration::from_millis(150));
     }
-    worker
-        .join()
-        .unwrap_or_else(|_| Err(anyhow::anyhow!("internal error")))
+    worker.join().unwrap_or_else(|panic| {
+        // A bug: report it with its message rather than stopping silently.
+        let what = panic
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()))
+            .unwrap_or_default();
+        Err(anyhow::anyhow!(crate::i18n::tf(
+            "internal error: {err}",
+            &[("err", &what)]
+        )))
+    })
 }

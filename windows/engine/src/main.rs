@@ -284,10 +284,21 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
                 Ok(json!({"event": "preview", "original": a, "processed": b}))
             }
             "export" => {
-                pipeline::export(&job, p)?;
-                Ok(json!({"event": "done", "output": job.output}))
+                // The file really written: it can differ from the one chosen
+                // when its folder cannot be written to.
+                let output = pipeline::export(&job, p)?;
+                Ok(json!({"event": "done", "output": output}))
             }
-            _ => Ok(json!({"event": "done"})),
+            _ => {
+                p.log(&format!(
+                    "✔ {}",
+                    tf(
+                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
+                        &[("button", &t("Start the export"))],
+                    )
+                ));
+                Ok(json!({"event": "done"}))
+            }
         }
     });
     let result = events::pump(&progress, worker);
