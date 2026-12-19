@@ -316,6 +316,30 @@ fn eq_filter(points: &[(f32, f32)], strength: f32, sr: u32) -> String {
 /// Centre chain up to a given stage, as an ffmpeg filter graph over the
 /// two separated files. `gains` = (first loudness gain, second loudness gain).
 fn centre_graph(set: &Settings, sr: u32, stage: u8, gains: (f64, f64)) -> String {
+    format!(
+        "{};[v][r]amerge=inputs=2,pan=mono|c0=c0+{:.6}*c1{}",
+        centre_inputs(set, sr, false),
+        db(set.ambiance_db),
+        voice_chain(set, stage, gains)
+    )
+}
+
+/// Full Centre chain (`[out]`) plus the same chain on the separated voice
+/// alone (`[ctl]`): the ducking listens to the voice only. With the ambiance
+/// put back into the Centre, the control signal never fell silent and the
+/// whole film became one single "spoken passage".
+fn centre_graph_with_control(set: &Settings, sr: u32, gains: (f64, f64)) -> String {
+    let chain = voice_chain(set, 3, gains);
+    format!(
+        "{};[v][r]amerge=inputs=2,pan=mono|c0=c0+{:.6}*c1{chain}[out];[vc]anull{chain}[ctl]",
+        centre_inputs(set, sr, true),
+        db(set.ambiance_db)
+    )
+}
+
+/// `[v]` = separated voice (with the clarity EQ), `[r]` = the rest;
+/// with `control`, a copy of the voice is also given as `[vc]`.
+fn centre_inputs(set: &Settings, sr: u32, control: bool) -> String {
     // The clarity EQ is applied to the separated voice only: the ambiance put
     // back into the Centre keeps its own tone (bass included).
     let eq = if set.eq_enabled && !set.eq_points.is_empty() && set.eq_strength > 0.0 {
@@ -325,10 +349,13 @@ fn centre_graph(set: &Settings, sr: u32, stage: u8, gains: (f64, f64)) -> String
     };
     // Same format on both branches, or amerge cannot negotiate.
     let fmt = format!("aformat=sample_fmts=fltp:sample_rates={sr}:channel_layouts=mono");
-    let mut g = format!(
-        "[0:a]aresample={sr}{eq},{fmt}[v];[1:a]aresample={sr},{fmt}[r];[v][r]amerge=inputs=2,pan=mono|c0=c0+{:.6}*c1",
-        db(set.ambiance_db)
-    );
+    let split = if control { ",asplit=2[v][vc]" } else { "[v]" };
+    format!("[0:a]aresample={sr}{eq},{fmt}{split};[1:a]aresample={sr},{fmt}[r]")
+}
+
+/// Loudness, compression and limiting of the Centre, up to `stage`.
+fn voice_chain(set: &Settings, stage: u8, gains: (f64, f64)) -> String {
+    let mut g = String::new();
     if set.voice_processing {
         if stage >= 2 {
             g += &format!(
@@ -443,8 +470,14 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
     Ok((g1, g2))
 }
 
+/// Ducking control file written next to a processed Centre file.
+fn control_path(centre: &Path) -> PathBuf {
+    centre.with_extension("voix.f32")
+}
+
 /// Renders the processed Centre (raw f32 at the film's rate) for the whole
-/// film or for an excerpt.
+/// film or for an excerpt, and the processed voice alone next to it
+/// (`control_path`) for the ducking.
 fn render_centre(
     job: &Job,
     out: &Path,
@@ -456,15 +489,19 @@ fn render_centre(
     let mut args = raw_inputs(&files, range);
     args.extend([
         s("-filter_complex"),
-        format!("{}[out]", centre_graph(&job.settings, job.sr(), 3, gains)),
-        s("-map"),
-        s("[out]"),
-        s("-c:a"),
-        s("pcm_f32le"),
-        s("-f"),
-        s("f32le"),
-        out.to_string_lossy().into(),
+        centre_graph_with_control(&job.settings, job.sr(), gains),
     ]);
+    for (label, path) in [("[out]", out.to_path_buf()), ("[ctl]", control_path(out))] {
+        args.extend([
+            s("-map"),
+            s(label),
+            s("-c:a"),
+            s("pcm_f32le"),
+            s("-f"),
+            s("f32le"),
+            path.to_string_lossy().into(),
+        ]);
+    }
     let dur = range.map(|r| r.1).unwrap_or(job.info.duration);
     ffmpeg::run(&args, dur, progress, t("Processing the voice (Centre)"))?;
     Ok(())
@@ -487,7 +524,8 @@ fn read_f32(r: &mut impl Read, buf: &mut [f32]) -> Result<usize> {
     Ok(n)
 }
 
-fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> Result<Ducker> {
+/// Finds the spoken passages on the processed voice alone (`control`).
+fn duck_regions(job: &Job, control: &Path, frames: u64, progress: &Progress) -> Result<Ducker> {
     let set = &job.settings;
     if !set.duck_enabled {
         return Ok(Ducker::none());
@@ -502,7 +540,7 @@ fn duck_regions(job: &Job, centre: &Path, frames: u64, progress: &Progress) -> R
         set.duck_fade_down,
         set.duck_fade_up,
     );
-    let mut r = BufReader::with_capacity(1 << 20, File::open(centre)?);
+    let mut r = BufReader::with_capacity(1 << 20, File::open(control)?);
     let mut buf = vec![0f32; 1 << 16];
     let mut at = 0i64;
     loop {
@@ -552,7 +590,7 @@ fn mix(
         Some((_, len)) => (len * sr).round() as u64,
         None => job.frames(),
     };
-    let mut ducker = duck_regions(job, centre, frames, progress)?;
+    let mut ducker = duck_regions(job, &control_path(centre), frames, progress)?;
 
     let mut dec_args = Vec::new();
     if let Some((t0, len)) = range {
@@ -917,6 +955,7 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
         ));
     }
     let _ = fs::remove_file(&centre);
+    let _ = fs::remove_file(control_path(&centre));
     progress.log(&format!(
         "✔ {}",
         tf("File written: {file}", &[("file", &output.display())])
@@ -970,6 +1009,7 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
         t("Processed excerpt"),
     )?;
     let _ = fs::remove_file(&centre);
+    let _ = fs::remove_file(control_path(&centre));
     Ok((orig, proc_))
 }
 
@@ -984,6 +1024,24 @@ pub fn clean(job: &Job) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ducking_listens_to_the_voice_without_the_ambiance() {
+        let set = Settings::default();
+        let g = centre_graph_with_control(&set, 48000, (3.0, 2.0));
+        let (centre, control) = g.split_once("[out];").unwrap();
+        // The ambiance [r] is mixed into the Centre only.
+        assert!(centre.contains("[v][r]amerge"));
+        assert!(!control.contains("[r]"));
+        // Both branches get the same loudness chain.
+        let chain = voice_chain(&set, 3, (3.0, 2.0));
+        assert!(control.starts_with(&format!("[vc]anull{chain}[ctl]")));
+        assert!(centre.ends_with(&chain));
+        assert_eq!(
+            control_path(Path::new("/w/c.f32")),
+            Path::new("/w/c.voix.f32")
+        );
+    }
 
     #[test]
     fn safe_file_name_keeps_what_every_system_accepts() {

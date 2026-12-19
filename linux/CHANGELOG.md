@@ -6,6 +6,13 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [0.2.2] - 2026-12-19
+
+### Fixed
+
+- **The ducking now follows the real dialogues.** The spoken passages were looked for in the processed Centre, which also holds the ambiance put back at −12 dB; once the Centre was brought to its loudness target, that ambiance stayed above the detection threshold, so the program found only a few "passages" covering 100 % of the film, and the front and rear channels stayed lowered all the time. The passages are now found on the processed voice alone (as the Audacity *Auto Duck* on the voice track did): on a test film with five lines of dialogue, 0.2.1 found 1 passage covering 100 % of the film, 0.2.2 finds the 5 lines (62 % of the film), and the ambiance comes back up between them. On a whole film, expect hundreds of passages.
+- The separation already done for a film is reused: there is no need to separate it again, just start the export.
+
 ## [0.2.1] - 2026-12-19
 
 ### Fixed
