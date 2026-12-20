@@ -142,6 +142,7 @@ public sealed partial class MainWindow : Window
 
         BuildProcessingTab();
         Content = BuildFrame();
+        ApplyTheme(_settings.Text("theme"));
         LoadControls();
 
         AppWindow.Closing += OnWindowClosing;
@@ -845,6 +846,32 @@ public sealed partial class MainWindow : Window
         _player = null;
     }
 
+    // ------------------------------------------------------------ theme
+
+    /// <summary>The theme chosen in the Preferences, for the dialogs too.</summary>
+    private ElementTheme CurrentTheme => (Content as FrameworkElement)?.RequestedTheme ?? ElementTheme.Default;
+
+    /// <summary>"system" (follows Windows), "dark" or "light", applied at once.</summary>
+    private void ApplyTheme(string theme)
+    {
+        var requested = theme switch
+        {
+            "dark" => ElementTheme.Dark,
+            "light" => ElementTheme.Light,
+            _ => ElementTheme.Default,
+        };
+        if (Content is FrameworkElement root)
+        {
+            root.RequestedTheme = requested;
+        }
+        AppWindow.TitleBar.PreferredTheme = requested switch
+        {
+            ElementTheme.Dark => TitleBarTheme.Dark,
+            ElementTheme.Light => TitleBarTheme.Light,
+            _ => TitleBarTheme.UseDefaultAppMode,
+        };
+    }
+
     // ---------------------------------------------------------- closing
 
     private async void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -859,7 +886,9 @@ public sealed partial class MainWindow : Window
 
     private async Task RequestCloseAsync()
     {
-        if (Busy && !await ConfirmAsync(_t.T("Stop"), _t.T("A task is running. Stop it and quit?"), _t.T("Quit")))
+        if (Busy && !await ConfirmAsync(_t.T("A processing is running"),
+                _t.T("If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time."),
+                _t.T("Quit"), _t.T("Continue the processing")))
         {
             return;
         }

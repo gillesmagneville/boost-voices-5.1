@@ -81,7 +81,7 @@
 <h2>3. Das Programmfenster</h2>
 
 <h3>3.1 Hauptfenster</h3>
-<p>Das Fenster hat drei Registerkarten: <strong>Bearbeitung</strong>, <strong>Hilfe</strong> und <strong>Über</strong>. Die Registerkarte Hilfe öffnet dieses Handbuch im Standardbrowser. Die Schaltfläche ☰ rechts neben den Registerkarten führt zu den <strong>Einstellungen</strong> (§3.6). Auf einem kleinen Bildschirm lassen sich die Einstellungen der Registerkarte Bearbeitung rollen, während der untere Teil des Fensters (Schaltflächen, Status, Fortschrittsbalken und Protokoll) immer sichtbar bleibt.</p>
+<p>Das Fenster hat drei Registerkarten: <strong>Bearbeitung</strong>, <strong>Hilfe</strong> und <strong>Über</strong>. Die Registerkarte Hilfe öffnet dieses Handbuch im Standardbrowser. Die Schaltfläche ☰ rechts neben den Registerkarten führt zu den <strong>Einstellungen</strong> (§3.6). Auf einem kleinen Bildschirm lassen sich die Einstellungen der Registerkarte Bearbeitung rollen, während der untere Teil des Fensters (Schaltflächen, Status, Fortschrittsbalken und Protokoll) immer sichtbar bleibt. Kann der Browser es nicht öffnen, werden der Pfad der Datei und der Grund unter der Schaltfläche angezeigt.</p>
 <p>Ein Film kann auch direkt geöffnet werden: im Datei-Explorer Rechtsklick auf den Film › „Öffnen mit“ › <strong>Boost voices 5.1</strong>.</p>
 
 <h3>3.2 Registerkarte „Bearbeitung“</h3>
@@ -115,7 +115,7 @@
 <tr><td><strong>Zurücksetzen</strong></td><td>Setzt alle Einstellungen auf ihre Standardwerte zurück (Modell und Arbeitsordner bleiben erhalten).</td></tr>
 <tr><td><strong>Ergebnis anzeigen</strong></td><td>Öffnet den Ordner der Ausgabedatei.</td></tr>
 <tr><td><strong>Aufräumen</strong></td><td>Löscht die Arbeitsdateien dieses Films (etwa 5 GB für 2 Stunden). Erst tun, wenn das Ergebnis passt: Ein neuer Export müsste die Trennung wiederholen.</td></tr>
-<tr><td><strong>Beenden</strong></td><td>Schließt die Anwendung. Die Einstellungen werden gespeichert.</td></tr>
+<tr><td><strong>Beenden</strong></td><td>Schließt die Anwendung. Die Einstellungen werden gespeichert. Läuft eine Verarbeitung, fragt das Programm zuerst, ob die <strong>Verarbeitung fortgesetzt</strong> oder das Programm <strong>beendet</strong> werden soll (eine unterbrochene Trennung wird dort fortgesetzt, wo sie aufgehört hat).</td></tr>
 </table>
 
 <h3>3.3 Erweiterte Einstellungen</h3>
@@ -142,6 +142,7 @@
 <h3>3.6 Einstellungen</h3>
 <p>Das Menü ☰ › <strong>Einstellungen</strong> legt die <strong>Sprache</strong> der Oberfläche fest: Systemsprache (Standard), English, Français, Deutsch oder Español. Die Änderung gilt ab dem nächsten Start. Ist die Systemsprache nicht übersetzt, erscheint die Anwendung auf Englisch und weist beim Start darauf hin.</p>
 <p>Dort wird auch die <strong>Rechengenauigkeit</strong> auf der Grafikkarte gewählt: <strong>Automatisch</strong> (Standard), <strong>fp32</strong> (am genauesten), <strong>fp16, GRU-Schichten in fp32</strong> oder <strong>fp16</strong>. Im automatischen Modus beginnt die erste Trennung auf einer Grafikkarte mit einem <strong>Geschwindigkeitstest</strong> jeder Genauigkeit (etwa eine Minute); die schnellste wird für diese Karte und diese Programmversion gespeichert. Das letzte Ergebnis wird angezeigt, und die Schaltfläche <strong>Erneut testen</strong> lässt den Test bei der nächsten Trennung wiederholen. fp16 ergibt denselben Klang wie fp32 (Abweichung unter −60 dB); auf neueren Karten ist es oft viel schneller, auf älteren nicht immer – daher der Test.</p>
+<p>Dort wird auch das <strong>Design</strong> der Oberfläche gewählt: <strong>System-Design</strong> (Standard, folgt dem hellen oder dunklen Stil des Desktops), <strong>Dunkel</strong> oder <strong>Hell</strong>. Es wird sofort angewendet.</p>
 
 <h2>4. Die Bearbeitung im Einzelnen</h2>
 <table>

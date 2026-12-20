@@ -60,6 +60,8 @@ pub struct Settings {
     pub work_dir: PathBuf,
     /// Number format of the model on the graphics card.
     pub precision: Precision,
+    /// Interface theme: "system", "dark" or "light".
+    pub theme: String,
 }
 
 /// Number format used by the separation model. Each variant is its own
@@ -203,6 +205,7 @@ impl Default for Settings {
             model_path: default_model_path(),
             work_dir: default_work_dir(),
             precision: Precision::Auto,
+            theme: "system".into(),
         }
     }
 }

@@ -81,7 +81,7 @@
 <h2>3. Fenêtre du programme</h2>
 
 <h3>3.1 Fenêtre principale</h3>
-<p>La fenêtre propose trois onglets : <strong>Traitement</strong>, <strong>Aide</strong> et <strong>À propos</strong>. L'onglet Aide ouvre ce manuel dans le navigateur par défaut. Le bouton ☰, à droite des onglets, donne accès aux <strong>Préférences</strong> (§3.6). Sur un petit écran, les réglages de l'onglet Traitement défilent, tandis que le bas de la fenêtre (boutons, état, barre de progression et journal) reste toujours visible.</p>
+<p>La fenêtre propose trois onglets : <strong>Traitement</strong>, <strong>Aide</strong> et <strong>À propos</strong>. L'onglet Aide ouvre ce manuel dans le navigateur par défaut. Le bouton ☰, à droite des onglets, donne accès aux <strong>Préférences</strong> (§3.6). Sur un petit écran, les réglages de l'onglet Traitement défilent, tandis que le bas de la fenêtre (boutons, état, barre de progression et journal) reste toujours visible. Si le navigateur ne peut pas l'ouvrir, le chemin du fichier et la raison s'affichent sous le bouton.</p>
 <p>Un film peut aussi être ouvert directement : dans l'Explorateur de fichiers, clic droit sur le film › « Ouvrir avec » › <strong>Boost voices 5.1</strong>.</p>
 
 <h3>3.2 Onglet « Traitement »</h3>
@@ -115,7 +115,7 @@
 <tr><td><strong>Réinitialiser</strong></td><td>Remet tous les réglages à leurs valeurs d'origine (le modèle et le dossier de travail sont conservés).</td></tr>
 <tr><td><strong>Afficher le résultat</strong></td><td>Ouvre le dossier du fichier produit.</td></tr>
 <tr><td><strong>Nettoyer</strong></td><td>Supprime les fichiers de travail de ce film (environ 5 Go pour 2 h). À faire quand le résultat convient : une nouvelle exportation demanderait de refaire la séparation.</td></tr>
-<tr><td><strong>Quitter</strong></td><td>Ferme l'application. Les réglages sont enregistrés.</td></tr>
+<tr><td><strong>Quitter</strong></td><td>Ferme l'application. Les réglages sont enregistrés. Si un traitement est en cours, une question demande d'abord s'il faut <strong>continuer le traitement</strong> ou <strong>quitter</strong> (une séparation interrompue reprend là où elle s'est arrêtée).</td></tr>
 </table>
 
 <h3>3.3 Réglages avancés</h3>
@@ -142,6 +142,7 @@
 <h3>3.6 Préférences</h3>
 <p>Le menu ☰ › <strong>Préférences</strong> permet de choisir la <strong>langue</strong> de l'interface : Langue du système (défaut), English, Français, Deutsch ou Español. Le changement s'applique au prochain démarrage. Si la langue du système n'est pas traduite, l'application s'affiche en anglais et le signale au démarrage.</p>
 <p>Elles permettent aussi de choisir la <strong>précision du calcul</strong> sur la carte graphique : <strong>Automatique</strong> (défaut), <strong>fp32</strong> (la plus précise), <strong>fp16, couches GRU en fp32</strong> ou <strong>fp16</strong>. En mode automatique, la première séparation sur une carte graphique commence par un <strong>test de vitesse</strong> de chaque précision (environ une minute), et la plus rapide est retenue et mémorisée pour cette carte et cette version du programme. Le dernier résultat est affiché, et le bouton <strong>Refaire le test</strong> le fait recommencer à la prochaine séparation. Le fp16 donne le même son que le fp32 (écart inférieur à −60 dB) ; il est souvent bien plus rapide sur les cartes récentes, mais pas toujours sur les anciennes, d'où le test.</p>
+<p>Le <strong>thème</strong> de l'interface s'y choisit aussi : <strong>Thème du système</strong> (défaut, suit le style clair ou foncé du bureau), <strong>Foncé</strong> ou <strong>Clair</strong>. Il s'applique immédiatement.</p>
 
 <h2>4. Le traitement en détail</h2>
 <table>

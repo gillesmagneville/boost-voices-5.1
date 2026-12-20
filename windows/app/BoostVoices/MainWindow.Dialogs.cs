@@ -35,6 +35,7 @@ public sealed partial class MainWindow
         }
         var dialog = new ContentDialog
         {
+            RequestedTheme = CurrentTheme,
             XamlRoot = Content.XamlRoot,
             Title = title,
             Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
@@ -53,7 +54,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A question; true when the user confirms with <paramref name="confirm"/>.</summary>
-    private async Task<bool> ConfirmAsync(string title, string detail, string confirm)
+    private async Task<bool> ConfirmAsync(string title, string detail, string confirm, string? cancel = null)
     {
         if (_dialogOpen || Content?.XamlRoot is null)
         {
@@ -61,6 +62,7 @@ public sealed partial class MainWindow
         }
         var dialog = new ContentDialog
         {
+            RequestedTheme = CurrentTheme,
             XamlRoot = Content.XamlRoot,
             Title = title,
             Content = new ScrollViewer
@@ -69,7 +71,7 @@ public sealed partial class MainWindow
                 MaxHeight = 360,
             },
             PrimaryButtonText = confirm,
-            CloseButtonText = _t.T("Cancel"),
+            CloseButtonText = cancel ?? _t.T("Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         _dialogOpen = true;
@@ -217,6 +219,7 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = CurrentTheme,
             XamlRoot = Content.XamlRoot,
             Title = _t.T("Advanced settings"),
             Content = new ScrollViewer { Content = grid, MaxHeight = 560 },
@@ -276,6 +279,19 @@ public sealed partial class MainWindow
         panel.Children.Add(combo);
         panel.Children.Add(notice);
 
+        // Interface theme, applied at once (as in the Linux window).
+        var themes = new[] { "system", "dark", "light" };
+        var theme = Ui.Combo([_t.T("System theme"), _t.T("Dark"), _t.T("Light")],
+            Math.Max(0, Array.IndexOf(themes, _settings.Text("theme"))), Ui.Header(_t.T("Theme:")));
+        theme.SelectionChanged += (_, _) =>
+        {
+            var chosen = themes[Math.Max(0, theme.SelectedIndex)];
+            _settings.SetText("theme", chosen);
+            _settings.Save();
+            ApplyTheme(chosen);
+        };
+        panel.Children.Add(theme);
+
         // Number format of the model on the graphics card, as in the Linux
         // window: "Auto" runs a speed test at the first separation.
         var ids = _info?.List("precision_ids") ?? [];
@@ -321,6 +337,7 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
+            RequestedTheme = CurrentTheme,
             XamlRoot = Content.XamlRoot,
             Title = _t.T("Preferences"),
             Content = panel,
@@ -351,9 +368,20 @@ public sealed partial class MainWindow
         open.Click += (_, _) =>
         {
             var manual = ManualPath();
-            if (manual is null || !OpenWithDefaultApp(manual))
+            if (manual is null)
             {
                 fallback.Text = _t.T("The detailed manual should be in {path}.", ("path", @"docs\boost-voices-manual.html"));
+                return;
+            }
+            fallback.Text = _t.T("Manual: {path}", ("path", manual));
+            try
+            {
+                Process.Start(new ProcessStartInfo(manual) { UseShellExecute = true });
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                fallback.Text = _t.T("The manual could not be opened ({err}). Open this file in your browser: {path}",
+                    ("err", e.Message), ("path", manual));
             }
         };
         panel.Children.Add(open);

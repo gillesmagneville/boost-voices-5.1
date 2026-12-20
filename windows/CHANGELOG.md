@@ -6,6 +6,17 @@ All notable changes to **Boost voices 5.1 for Windows** will be documented in th
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible. The version numbers follow those of the Linux version, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux): the same number means the same audio processing.
 
+## [0.2.4] - 2026-12-20
+
+### Added
+
+- *☰ → Preferences*: **interface theme**, System theme (default, follows Windows), Dark or Light, applied at once to the window, its title bar and its dialogs.
+
+### Changed
+
+- Closing the window during a processing now asks *Continue the processing* or *Quit*, in the same words as the Linux version.
+- The *Help* tab shows the path of the manual under the button, and the reason if it cannot be opened.
+
 ## [0.2.3] - 2026-12-20
 
 ### Added

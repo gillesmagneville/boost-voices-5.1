@@ -388,10 +388,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
         "Coupe les graves de la voix et renforce la zone de 2 à 6 kHz. 100 % = la courbe des macros Audacity ; baisse-la si le résultat sonne trop aigu.",
     ),
-    (
-        "A task is running. Stop it and quit?",
-        "Un traitement est en cours. L'arrêter et quitter ?",
-    ),
     ("Stopped.", "Arrêté."),
     ("cannot read {file}", "impossible de lire {file}"),
     (
@@ -452,4 +448,19 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The speed test will be made again at the next separation.",
         "Le test de vitesse sera refait à la prochaine séparation.",
     ),
+    ("Manual: {path}", "Manuel : {path}"),
+    (
+        "The manual could not be opened ({err}). Open this file in your browser: {path}",
+        "Le manuel n'a pas pu être ouvert ({err}). Ouvre ce fichier dans ton navigateur : {path}",
+    ),
+    ("A processing is running", "Un traitement est en cours"),
+    (
+        "If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time.",
+        "Si tu quittes maintenant, il s'arrête. Une séparation des voix interrompue reprend là où elle s'est arrêtée la fois suivante.",
+    ),
+    ("Continue the processing", "Continuer le traitement"),
+    ("Theme:", "Thème :"),
+    ("System theme", "Thème du système"),
+    ("Dark", "Foncé"),
+    ("Light", "Clair"),
 ];

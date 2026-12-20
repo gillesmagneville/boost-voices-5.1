@@ -81,7 +81,7 @@
 <h2>3. La ventana del programa</h2>
 
 <h3>3.1 Ventana principal</h3>
-<p>La ventana tiene tres pestañas: <strong>Procesamiento</strong>, <strong>Ayuda</strong> y <strong>Acerca de</strong>. La pestaña Ayuda abre este manual en el navegador predeterminado. El botón ☰, a la derecha de las pestañas, da acceso a las <strong>Preferencias</strong> (§3.6). En una pantalla pequeña, los ajustes de la pestaña Procesamiento se desplazan, mientras que la parte inferior de la ventana (botones, estado, barra de progreso y registro) permanece siempre visible.</p>
+<p>La ventana tiene tres pestañas: <strong>Procesamiento</strong>, <strong>Ayuda</strong> y <strong>Acerca de</strong>. La pestaña Ayuda abre este manual en el navegador predeterminado. El botón ☰, a la derecha de las pestañas, da acceso a las <strong>Preferencias</strong> (§3.6). En una pantalla pequeña, los ajustes de la pestaña Procesamiento se desplazan, mientras que la parte inferior de la ventana (botones, estado, barra de progreso y registro) permanece siempre visible. Si el navegador no puede abrirlo, la ruta del archivo y el motivo se muestran debajo del botón.</p>
 <p>También se puede abrir una película directamente: en el Explorador de archivos, clic con el botón derecho en la película › «Abrir con» › <strong>Boost voices 5.1</strong>.</p>
 
 <h3>3.2 Pestaña «Procesamiento»</h3>
@@ -115,7 +115,7 @@
 <tr><td><strong>Restablecer</strong></td><td>Vuelve a poner todos los ajustes en sus valores por defecto (el modelo y la carpeta de trabajo se conservan).</td></tr>
 <tr><td><strong>Mostrar el resultado</strong></td><td>Abre la carpeta del archivo de salida.</td></tr>
 <tr><td><strong>Limpiar</strong></td><td>Elimina los archivos de trabajo de esta película (unos 5 GB para 2 horas). Hágalo cuando el resultado le convenga: una nueva exportación exigiría repetir la separación.</td></tr>
-<tr><td><strong>Salir</strong></td><td>Cierra la aplicación. Los ajustes se guardan.</td></tr>
+<tr><td><strong>Salir</strong></td><td>Cierra la aplicación. Los ajustes se guardan. Si hay un procesamiento en curso, una pregunta pide primero si se debe <strong>continuar el procesamiento</strong> o <strong>salir</strong> (una separación interrumpida se reanuda donde se quedó).</td></tr>
 </table>
 
 <h3>3.3 Ajustes avanzados</h3>
@@ -142,6 +142,7 @@
 <h3>3.6 Preferencias</h3>
 <p>El menú ☰ › <strong>Preferencias</strong> permite elegir el <strong>idioma</strong> de la interfaz: Idioma del sistema (por defecto), English, Français, Deutsch o Español. El cambio se aplica en el siguiente inicio. Si el idioma del sistema no está traducido, la aplicación se muestra en inglés y lo indica al iniciarse.</p>
 <p>También permiten elegir la <strong>precisión del cálculo</strong> en la tarjeta gráfica: <strong>Automática</strong> (por defecto), <strong>fp32</strong> (la más precisa), <strong>fp16, capas GRU en fp32</strong> o <strong>fp16</strong>. En modo automático, la primera separación en una tarjeta gráfica empieza con una <strong>prueba de velocidad</strong> de cada precisión (alrededor de un minuto), y la más rápida se guarda para esta tarjeta y esta versión del programa. Se muestra el último resultado, y el botón <strong>Repetir la prueba</strong> hace que se repita en la próxima separación. fp16 da el mismo sonido que fp32 (diferencia inferior a −60 dB); suele ser mucho más rápido en las tarjetas recientes, pero no siempre en las antiguas, de ahí la prueba.</p>
+<p>También se elige allí el <strong>tema</strong> de la interfaz: <strong>Tema del sistema</strong> (por defecto, sigue el estilo claro u oscuro del escritorio), <strong>Oscuro</strong> o <strong>Claro</strong>. Se aplica de inmediato.</p>
 
 <h2>4. El procesamiento en detalle</h2>
 <table>
