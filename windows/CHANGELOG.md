@@ -6,6 +6,12 @@ All notable changes to **Boost voices 5.1 for Windows** will be documented in th
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible. The version numbers follow those of the Linux version, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux): the same number means the same audio processing.
 
+## [0.2.5] - 2026-12-20
+
+### Fixed
+
+- **Echo on the voices.** The clarity EQ (ffmpeg `firequalizer`) delayed the processed voice by 0.1 s: the voice of the new Centre came 100 ms after the ambiance kept in the Centre, after the voice left in the other channels, and after the picture. In a stereo downmix especially, the voices sounded doubled. The delay is now removed right after the EQ; measured on a test film, the Centre is again aligned with the other channels (before: 105 ms late, now: same timing as the other channels). Films processed with 0.2.0 to 0.2.4 should be exported again (the separation is reused, so it takes only a few minutes).
+
 ## [0.2.4] - 2026-12-20
 
 ### Added

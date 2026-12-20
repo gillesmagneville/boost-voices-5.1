@@ -6,6 +6,12 @@ Toutes les modifications notables de **Boost voices 5.1 pour Windows** sont cons
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**. Les numéros de version suivent ceux de la version Linux, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux) : un même numéro signifie un même traitement audio.
 
+## [0.2.5] - 2026-12-20
+
+### Corrigé
+
+- **Écho sur les voix.** L'égaliseur de clarté (`firequalizer` de ffmpeg) retardait la voix traitée de 0,1 s : la voix du nouveau Centre arrivait 100 ms après l'ambiance gardée dans le Centre, après la voix restée dans les autres canaux, et après l'image. Surtout en stéréo (downmix), les voix paraissaient doublées. Ce retard est maintenant supprimé juste après l'égaliseur ; mesuré sur un film de test, le Centre est de nouveau aligné sur les autres canaux (avant : 105 ms de retard, maintenant : même instant que les autres canaux). Les films traités avec les versions 0.2.0 à 0.2.4 sont à exporter de nouveau (la séparation est réutilisée, cela ne prend que quelques minutes).
+
 ## [0.2.4] - 2026-12-20
 
 ### Ajouté
