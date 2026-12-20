@@ -495,7 +495,15 @@ fn centre_inputs(set: &Settings, sr: u32, control: bool) -> String {
     // The clarity EQ is applied to the separated voice only: the ambiance put
     // back into the Centre keeps its own tone (bass included).
     let eq = if set.eq_enabled && !set.eq_points.is_empty() && set.eq_strength > 0.0 {
-        format!(",{}", eq_filter(&set.eq_points, set.eq_strength, sr))
+        // firequalizer delays its output by its `delay` (0.1 s) and, with
+        // zero_phase, only moves the timestamps back: the samples stay late,
+        // and the raw output ignores timestamps. atrim drops the samples
+        // before 0, so the voice stays aligned with the ambiance, the other
+        // channels and the picture (otherwise: an echo 0.1 s late).
+        format!(
+            ",{},atrim=start=0",
+            eq_filter(&set.eq_points, set.eq_strength, sr)
+        )
     } else {
         String::new()
     };
@@ -1193,6 +1201,15 @@ mod tests {
         for p in Precision::ALL {
             assert_eq!(Precision::from_short(p.short()), Some(p));
         }
+    }
+
+    #[test]
+    fn clarity_eq_does_not_delay_the_voice() {
+        // firequalizer's delay must be cut off right after it (see centre_inputs).
+        let g = centre_graph(&Settings::default(), 48000, 3, (0.0, 0.0));
+        let eq = g.find("firequalizer").expect("EQ on by default");
+        assert!(g[eq..].split_once(',').is_some());
+        assert!(g[eq..].contains(":zero_phase=on,atrim=start=0,"));
     }
 
     #[test]
