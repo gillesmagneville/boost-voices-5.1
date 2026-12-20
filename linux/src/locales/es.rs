@@ -342,8 +342,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "códec desconocido: {c}"),
     ("unknown argument: {arg}", "argumento desconocido: {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--preview SECONDS] [--language en|fr|de|es]",
-        "uso: boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--preview SEGUNDOS] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]",
+        "uso: boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la pista {n} no existe"),
     (
@@ -418,4 +418,48 @@ pub const STRINGS: &[(&str, &str)] = &[
         "no se puede escribir el archivo de salida {file}: {err}",
     ),
     ("internal error: {err}", "error interno: {err}"),
+    (
+        "Automatic (speed test on this computer)",
+        "Automática (prueba de velocidad en este ordenador)",
+    ),
+    ("fp32 (most precise)", "fp32 (la más precisa)"),
+    ("fp16, GRU layers in fp32", "fp16, capas GRU en fp32"),
+    (
+        "fp16 (fastest on recent graphics cards)",
+        "fp16 (la más rápida en tarjetas gráficas recientes)",
+    ),
+    (
+        "Model precision: {precision}",
+        "Precisión del modelo: {precision}",
+    ),
+    (
+        "Model {precision} not found ({file}): the fp32 model is used.",
+        "Modelo {precision} no encontrado ({file}): se usa el modelo fp32.",
+    ),
+    (
+        "Speed test of the graphics card",
+        "Prueba de velocidad de la tarjeta gráfica",
+    ),
+    (
+        "Model {precision} unusable on this graphics card: {err}",
+        "Modelo {precision} inutilizable en esta tarjeta gráfica: {err}",
+    ),
+    (
+        "Speed test (model time per 6-second block): {list}. Kept: {precision} (remembered; can be changed in ☰ → Preferences).",
+        "Prueba de velocidad (tiempo del modelo por bloque de 6 segundos): {list}. Elegida: {precision} (guardada; se puede cambiar en ☰ → Preferencias).",
+    ),
+    ("Calculation precision:", "Precisión del cálculo:"),
+    (
+        "In automatic mode, the first separation on a graphics card starts with a speed test of each precision (about a minute), and the fastest one is remembered. fp16 gives the same sound (difference below −60 dB).",
+        "En modo automático, la primera separación en una tarjeta gráfica empieza con una prueba de velocidad de cada precisión (alrededor de un minuto), y se guarda la más rápida. fp16 da el mismo sonido (diferencia inferior a −60 dB).",
+    ),
+    (
+        "Last speed test: {list}. Kept: {precision}.",
+        "Última prueba de velocidad: {list}. Elegida: {precision}.",
+    ),
+    ("Test again", "Repetir la prueba"),
+    (
+        "The speed test will be made again at the next separation.",
+        "La prueba de velocidad se repetirá en la próxima separación.",
+    ),
 ];

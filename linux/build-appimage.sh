@@ -56,7 +56,7 @@ PREREQUISITES (Debian / Ubuntu):
 ENVIRONMENT VARIABLES:
   APPIMAGE_BUILD_DIR   Working folder (default: ~/appimage-build/boost-voices)
   BANDIT_ONNX          Model to ship (otherwise model/bandit.onnx, otherwise
-                       downloaded from the "model-bandit-plus-v2" release)
+                       downloaded from the "model-bandit-plus-v3" release)
   FFMPEG_BUILD         BtbN build of ffmpeg to bundle
   QUICK_SHARUN_URL     Address of quick-sharun
   QUICK_SHARUN_SHA256  Expected checksum of that script
@@ -189,7 +189,7 @@ mkdir -p "$SHARE_DIR/lib" "$SHARE_DIR/bin" "$SHARE_DIR/docs" "$OUT_DIR" "$BUILD_
 
 # === 1. Resources: model, ONNX Runtime, ffmpeg, manuals ===
 echo ">>> Separation model..."
-get_model "$SHARE_DIR/bandit.onnx"
+get_models "$SHARE_DIR"
 echo ">>> ONNX Runtime $ORT_GPU_VERSION (CUDA 12)..."
 get_ort "$SHARE_DIR/lib"
 

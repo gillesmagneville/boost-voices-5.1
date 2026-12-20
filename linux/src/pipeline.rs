@@ -4,7 +4,7 @@ use crate::dsp::{DuckDetector, Ducker, Limiter, db};
 use crate::ffmpeg::{self, AudioStream, MediaInfo, s};
 use crate::i18n::{t, tf};
 use crate::separate::{self, MODEL_SR, SepFiles};
-use crate::settings::Settings;
+use crate::settings::{Precision, Settings};
 use anyhow::{Context, Result, anyhow, bail};
 use std::collections::VecDeque;
 use std::fs::{self, File};
@@ -210,6 +210,155 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     Ok(())
 }
 
+/// Opens the model in the precision asked for. In automatic mode on a
+/// graphics card, a speed test of each variant available (a few seconds of
+/// model per variant) picks the fastest, and its result is remembered for
+/// this graphics card and this version of the program.
+fn open_separation_model(
+    job: &Job,
+    progress: &Progress,
+) -> Result<(ort::session::Session, separate::Device, Precision)> {
+    let set = &job.settings;
+    let fp32 = &set.model_path;
+    if set.precision != Precision::Auto {
+        let mut p = set.precision;
+        let mut file = p.model_file(fp32);
+        if !file.exists() {
+            progress.log(&tf(
+                "Model {precision} not found ({file}): the fp32 model is used.",
+                &[("precision", &p.short()), ("file", &file.display())],
+            ));
+            p = Precision::Fp32;
+            file = fp32.clone();
+        }
+        let (s, d) = separate::open_model(&file, set.use_gpu)?;
+        return Ok((s, d, p));
+    }
+    let (mut session, device) = separate::open_model(fp32, set.use_gpu)?;
+    let others: Vec<Precision> = Precision::VARIANTS[1..]
+        .iter()
+        .copied()
+        .filter(|p| p.model_file(fp32).exists())
+        .collect();
+    // On the processor the fp16 variants are slower: fp32 without a test.
+    if !on_gpu(&device) || others.is_empty() {
+        return Ok((session, device, Precision::Fp32));
+    }
+    let size = |p: Precision| {
+        fs::metadata(p.model_file(fp32))
+            .map(|m| m.len())
+            .unwrap_or(0)
+    };
+    let key = format!(
+        "{}|{}|{}|{}",
+        env!("CARGO_PKG_VERSION"),
+        if cfg!(windows) { "DirectML" } else { "CUDA" },
+        separate::gpu_name(),
+        Precision::VARIANTS
+            .iter()
+            .map(|&p| size(p).to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let file = crate::settings::speed_test_file();
+    let remembered = file
+        .as_ref()
+        .and_then(|f| fs::read_to_string(f).ok())
+        .and_then(|c| {
+            let mut l = c.lines();
+            (l.next() == Some(key.as_str()))
+                .then(|| l.next().and_then(Precision::from_short))
+                .flatten()
+        });
+    let choice = match remembered {
+        Some(p) => p,
+        None => {
+            progress.begin_step(t("Speed test of the graphics card"));
+            progress.set(0.0, t("Speed test of the graphics card"));
+            let mut times = vec![(Precision::Fp32, separate::time_one_chunk(&mut session, 2)?)];
+            drop(session);
+            for (k, &p) in others.iter().enumerate() {
+                progress.set(
+                    (k + 1) as f64 / (others.len() + 1) as f64,
+                    t("Speed test of the graphics card"),
+                );
+                let r = separate::open_model(&p.model_file(fp32), true).and_then(|(mut s, d)| {
+                    if !on_gpu(&d) {
+                        bail!("{}", d.reason);
+                    }
+                    separate::time_one_chunk(&mut s, 2)
+                });
+                match r {
+                    Ok(secs) => times.push((p, secs)),
+                    Err(e) => progress.log(&tf(
+                        "Model {precision} unusable on this graphics card: {err}",
+                        &[("precision", &p.short()), ("err", &e)],
+                    )),
+                }
+                for w in separate::take_ort_warnings() {
+                    progress.log(&w);
+                }
+            }
+            progress.end_step();
+            // The most precise variant is kept unless another one is
+            // clearly faster (more than 5 %).
+            let mut best = times[0];
+            for &(p, secs) in &times[1..] {
+                if secs < best.1 * 0.95 {
+                    best = (p, secs);
+                }
+            }
+            let list = times
+                .iter()
+                .map(|(p, secs)| format!("{} {secs:.2} s", p.short()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            progress.log(&tf(
+                "Speed test (model time per 6-second block): {list}. Kept: {precision} (remembered; can be changed in ☰ → Preferences).",
+                &[("list", &list), ("precision", &best.0.short())],
+            ));
+            if let Some(f) = &file {
+                if let Some(d) = f.parent() {
+                    let _ = fs::create_dir_all(d);
+                }
+                let _ = fs::write(f, format!("{key}\n{}\n{list}\n", best.0.short()));
+            }
+            // Reopened after the test sessions have freed the memory of the
+            // graphics card.
+            return match best.0 {
+                Precision::Fp32 => {
+                    let (s, d) = separate::open_model(fp32, true)?;
+                    Ok((s, d, Precision::Fp32))
+                }
+                p => open_variant(fp32, p, device),
+            };
+        }
+    };
+    if choice == Precision::Fp32 {
+        return Ok((session, device, choice));
+    }
+    drop(session);
+    open_variant(fp32, choice, device)
+}
+
+/// Whether the model runs on the graphics card. BOOST_VOICES_SPEED_TEST_ON_CPU
+/// lets the tests run the speed test on a machine without one.
+fn on_gpu(d: &separate::Device) -> bool {
+    d.gpu || std::env::var_os("BOOST_VOICES_SPEED_TEST_ON_CPU").is_some()
+}
+
+/// Opens an fp16 variant on the graphics card, or the fp32 model if it fails.
+fn open_variant(
+    fp32: &Path,
+    p: Precision,
+    device: separate::Device,
+) -> Result<(ort::session::Session, separate::Device, Precision)> {
+    match separate::open_model(&p.model_file(fp32), true) {
+        Ok((s, d)) if on_gpu(&d) => Ok((s, d, p)),
+        _ => Ok((separate::open_model(fp32, true)?.0, device, Precision::Fp32)),
+    }
+}
+
 /// Step 2: AI separation of voices / ambiance.
 pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
     let files = SepFiles::in_dir(&job.work_dir());
@@ -221,18 +370,21 @@ pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
             reason: String::new(),
         });
     }
-    let (mut session, device) =
-        separate::open_model(&job.settings.model_path, job.settings.use_gpu)?;
+    let (mut session, device, precision) = open_separation_model(job, progress)?;
     progress.log(&tf(
         "Voice separation on: {device}",
         &[("device", &device.label)],
+    ));
+    progress.log(&tf(
+        "Model precision: {precision}",
+        &[("precision", &precision.short())],
     ));
     for w in separate::take_ort_warnings() {
         progress.log(&w);
     }
     if job.settings.use_gpu && !device.gpu {
         progress.set(0.0, t("Measuring the processor speed…"));
-        let per = separate::time_one_chunk(&mut session)?;
+        let per = separate::time_one_chunk(&mut session, 1)?;
         let total = separate::chunk_count(&files, job.settings.overlap)? as f64 * per;
         let reason = if device.reason.is_empty() {
             String::new()
@@ -1024,6 +1176,24 @@ pub fn clean(job: &Job) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn precision_variants_sit_next_to_the_fp32_model() {
+        let m = Path::new("/opt/bv/bandit.onnx");
+        assert_eq!(Precision::Fp32.model_file(m), m);
+        assert_eq!(Precision::Auto.model_file(m), m);
+        assert_eq!(
+            Precision::Fp16.model_file(m),
+            Path::new("/opt/bv/bandit-fp16.onnx")
+        );
+        assert_eq!(
+            Precision::Fp16Gru32.model_file(m),
+            Path::new("/opt/bv/bandit-fp16-gru32.onnx")
+        );
+        for p in Precision::ALL {
+            assert_eq!(Precision::from_short(p.short()), Some(p));
+        }
+    }
 
     #[test]
     fn ducking_listens_to_the_voice_without_the_ambiance() {

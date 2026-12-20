@@ -58,6 +58,67 @@ pub struct Settings {
     pub language: String,
     pub model_path: PathBuf,
     pub work_dir: PathBuf,
+    /// Number format of the model on the graphics card.
+    pub precision: Precision,
+}
+
+/// Number format used by the separation model. Each variant is its own
+/// ONNX file next to the fp32 model (see `Precision::model_file`).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub enum Precision {
+    /// A short speed test on this computer picks the fastest variant.
+    #[default]
+    Auto,
+    Fp32,
+    /// fp16 everywhere except the GRU layers, kept in fp32.
+    Fp16Gru32,
+    Fp16,
+}
+
+impl Precision {
+    pub const ALL: [Precision; 4] = [
+        Precision::Auto,
+        Precision::Fp32,
+        Precision::Fp16Gru32,
+        Precision::Fp16,
+    ];
+    /// The variants a speed test compares, the most precise first.
+    pub const VARIANTS: [Precision; 3] = [Precision::Fp32, Precision::Fp16Gru32, Precision::Fp16];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Precision::Auto => t("Automatic (speed test on this computer)"),
+            Precision::Fp32 => t("fp32 (most precise)"),
+            Precision::Fp16Gru32 => t("fp16, GRU layers in fp32"),
+            Precision::Fp16 => t("fp16 (fastest on recent graphics cards)"),
+        }
+    }
+    /// Short name, the same in every language.
+    pub fn short(self) -> &'static str {
+        match self {
+            Precision::Auto => "auto",
+            Precision::Fp32 => "fp32",
+            Precision::Fp16Gru32 => "fp16 (GRU fp32)",
+            Precision::Fp16 => "fp16",
+        }
+    }
+    pub fn from_short(s: &str) -> Option<Precision> {
+        Precision::ALL.into_iter().find(|p| p.short() == s)
+    }
+    /// File of this variant: bandit.onnx gives bandit-fp16.onnx and
+    /// bandit-fp16-gru32.onnx in the same folder.
+    pub fn model_file(self, fp32: &std::path::Path) -> PathBuf {
+        let suffix = match self {
+            Precision::Auto | Precision::Fp32 => return fp32.to_path_buf(),
+            Precision::Fp16Gru32 => "-fp16-gru32",
+            Precision::Fp16 => "-fp16",
+        };
+        let stem = fp32
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| "bandit".into());
+        fp32.with_file_name(format!("{stem}{suffix}.onnx"))
+    }
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -141,6 +202,7 @@ impl Default for Settings {
             language: "system".into(),
             model_path: default_model_path(),
             work_dir: default_work_dir(),
+            precision: Precision::Auto,
         }
     }
 }
@@ -168,6 +230,11 @@ pub fn default_work_dir() -> PathBuf {
     dirs()
         .map(|d| d.cache_dir().to_path_buf())
         .unwrap_or_else(std::env::temp_dir)
+}
+
+/// Result of the last speed test of the graphics card.
+pub fn speed_test_file() -> Option<PathBuf> {
+    dirs().map(|d| d.config_dir().join("speed-test.txt"))
 }
 
 fn config_file() -> Option<PathBuf> {

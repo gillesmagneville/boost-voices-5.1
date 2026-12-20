@@ -1,7 +1,7 @@
 # Shared by build-deb.sh and build-appimage.sh (sourced, not run).
 #
 # Fetches the two large binary parts that are not in the repository:
-#   - the separation model bandit.onnx (published in a GitHub release of this
+#   - the separation model bandit.onnx and its fp16 variants (published in a GitHub release of this
 #     repository by the CI "model" job, with its SHA-256);
 #   - ONNX Runtime 1.23.2 with CUDA 12 (official onnxruntime-gpu wheel from
 #     PyPI, checked against the SHA-256 published by PyPI). Version 1.23 is
@@ -9,40 +9,60 @@
 #     cards.
 
 ORT_GPU_VERSION="${ORT_GPU_VERSION:-1.23.2}"
-MODEL_RELEASE="${MODEL_RELEASE:-model-bandit-plus-v2}"
+MODEL_RELEASE="${MODEL_RELEASE:-model-bandit-plus-v3}"
 REPO_URL="https://github.com/gillesmagneville/boost-voices-5.1-linux"
 CACHE_DIR="${BOOST_VOICES_CACHE:-$HOME/.cache/boost-voices-build}"
 
-# get_model DEST_FILE
+# get_model DEST_FILE: the model file of the same name (bandit.onnx,
+# bandit-fp16.onnx or bandit-fp16-gru32.onnx): from BANDIT_ONNX's folder,
+# from model/, from the build cache, else downloaded from the model release.
 get_model() {
     local dest="$1"
-    if [ -n "${BANDIT_ONNX:-}" ] && [ -f "$BANDIT_ONNX" ]; then
-        cp "$BANDIT_ONNX" "$dest"; return 0
+    local name
+    name="$(basename "$dest")"
+    if [ -n "${BANDIT_ONNX:-}" ] && [ -f "$(dirname "$BANDIT_ONNX")/$name" ]; then
+        if [ "$name" = bandit.onnx ]; then
+            cp "$BANDIT_ONNX" "$dest"
+        else
+            cp "$(dirname "$BANDIT_ONNX")/$name" "$dest"
+        fi
+        return 0
     fi
-    if [ -f "$PROJECT_DIR/model/bandit.onnx" ]; then
-        cp "$PROJECT_DIR/model/bandit.onnx" "$dest"; return 0
+    if [ -f "$PROJECT_DIR/model/$name" ]; then
+        cp "$PROJECT_DIR/model/$name" "$dest"; return 0
     fi
     mkdir -p "$CACHE_DIR"
-    local cached="$CACHE_DIR/bandit-$MODEL_RELEASE.onnx"
+    local cached="$CACHE_DIR/${name%.onnx}-$MODEL_RELEASE.onnx"
     if [ ! -f "$cached" ]; then
-        echo ">>> Downloading the separation model ($MODEL_RELEASE, about 150 MB)..."
+        echo ">>> Downloading the separation model $name ($MODEL_RELEASE, 75 to 150 MB)..."
         local base="$REPO_URL/releases/download/$MODEL_RELEASE"
-        if ! curl -fL --retry 3 -o "$cached.part" "$base/bandit.onnx" \
-            || ! curl -fsSL --retry 3 -o "$cached.sha256" "$base/bandit.onnx.sha256"; then
+        if ! curl -fL --retry 3 -o "$cached.part" "$base/$name" \
+            || ! curl -fsSL --retry 3 -o "$cached.sha256" "$base/$name.sha256"; then
             rm -f "$cached.part" "$cached.sha256"
-            echo "Error: the model could not be downloaded from $base." >&2
-            echo "Either put it in model/bandit.onnx (BANDIT_ONNX=/path/to/bandit.onnx also works)," >&2
-            echo "or convert it yourself: tools/convert_model.sh model" >&2
+            echo "Error: the model $name could not be downloaded from $base." >&2
+            echo "Either put it in model/$name, or make it yourself: tools/convert_model.sh model" >&2
+            echo "(bandit.onnx, needs PyTorch), then python3 tools/make_fp16.py model/bandit.onnx (fp16 variants)." >&2
             return 1
         fi
         if [ "$(cut -d' ' -f1 < "$cached.sha256")" != "$(sha256sum "$cached.part" | cut -d' ' -f1)" ]; then
             rm -f "$cached.part"
-            echo "Error: the checksum of the downloaded model does not match." >&2
+            echo "Error: the checksum of the downloaded model $name does not match." >&2
             return 1
         fi
         mv "$cached.part" "$cached"
     fi
     cp "$cached" "$dest"
+}
+
+# get_models DEST_DIR: the fp32 model (required) and its fp16 variants
+# (optional: without them the program simply computes in fp32).
+get_models() {
+    local dir="$1"
+    get_model "$dir/bandit.onnx"
+    local v
+    for v in bandit-fp16.onnx bandit-fp16-gru32.onnx; do
+        get_model "$dir/$v" || echo "Warning: $v missing - the package will only compute in fp32." >&2
+    done
 }
 
 # get_ort DEST_DIR: libonnxruntime.so.* and the CUDA provider libraries.

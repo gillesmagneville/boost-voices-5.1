@@ -90,7 +90,7 @@ exports it to ONNX:
 - `tools/verify_onnx.py` compares with PyTorch (about −60 dB difference;
   −104 dB between the dynamic and static exports).
 
-The model is published once in the `model-bandit-plus-v2` release by the CI
+The model is published once in the `model-bandit-plus-v3` release by the CI
 and downloaded by the build scripts (fingerprint checked).
 
 ---
@@ -199,6 +199,7 @@ when relevant, into the four manuals.
 | `aformat` on both branches before `amerge` | Without it, ffmpeg failed with "Error reinitializing filters" once the EQ was on one branch only |
 | Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
+| **Model precision chosen by a speed test** on each graphics card (fp32, fp16, fp16 with GRU in fp32), remembered in `speed-test.txt` | fp16 is much faster on recent cards but its arithmetic is very slow on Pascal cards (GTX 10xx); only a measurement on the machine tells. Same sound (difference below −60 dB) |
 | Packages: `.deb` (fpm) and AppImage (quick-sharun), scripts copied from Planche-Contact | Same build system as the user's other projects; `build-deb.sh` asks major/minor/patch/no-version-change and writes `VERSION` only after a successful build (`--yes` for the CI) |
 | The version is compiled in (`BOOST_VOICES_VERSION`, else `VERSION`) | The package can carry the new version before `VERSION` is updated |
 | CUDA and cuDNN are not shipped | About 3 GB and NVIDIA licence terms; the README gives a one-time `pip` command |

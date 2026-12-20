@@ -34,25 +34,25 @@ Voices drowned in music and effects, a TV volume that goes up for every line and
 
 ## Download
 
-**Latest release: [v0.2.2](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v0.2.2)** — the Windows version is a separate project, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
+**Latest release: [v0.2.3](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v0.2.3)** — the Windows version is a separate project, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
 
 **Debian / Ubuntu — 64-bit**
 
-[Download `boost-voices_0.2.2_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.2/boost-voices_0.2.2_amd64.deb)
+[Download `boost-voices_0.2.3_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.3/boost-voices_0.2.3_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_0.2.2_amd64.deb
+sudo apt install ./boost-voices_0.2.3_amd64.deb
 ```
 
 The program then appears in the applications menu (*Boost voices 5.1*), and in the *Open with* menu of video files.
 
 **Any Linux distribution — AppImage**
 
-[Download `Boost-voices-0.2.2-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.2/Boost-voices-0.2.2-x86_64.AppImage) (ffmpeg included)
+[Download `Boost-voices-0.2.3-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.3/Boost-voices-0.2.3-x86_64.AppImage) (ffmpeg included)
 
 ```bash
-chmod +x Boost-voices-0.2.2-x86_64.AppImage
-./Boost-voices-0.2.2-x86_64.AppImage
+chmod +x Boost-voices-0.2.3-x86_64.AppImage
+./Boost-voices-0.2.3-x86_64.AppImage
 ```
 
 Each file has its `.sha256` fingerprint on the release page (`sha256sum -c file.sha256`).
@@ -101,11 +101,13 @@ python3 -m venv ~/.local/share/boost-voices/cuda
 
 Without them, the log says which library is missing, and the program offers to continue on the processor (about 10 times slower).
 
+The model is shipped in fp32 and in fp16. In automatic mode (the default, *☰ → Preferences*), the first separation on a graphics card starts with a speed test of about a minute, and the fastest precision for that card is kept and remembered.
+
 ## Command line
 
 ```
 boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance -12] [--overlap 4]
-             [--codec ac3|eac3|flac] [--cpu] [--preview SECONDS] [--language en|fr|de|es]
+             [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]
 boost-voices [FILM]          # opens the window, on that film
 boost-voices --version
 ```
@@ -127,7 +129,7 @@ gem install --user-install fpm      # once
 ./build-appimage.sh --test
 ```
 
-Both scripts download the separation model (from the [`model-bandit-plus-v2`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/model-bandit-plus-v2) release) and ONNX Runtime 1.23.2 for CUDA 12 (from PyPI), and check their fingerprints. The model can also be converted yourself with `tools/convert_model.sh` (needs PyTorch); `tools/verify_onnx.py` compares the ONNX model with the original. The [project context](PROJECT_CONTEXT.md) describes how the program is built.
+Both scripts download the separation model (from the [`model-bandit-plus-v3`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/model-bandit-plus-v3) release) and ONNX Runtime 1.23.2 for CUDA 12 (from PyPI), and check their fingerprints. The model can also be converted yourself with `tools/convert_model.sh` (needs PyTorch); `tools/verify_onnx.py` compares the ONNX model with the original. The [project context](PROJECT_CONTEXT.md) describes how the program is built.
 
 ## Documentation
 

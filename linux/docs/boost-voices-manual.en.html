@@ -144,6 +144,7 @@
 
 <h3>3.6 Preferences</h3>
 <p>The ☰ › <strong>Preferences</strong> menu sets the interface <strong>language</strong>: System language (default), English, Français, Deutsch or Español. The change applies at the next start. If the system language has no translation, the application is shown in English and says so at start-up.</p>
+<p>They also set the <strong>calculation precision</strong> on the graphics card: <strong>Automatic</strong> (default), <strong>fp32</strong> (most precise), <strong>fp16, GRU layers in fp32</strong> or <strong>fp16</strong>. In automatic mode, the first separation on a graphics card starts with a <strong>speed test</strong> of each precision (about a minute), and the fastest one is kept and remembered for this card and this version of the program. The last result is shown, and the <strong>Test again</strong> button makes the test run again at the next separation. fp16 gives the same sound as fp32 (difference below −60 dB); it is often much faster on recent cards, but not always on older ones, hence the test.</p>
 
 <h2>4. The processing in detail</h2>
 <table>
@@ -168,11 +169,12 @@
     <li><strong>Memory:</strong> 4 GB of graphics memory is enough. If possible, close the web browser during the separation: it uses a lot of it.</li>
     <li><strong>Falling back to the processor:</strong> if the card cannot be used, a window gives the reason, measures the processor speed and announces the estimated duration, then offers <strong>Continue on the processor</strong> or <strong>Cancel</strong>.</li>
     <li><strong>Measurement:</strong> the log shows the model computation time per 6-second block. With the "best" quality, a 2-hour film has about 4,800 blocks.</li>
+    <li><strong>Calculation precision:</strong> in automatic mode (§3.6), a speed test picks the fastest precision on your card between fp32 and fp16; the log shows the measured times and the choice. On the processor, the computation is always in fp32 (fp16 is slower there).</li>
 </ul>
 
 <h2>6. Command-line interface (CLI)</h2>
 <pre><code>boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SECONDS] [--language en|fr|de|es]
              [--model bandit.onnx] [--work FOLDER]</code></pre>
 <table>
@@ -183,6 +185,7 @@
 <tr><td><code>--overlap</code></td><td>4 = best quality (default), 2 = fast.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (default), eac3 or flac.</td></tr>
 <tr><td><code>--cpu</code></td><td>Does not use the graphics card.</td></tr>
+<tr><td><code>--precision</code></td><td>auto (default: speed test on the graphics card), fp32, fp16 or fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Only renders a 30-second excerpt starting at S seconds (two WAV files: original and processed).</td></tr>
 <tr><td><code>--language</code></td><td>Language of the messages (default: system language).</td></tr>
 <tr><td><code>--model</code>, <code>--work</code></td><td>Model and work folder.</td></tr>

@@ -13,7 +13,7 @@ permissions:
 env:
   # The separation model is published once in its own release, so that
   # build-deb.sh and build-appimage.sh can download it on any machine.
-  MODEL_RELEASE: model-bandit-plus-v2
+  MODEL_RELEASE: model-bandit-plus-v3
 
 jobs:
   model:
@@ -35,14 +35,25 @@ jobs:
           pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install -r tools/requirements.txt
           tools/convert_model.sh dist
-      - name: Checksum
-        run: cd dist && sha256sum bandit.onnx > bandit.onnx.sha256 && cat bandit.onnx.sha256
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: fp16 variants (the program picks the fastest on each machine)
+        run: |
+          pip install -r tools/requirements-fp16.txt
+          python3 -I tools/make_fp16.py dist/bandit.onnx
+      - name: Checksums
+        run: |
+          cd dist
+          for m in bandit.onnx bandit-fp16.onnx bandit-fp16-gru32.onnx; do
+            sha256sum "$m" > "$m.sha256" && cat "$m.sha256"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: model
           path: |
-            dist/bandit.onnx
-            dist/bandit.onnx.sha256
+            dist/*.onnx
+            dist/*.onnx.sha256
           retention-days: 7
       - name: Publish the model release (once)
         if: github.event_name == 'push'
@@ -52,9 +63,9 @@ jobs:
           if gh release view "$MODEL_RELEASE" > /dev/null 2>&1; then
             echo "Release $MODEL_RELEASE already exists."
           else
-            gh release create "$MODEL_RELEASE" dist/bandit.onnx dist/bandit.onnx.sha256 \
+            gh release create "$MODEL_RELEASE" dist/*.onnx dist/*.onnx.sha256 \
               --title "Separation model (Bandit Plus, ONNX)" \
-              --notes "Bandit Plus (DnR) model of [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MIT license), converted to ONNX by \`tools/convert_model.sh\` (static shapes, simplified with onnxsim). Downloaded automatically by \`build-deb.sh\` and \`build-appimage.sh\`. The program releases already contain it: there is nothing to download here to use the program." \
+              --notes "Bandit Plus (DnR) model of [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MIT license), converted to ONNX by \`tools/convert_model.sh\` (static shapes, simplified with onnxsim), with its fp16 variants made by \`tools/make_fp16.py\`. Downloaded automatically by \`build-deb.sh\` and \`build-appimage.sh\`. The program releases already contain it: there is nothing to download here to use the program." \
               --latest=false
           fi
 

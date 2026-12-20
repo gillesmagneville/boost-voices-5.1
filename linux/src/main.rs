@@ -114,6 +114,15 @@ fn cli(args: Vec<String>) -> Result<()> {
             "--ambiance" => set.ambiance_db = val()?.parse()?,
             "--overlap" => set.overlap = val()?.parse()?,
             "--cpu" => set.use_gpu = false,
+            "--precision" => {
+                set.precision = match val()?.as_str() {
+                    "auto" => settings::Precision::Auto,
+                    "fp32" => settings::Precision::Fp32,
+                    "fp16" => settings::Precision::Fp16,
+                    "fp16-gru32" => settings::Precision::Fp16Gru32,
+                    v => bail!(tf("unknown argument: {arg}", &[("arg", &v)])),
+                }
+            }
             "--codec" => {
                 set.codec = match val()?.as_str() {
                     "ac3" => settings::Codec::Ac3,
@@ -130,7 +139,7 @@ fn cli(args: Vec<String>) -> Result<()> {
             _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
         }
     }
-    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--preview SECONDS] [--language en|fr|de|es]")))?;
+    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     for a in &info.audio {

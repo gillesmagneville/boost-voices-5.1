@@ -144,6 +144,7 @@
 
 <h3>3.6 Einstellungen</h3>
 <p>Das Menü ☰ › <strong>Einstellungen</strong> legt die <strong>Sprache</strong> der Oberfläche fest: Systemsprache (Standard), English, Français, Deutsch oder Español. Die Änderung gilt ab dem nächsten Start. Ist die Systemsprache nicht übersetzt, erscheint die Anwendung auf Englisch und weist beim Start darauf hin.</p>
+<p>Dort wird auch die <strong>Rechengenauigkeit</strong> auf der Grafikkarte gewählt: <strong>Automatisch</strong> (Standard), <strong>fp32</strong> (am genauesten), <strong>fp16, GRU-Schichten in fp32</strong> oder <strong>fp16</strong>. Im automatischen Modus beginnt die erste Trennung auf einer Grafikkarte mit einem <strong>Geschwindigkeitstest</strong> jeder Genauigkeit (etwa eine Minute); die schnellste wird für diese Karte und diese Programmversion gespeichert. Das letzte Ergebnis wird angezeigt, und die Schaltfläche <strong>Erneut testen</strong> lässt den Test bei der nächsten Trennung wiederholen. fp16 ergibt denselben Klang wie fp32 (Abweichung unter −60 dB); auf neueren Karten ist es oft viel schneller, auf älteren nicht immer – daher der Test.</p>
 
 <h2>4. Die Bearbeitung im Einzelnen</h2>
 <table>
@@ -168,11 +169,12 @@
     <li><strong>Speicher:</strong> 4 GB Grafikspeicher genügen. Schließen Sie während der Trennung nach Möglichkeit den Webbrowser, er belegt viel davon.</li>
     <li><strong>Rückfall auf den Prozessor:</strong> Kann die Karte nicht verwendet werden, nennt ein Fenster den Grund, misst die Geschwindigkeit des Prozessors, kündigt die geschätzte Dauer an und bietet <strong>Auf dem Prozessor fortfahren</strong> oder <strong>Abbrechen</strong> an.</li>
     <li><strong>Messung:</strong> Das Protokoll zeigt die Rechenzeit des Modells pro 6-Sekunden-Block. Bei „maximaler“ Qualität hat ein 2-stündiger Film etwa 4.800 Blöcke.</li>
+    <li><strong>Rechengenauigkeit:</strong> Im automatischen Modus (§3.6) wählt ein Geschwindigkeitstest zwischen fp32 und fp16 die schnellste Genauigkeit für Ihre Karte; das Protokoll zeigt die gemessenen Zeiten und die Wahl. Auf dem Prozessor wird immer in fp32 gerechnet (fp16 ist dort langsamer).</li>
 </ul>
 
 <h2>6. Kommandozeile (CLI)</h2>
 <pre><code>boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEKUNDEN] [--language en|fr|de|es]
              [--model bandit.onnx] [--work ORDNER]</code></pre>
 <table>
@@ -183,6 +185,7 @@
 <tr><td><code>--overlap</code></td><td>4 = maximale Qualität (Standard), 2 = schnell.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (Standard), eac3 oder flac.</td></tr>
 <tr><td><code>--cpu</code></td><td>Verwendet die Grafikkarte nicht.</td></tr>
+<tr><td><code>--precision</code></td><td>auto (Standard: Geschwindigkeitstest auf der Grafikkarte), fp32, fp16 oder fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Erzeugt nur einen 30-Sekunden-Ausschnitt ab S Sekunden (zwei WAV-Dateien: Original und bearbeitet).</td></tr>
 <tr><td><code>--language</code></td><td>Sprache der Meldungen (Standard: Systemsprache).</td></tr>
 <tr><td><code>--model</code>, <code>--work</code></td><td>Modell und Arbeitsordner.</td></tr>

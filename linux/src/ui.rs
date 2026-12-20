@@ -3,7 +3,7 @@
 use crate::ffmpeg::{self, MediaInfo};
 use crate::i18n::{t, tf};
 use crate::pipeline::{self, Job, Progress};
-use crate::settings::{Codec, Settings, channel_names};
+use crate::settings::{Codec, Precision, Settings, channel_names};
 use crate::{ensure_ort, hms, version};
 use anyhow::Result;
 use gtk::prelude::*;
@@ -605,6 +605,74 @@ fn preferences_dialog(a: &App) {
                 st.settings.language = code.to_string();
                 st.settings.save();
                 notice.set_visible(true);
+            }
+        });
+    }
+    // Number format of the model on the graphics card.
+    let prow = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    prow.append(&gtk::Label::new(Some(t("Calculation precision:"))));
+    let plabels: Vec<&str> = Precision::ALL.iter().map(|p| p.label()).collect();
+    let pdd = gtk::DropDown::from_strings(&plabels);
+    let cur = a.1.borrow().settings.precision;
+    pdd.set_selected(Precision::ALL.iter().position(|p| *p == cur).unwrap_or(0) as u32);
+    pdd.set_hexpand(true);
+    prow.append(&pdd);
+    b.append(&prow);
+    let explain = gtk::Label::new(Some(t(
+        "In automatic mode, the first separation on a graphics card starts with a speed test of each precision (about a minute), and the fastest one is remembered. fp16 gives the same sound (difference below −60 dB).",
+    )));
+    explain.add_css_class("dim");
+    explain.set_wrap(true);
+    explain.set_xalign(0.0);
+    explain.set_max_width_chars(50);
+    b.append(&explain);
+    let last = crate::settings::speed_test_file()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|c| {
+            let l: Vec<&str> = c.lines().collect();
+            (l.len() >= 3).then(|| {
+                tf(
+                    "Last speed test: {list}. Kept: {precision}.",
+                    &[("list", &l[2]), ("precision", &l[1])],
+                )
+            })
+        });
+    if let Some(last) = last {
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        let lbl = gtk::Label::new(Some(&last));
+        lbl.set_wrap(true);
+        lbl.set_xalign(0.0);
+        lbl.set_hexpand(true);
+        lbl.set_max_width_chars(40);
+        row.append(&lbl);
+        let again = gtk::Button::with_label(t("Test again"));
+        again.set_tooltip_text(Some(t(
+            "The speed test will be made again at the next separation.",
+        )));
+        {
+            let lbl = lbl.clone();
+            again.connect_clicked(move |btn| {
+                if let Some(f) = crate::settings::speed_test_file() {
+                    let _ = std::fs::remove_file(f);
+                }
+                lbl.set_text(t(
+                    "The speed test will be made again at the next separation.",
+                ));
+                btn.set_sensitive(false);
+            });
+        }
+        row.append(&again);
+        b.append(&row);
+    }
+    {
+        let a = a.clone();
+        pdd.connect_selected_notify(move |d| {
+            let p = Precision::ALL[(d.selected() as usize).min(Precision::ALL.len() - 1)];
+            read_settings(&a);
+            let mut st = a.1.borrow_mut();
+            if st.settings.precision != p {
+                st.settings.precision = p;
+                st.settings.save();
             }
         });
     }

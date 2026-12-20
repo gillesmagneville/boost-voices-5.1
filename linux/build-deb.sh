@@ -20,7 +20,7 @@ Builds the Debian package of Boost voices 5.1:
 
     ${PACKAGE_NAME}_<version>_amd64.deb
 
-The package contains the program, the separation model (bandit.onnx), ONNX
+The package contains the program, the separation model (bandit.onnx and its fp16 variants), ONNX
 Runtime with CUDA 12, the manuals, the icon and the menu entry. ffmpeg and
 GTK 4 come from the distribution (declared dependencies).
 
@@ -41,7 +41,7 @@ PREREQUISITES (Debian / Ubuntu):
 
 ENVIRONMENT VARIABLES:
   BANDIT_ONNX      Model to ship (otherwise model/bandit.onnx, otherwise it is
-                   downloaded from the "model-bandit-plus-v2" release)
+                   downloaded from the "model-bandit-plus-v3" release)
   DEB_BUILD_DIR    Working folder (default: ~/deb-build/boost-voices)
 EOF
 }
@@ -187,7 +187,7 @@ ln -s "../lib/$PACKAGE_NAME/$PACKAGE_NAME" "$BUILD_DIR/usr/bin/$PACKAGE_NAME"
 echo "$NEW_VERSION" > "$SHARE_DIR/VERSION"
 
 echo ">>> Separation model..."
-get_model "$LIB_DIR/bandit.onnx"
+get_models "$LIB_DIR"
 
 echo ">>> ONNX Runtime $ORT_GPU_VERSION (CUDA 12)..."
 get_ort "$LIB_DIR"

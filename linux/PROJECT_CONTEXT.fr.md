@@ -96,7 +96,7 @@ exporte en ONNX :
 - `tools/verify_onnx.py` compare à PyTorch (écart d'environ −60 dB ;
   −104 dB entre les exports dynamique et statique).
 
-Le modèle est publié une fois dans la version `model-bandit-plus-v2` par la
+Le modèle est publié une fois dans la version `model-bandit-plus-v3` par la
 CI, et téléchargé par les scripts de construction (empreinte vérifiée).
 
 ---
@@ -208,6 +208,7 @@ dans les deux CHANGELOG et, s'il y a lieu, dans les quatre manuels.
 | `aformat` sur les deux branches avant `amerge` | Sans lui, ffmpeg échouait avec « Error reinitializing filters » une fois l'égaliseur sur une seule branche |
 | Gains de sonie mesurés une fois sur tout le film et mis en cache (`sonie.txt`, clé = réglages) | Deux passes ebur128 complètes ; l'extrait utilise ensuite les mêmes gains que l'export |
 | Niveaux finaux appliqués après le ducking et le limiteur | Exigence explicite : « le niveau de toutes les pistes en fin de traitement (après application de tous les effets, ducking, limiteur, etc.) doit être réglable » |
+| **Précision du modèle choisie par un test de vitesse** sur chaque carte graphique (fp32, fp16, fp16 avec GRU en fp32), mémorisée dans `speed-test.txt` | Le fp16 est bien plus rapide sur les cartes récentes, mais son calcul est très lent sur les cartes Pascal (GTX 10xx) ; seule une mesure sur la machine le dit. Même son (écart inférieur à −60 dB) |
 | Paquets : `.deb` (fpm) et AppImage (quick-sharun), scripts repris de Planche-Contact | Même système de construction que les autres projets de l'auteur ; `build-deb.sh` demande major/minor/patch/no-version-change et n'écrit `VERSION` qu'après une construction réussie (`--yes` pour la CI) |
 | La version est compilée dans le programme (`BOOST_VOICES_VERSION`, sinon `VERSION`) | Le paquet peut porter la nouvelle version avant que `VERSION` soit mis à jour |
 | CUDA et cuDNN ne sont pas livrés | Environ 3 Go et conditions de licence NVIDIA ; le README donne une commande `pip` à lancer une fois |

@@ -34,25 +34,25 @@ Des voix noyées sous la musique et les effets, un volume de télé qu'on monte 
 
 ## Téléchargement
 
-**Dernière version : [v0.2.2](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v0.2.2)** — la version Windows est un projet à part, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
+**Dernière version : [v0.2.3](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v0.2.3)** — la version Windows est un projet à part, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
 
 **Debian / Ubuntu — 64 bits**
 
-[Télécharger `boost-voices_0.2.2_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.2/boost-voices_0.2.2_amd64.deb)
+[Télécharger `boost-voices_0.2.3_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.3/boost-voices_0.2.3_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_0.2.2_amd64.deb
+sudo apt install ./boost-voices_0.2.3_amd64.deb
 ```
 
 Le programme apparaît ensuite dans le menu des applications (*Boost voices 5.1*) et dans le menu *Ouvrir avec* des fichiers vidéo.
 
 **Toute distribution Linux — AppImage**
 
-[Télécharger `Boost-voices-0.2.2-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.2/Boost-voices-0.2.2-x86_64.AppImage) (ffmpeg inclus)
+[Télécharger `Boost-voices-0.2.3-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v0.2.3/Boost-voices-0.2.3-x86_64.AppImage) (ffmpeg inclus)
 
 ```bash
-chmod +x Boost-voices-0.2.2-x86_64.AppImage
-./Boost-voices-0.2.2-x86_64.AppImage
+chmod +x Boost-voices-0.2.3-x86_64.AppImage
+./Boost-voices-0.2.3-x86_64.AppImage
 ```
 
 Chaque fichier a son empreinte `.sha256` sur la page de la version (`sha256sum -c fichier.sha256`).
@@ -101,11 +101,13 @@ python3 -m venv ~/.local/share/boost-voices/cuda
 
 Sans elles, le journal dit quelle bibliothèque manque, et le programme propose de continuer sur le processeur (environ 10 fois plus lent).
 
+Le modèle est fourni en fp32 et en fp16. En mode automatique (par défaut, *☰ → Préférences*), la première séparation sur une carte graphique commence par un test de vitesse d'environ une minute, et la précision la plus rapide pour cette carte est retenue et mémorisée.
+
 ## Ligne de commande
 
 ```
 boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance -12] [--overlap 4]
-             [--codec ac3|eac3|flac] [--cpu] [--preview SECONDES] [--language en|fr|de|es]
+             [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--language en|fr|de|es]
 boost-voices [FILM]          # ouvre la fenêtre, sur ce film
 boost-voices --version
 ```
@@ -127,7 +129,7 @@ gem install --user-install fpm      # une fois
 ./build-appimage.sh --test
 ```
 
-Les deux scripts téléchargent le modèle de séparation (depuis la version [`model-bandit-plus-v2`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/model-bandit-plus-v2)) et ONNX Runtime 1.23.2 pour CUDA 12 (depuis PyPI), et vérifient leurs empreintes. Le modèle peut aussi être converti soi-même avec `tools/convert_model.sh` (il faut PyTorch) ; `tools/verify_onnx.py` compare le modèle ONNX à l'original. Le [contexte du projet](PROJECT_CONTEXT.fr.md) décrit comment le programme est construit.
+Les deux scripts téléchargent le modèle de séparation (depuis la version [`model-bandit-plus-v3`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/model-bandit-plus-v3)) et ONNX Runtime 1.23.2 pour CUDA 12 (depuis PyPI), et vérifient leurs empreintes. Le modèle peut aussi être converti soi-même avec `tools/convert_model.sh` (il faut PyTorch) ; `tools/verify_onnx.py` compare le modèle ONNX à l'original. Le [contexte du projet](PROJECT_CONTEXT.fr.md) décrit comment le programme est construit.
 
 ## Documentation
 

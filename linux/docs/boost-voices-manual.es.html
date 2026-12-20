@@ -144,6 +144,7 @@
 
 <h3>3.6 Preferencias</h3>
 <p>El menú ☰ › <strong>Preferencias</strong> permite elegir el <strong>idioma</strong> de la interfaz: Idioma del sistema (por defecto), English, Français, Deutsch o Español. El cambio se aplica en el siguiente inicio. Si el idioma del sistema no está traducido, la aplicación se muestra en inglés y lo indica al iniciarse.</p>
+<p>También permiten elegir la <strong>precisión del cálculo</strong> en la tarjeta gráfica: <strong>Automática</strong> (por defecto), <strong>fp32</strong> (la más precisa), <strong>fp16, capas GRU en fp32</strong> o <strong>fp16</strong>. En modo automático, la primera separación en una tarjeta gráfica empieza con una <strong>prueba de velocidad</strong> de cada precisión (alrededor de un minuto), y la más rápida se guarda para esta tarjeta y esta versión del programa. Se muestra el último resultado, y el botón <strong>Repetir la prueba</strong> hace que se repita en la próxima separación. fp16 da el mismo sonido que fp32 (diferencia inferior a −60 dB); suele ser mucho más rápido en las tarjetas recientes, pero no siempre en las antiguas, de ahí la prueba.</p>
 
 <h2>4. El procesamiento en detalle</h2>
 <table>
@@ -168,11 +169,12 @@
     <li><strong>Memoria:</strong> 4 GB de memoria gráfica bastan. Si es posible, cierre el navegador web durante la separación: consume mucha.</li>
     <li><strong>Paso al procesador:</strong> si la tarjeta no se puede usar, una ventana da el motivo, mide la velocidad del procesador y anuncia la duración estimada, y luego propone <strong>Continuar con el procesador</strong> o <strong>Cancelar</strong>.</li>
     <li><strong>Medida:</strong> el registro muestra el tiempo de cálculo del modelo por bloque de 6 segundos. Con la calidad «máxima», una película de 2 horas tiene unos 4.800 bloques.</li>
+    <li><strong>Precisión del cálculo:</strong> en modo automático (§3.6), una prueba de velocidad elige entre fp32 y fp16 la precisión más rápida en su tarjeta; el registro muestra los tiempos medidos y la elección. En el procesador, el cálculo se hace siempre en fp32 (fp16 es más lento allí).</li>
 </ul>
 
 <h2>6. Interfaz de línea de comandos (CLI)</h2>
 <pre><code>boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEGUNDOS] [--language en|fr|de|es]
              [--model bandit.onnx] [--work CARPETA]</code></pre>
 <table>
@@ -183,6 +185,7 @@
 <tr><td><code>--overlap</code></td><td>4 = calidad máxima (por defecto), 2 = rápida.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (por defecto), eac3 o flac.</td></tr>
 <tr><td><code>--cpu</code></td><td>No usa la tarjeta gráfica.</td></tr>
+<tr><td><code>--precision</code></td><td>auto (por defecto: prueba de velocidad en la tarjeta gráfica), fp32, fp16 o fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Solo genera un fragmento de 30 s a partir de S segundos (dos archivos WAV: original y procesado).</td></tr>
 <tr><td><code>--language</code></td><td>Idioma de los mensajes (por defecto: idioma del sistema).</td></tr>
 <tr><td><code>--model</code>, <code>--work</code></td><td>Modelo y carpeta de trabajo.</td></tr>
