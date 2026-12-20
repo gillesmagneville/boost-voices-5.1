@@ -9,7 +9,7 @@ use anyhow::Result;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::rc::Rc;
 use std::thread::JoinHandle;
@@ -112,6 +112,7 @@ pub fn run(film: Option<PathBuf>, unsupported_language: Option<String>) -> Resul
             }
         }
         gtk::Window::set_default_icon_name("boost-voices");
+        apply_theme(&Settings::load().theme);
     });
     app.connect_activate(move |app| build(app, film.clone(), unsupported_language.clone()));
     let code = app.run_with_args::<&str>(&[]);
@@ -119,6 +120,82 @@ pub fn run(film: Option<PathBuf>, unsupported_language: Option<String>) -> Resul
         anyhow::bail!("GTK");
     }
     Ok(())
+}
+
+/// Theme names offered in the Preferences, as saved in the settings.
+const THEMES: [&str; 3] = ["system", "dark", "light"];
+
+/// Applies the interface theme. "system" follows the desktop (GTK theme and
+/// the light / dark style of GNOME, also when it changes); "dark" and
+/// "light" use the same GTK theme in its dark or light variant.
+fn apply_theme(theme: &str) {
+    let Some(gs) = gtk::Settings::default() else {
+        return;
+    };
+    THEME.with(|th| {
+        let mut th = th.borrow_mut();
+        if th.original.is_none() {
+            th.original = Some(
+                gs.gtk_theme_name()
+                    .map(|s| s.to_string())
+                    .unwrap_or_default(),
+            );
+            // GNOME's light / dark choice (Ubuntu also switches Yaru to
+            // Yaru-dark); followed while "system" is chosen.
+            th.desktop = gio::SettingsSchemaSource::default()
+                .and_then(|src| src.lookup("org.gnome.desktop.interface", true))
+                .filter(|schema| schema.has_key("color-scheme"))
+                .map(|_| gio::Settings::new("org.gnome.desktop.interface"));
+            if let Some(d) = &th.desktop {
+                d.connect_changed(Some("color-scheme"), |d, _| {
+                    let follow = THEME.with(|th| th.borrow().current == "system");
+                    if let (true, Some(gs)) = (follow, gtk::Settings::default()) {
+                        gs.set_gtk_application_prefer_dark_theme(
+                            d.string("color-scheme") == "prefer-dark",
+                        );
+                    }
+                });
+            }
+        }
+        let original = th.original.clone().unwrap_or_default();
+        let base = if original.to_lowercase().ends_with("-dark") {
+            original[..original.len() - 5].to_string()
+        } else {
+            original.clone()
+        };
+        match theme {
+            "dark" | "light" => {
+                if !base.is_empty() {
+                    gs.set_gtk_theme_name(Some(&base));
+                }
+                gs.set_gtk_application_prefer_dark_theme(theme == "dark");
+            }
+            _ => {
+                if !original.is_empty() {
+                    gs.set_gtk_theme_name(Some(&original));
+                }
+                let dark = th
+                    .desktop
+                    .as_ref()
+                    .map(|d| d.string("color-scheme") == "prefer-dark")
+                    .unwrap_or(false);
+                gs.set_gtk_application_prefer_dark_theme(dark);
+            }
+        }
+        th.current = theme.to_string();
+    });
+}
+
+#[derive(Default)]
+struct ThemeState {
+    /// GTK theme of the desktop when the program started.
+    original: Option<String>,
+    desktop: Option<gio::Settings>,
+    current: String,
+}
+
+thread_local! {
+    static THEME: RefCell<ThemeState> = RefCell::new(ThemeState::default());
 }
 
 fn icon_dirs() -> Vec<PathBuf> {
@@ -608,6 +685,28 @@ fn preferences_dialog(a: &App) {
             }
         });
     }
+    // Interface theme, applied at once.
+    let trow = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    trow.append(&gtk::Label::new(Some(t("Theme:"))));
+    let tdd = gtk::DropDown::from_strings(&[t("System theme"), t("Dark"), t("Light")]);
+    let cur_theme = a.1.borrow().settings.theme.clone();
+    tdd.set_selected(THEMES.iter().position(|x| *x == cur_theme).unwrap_or(0) as u32);
+    tdd.set_hexpand(true);
+    trow.append(&tdd);
+    b.append(&trow);
+    {
+        let a = a.clone();
+        tdd.connect_selected_notify(move |d| {
+            let theme = THEMES[(d.selected() as usize).min(THEMES.len() - 1)];
+            apply_theme(theme);
+            read_settings(&a);
+            let mut st = a.1.borrow_mut();
+            if st.settings.theme != theme {
+                st.settings.theme = theme.to_string();
+                st.settings.save();
+            }
+        });
+    }
     // Number format of the model on the graphics card.
     let prow = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     prow.append(&gtk::Label::new(Some(t("Calculation precision:"))));
@@ -723,6 +822,52 @@ fn manual_path() -> Option<PathBuf> {
     None
 }
 
+/// Opens a file with its default application (`folder`: opens the folder
+/// that holds it instead). Through the desktop portal when there is one: it
+/// hands the file itself to the application, which also works for sandboxed
+/// browsers (Snap, Flatpak) that cannot read /usr/share or the AppImage.
+/// If that fails: the default application directly, then xdg-open; `on_error`
+/// gets the error when nothing worked.
+fn open_file(
+    window: &gtk::ApplicationWindow,
+    path: &Path,
+    folder: bool,
+    on_error: impl Fn(String) + 'static,
+) {
+    let launcher = gtk::FileLauncher::new(Some(&gio::File::for_path(path)));
+    let target = if folder {
+        path.parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| path.to_path_buf())
+    } else {
+        path.to_path_buf()
+    };
+    let done = move |r: Result<(), glib::Error>| {
+        let Err(e) = r else { return };
+        if e.matches(gtk::DialogError::Dismissed) {
+            return;
+        }
+        let uri = gio::File::for_path(&target).uri();
+        if gio::AppInfo::launch_default_for_uri(&uri, None::<&gio::AppLaunchContext>).is_ok() {
+            return;
+        }
+        if std::process::Command::new("xdg-open")
+            .arg(&target)
+            .stdin(std::process::Stdio::null())
+            .spawn()
+            .is_ok()
+        {
+            return;
+        }
+        on_error(e.to_string());
+    };
+    if folder {
+        launcher.open_containing_folder(Some(window), None::<&gio::Cancellable>, done);
+    } else {
+        launcher.launch(Some(window), None::<&gio::Cancellable>, done);
+    }
+}
+
 fn help_page(window: &gtk::ApplicationWindow) -> gtk::Widget {
     let b = gtk::Box::new(gtk::Orientation::Vertical, 15);
     b.set_margin_top(20);
@@ -749,8 +894,15 @@ fn help_page(window: &gtk::ApplicationWindow) -> gtk::Widget {
         let fallback = fallback.clone();
         button.connect_clicked(move |_| match manual_path() {
             Some(p) => {
-                let launcher = gtk::UriLauncher::new(&gio::File::for_path(&p).uri());
-                launcher.launch(Some(&window), None::<&gio::Cancellable>, |_| {});
+                fallback.set_text(&tf("Manual: {path}", &[("path", &p.display())]));
+                let fallback = fallback.clone();
+                let shown = p.clone();
+                open_file(&window, &p, false, move |err| {
+                    fallback.set_text(&tf(
+                        "The manual could not be opened ({err}). Open this file in your browser: {path}",
+                        &[("err", &err), ("path", &shown.display())],
+                    ))
+                });
             }
             None => fallback.set_text(&tf(
                 "The detailed manual should be in {path}.",
@@ -1281,11 +1433,13 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         w.results.connect_clicked(move |_| {
             let out = a.1.borrow().output.clone();
             if let Some(o) = out {
-                let target = o.parent().map(|p| p.to_path_buf()).unwrap_or(o);
-                let _ = gio::AppInfo::launch_default_for_uri(
-                    &gio::File::for_path(target).uri(),
-                    None::<&gio::AppLaunchContext>,
-                );
+                let log = a.1.borrow().progress.clone();
+                open_file(&a.0.window, &o, true, move |err| {
+                    log.log(&format!(
+                        "✖ {}",
+                        tf("Cannot open the folder: {err}", &[("err", &err)])
+                    ))
+                });
             }
         });
     }
@@ -1312,7 +1466,31 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     {
         let a = a.clone();
-        w.window.connect_close_request(move |_| {
+        // Closing during a processing asks first; "Quit" closes again with
+        // this flag set.
+        let confirmed = Rc::new(std::cell::Cell::new(false));
+        w.window.connect_close_request(move |win| {
+            if a.1.borrow().running.is_some() && !confirmed.get() {
+                let dlg = gtk::AlertDialog::builder()
+                    .modal(true)
+                    .message(t("A processing is running"))
+                    .detail(t(
+                        "If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time.",
+                    ))
+                    .buttons([t("Continue the processing"), t("Quit")])
+                    .cancel_button(0)
+                    .default_button(0)
+                    .build();
+                let confirmed = confirmed.clone();
+                let w2 = win.clone();
+                dlg.choose(Some(win), None::<&gio::Cancellable>, move |r| {
+                    if matches!(r, Ok(1)) {
+                        confirmed.set(true);
+                        w2.close();
+                    }
+                });
+                return glib::Propagation::Stop;
+            }
             read_settings(&a);
             a.1.borrow().settings.save();
             a.1.borrow()

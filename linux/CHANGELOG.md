@@ -6,6 +6,17 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [0.2.4] - 2026-12-20
+
+### Added
+
+- *☰ → Preferences*: **interface theme**, System theme (default, follows the light or dark style of the desktop, also when it changes), Dark or Light, applied at once.
+- **Closing the window during a processing asks first**: *Continue the processing* or *Quit* (an interrupted separation resumes where it stopped).
+
+### Fixed
+
+- **The *Open the full manual in the browser* button did nothing** on some systems: the error of the opening was ignored (the desktop portal refuses `file://` links, and a browser installed as a Snap cannot read `/usr/share` nor the inside of the AppImage). The manual is now handed to the browser through the portal, which works with sandboxed browsers, then opened directly or with `xdg-open` if needed; the path of the manual is shown under the button, with the reason if it still cannot be opened. *Show the result* opens the folder the same way, and says so in the log if it fails.
+
 ## [0.2.3] - 2026-12-20
 
 ### Added

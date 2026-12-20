@@ -6,6 +6,17 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [0.2.4] - 2026-12-20
+
+### Ajouté
+
+- *☰ → Préférences* : **thème de l'interface**, Thème du système (par défaut, suit le style clair ou foncé du bureau, y compris quand il change), Foncé ou Clair, appliqué immédiatement.
+- **Fermer la fenêtre pendant un traitement demande d'abord confirmation** : *Continuer le traitement* ou *Quitter* (une séparation interrompue reprend là où elle s'est arrêtée).
+
+### Corrigé
+
+- **Le bouton *Ouvrir le manuel complet dans le navigateur* ne faisait rien** sur certains systèmes : l'erreur d'ouverture était ignorée (le portail du bureau refuse les liens `file://`, et un navigateur installé en Snap ne peut lire ni `/usr/share` ni l'intérieur de l'AppImage). Le manuel est maintenant remis au navigateur par le portail, ce qui fonctionne avec les navigateurs isolés, puis ouvert directement ou avec `xdg-open` si besoin ; le chemin du manuel s'affiche sous le bouton, avec la raison s'il ne peut toujours pas être ouvert. *Afficher le résultat* ouvre le dossier de la même façon, et le signale dans le journal en cas d'échec.
+
 ## [0.2.3] - 2026-12-20
 
 ### Ajouté

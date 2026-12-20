@@ -462,4 +462,23 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The speed test will be made again at the next separation.",
         "La prueba de velocidad se repetirá en la próxima separación.",
     ),
+    ("Manual: {path}", "Manual: {path}"),
+    (
+        "The manual could not be opened ({err}). Open this file in your browser: {path}",
+        "No se pudo abrir el manual ({err}). Abra este archivo en su navegador: {path}",
+    ),
+    (
+        "Cannot open the folder: {err}",
+        "No se puede abrir la carpeta: {err}",
+    ),
+    ("A processing is running", "Hay un procesamiento en curso"),
+    (
+        "If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time.",
+        "Si sale ahora, se detiene. Una separación de voces interrumpida se reanuda donde se quedó la próxima vez.",
+    ),
+    ("Continue the processing", "Continuar el procesamiento"),
+    ("Theme:", "Tema:"),
+    ("System theme", "Tema del sistema"),
+    ("Dark", "Oscuro"),
+    ("Light", "Claro"),
 ];
