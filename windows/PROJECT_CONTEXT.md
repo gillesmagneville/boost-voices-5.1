@@ -76,7 +76,7 @@ VERSION               the version (engine, window, installer, release)
 |---|---|---|
 | ONNX Runtime 1.24.4 + DirectML | `onnxruntime-directml` wheel from PyPI (SHA-256 of PyPI) | MIT |
 | ffmpeg, ffprobe, ffplay 8.1 + DLLs | BtbN `ffmpeg-n8.1-latest-win64-gpl-shared-8.1.zip` (their `checksums.sha256`) | GPL |
-| `bandit.onnx` | release `model-bandit-plus-v2` of boost-voices-5.1-linux, else converted by the CI (`tools/model/`) | MIT |
+| `bandit.onnx`, `bandit-fp16*.onnx` | release `model-bandit-plus-v3` of boost-voices-5.1-linux, else converted by the CI (`tools/model/`) | MIT |
 
 ---
 

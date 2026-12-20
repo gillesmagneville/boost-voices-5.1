@@ -216,6 +216,20 @@ fn info() -> Result<()> {
         "codecs": settings::Codec::ALL.iter().map(|c| c.label()).collect::<Vec<_>>(),
         "default_track_title": t("5.1 boosted voices"),
         "model_found": current.model_path.exists(),
+        // Calculation precision (☰ → Preferences): ids as saved in the
+        // settings, their labels, and the last speed test.
+        "precision_ids": settings::Precision::ALL.iter().map(|p| format!("{p:?}")).collect::<Vec<_>>(),
+        "precisions": settings::Precision::ALL.iter().map(|p| p.label()).collect::<Vec<_>>(),
+        "speed_test_file": settings::speed_test_file(),
+        "speed_test": settings::speed_test_file()
+            .and_then(|f| std::fs::read_to_string(f).ok())
+            .and_then(|c| {
+                let l: Vec<&str> = c.lines().collect();
+                (l.len() >= 3).then(|| tf(
+                    "Last speed test: {list}. Kept: {precision}.",
+                    &[("list", &l[2]), ("precision", &l[1])],
+                ))
+            }),
         "onnxruntime_found": ort_library().is_some(),
     }));
     Ok(())

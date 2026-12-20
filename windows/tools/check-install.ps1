@@ -39,7 +39,7 @@ if ($run.ExitCode -ne 0) { Fail "the installer ended with exit code $($run.ExitC
 foreach ($file in 'BoostVoices.exe', 'BoostVoices.pri', 'Uninstall.exe',
                   'engine\boost-voices-engine.exe', 'engine\ffmpeg.exe', 'engine\ffprobe.exe',
                   'engine\ffplay.exe', 'engine\onnxruntime.dll', 'engine\DirectML.dll',
-                  'engine\bandit.onnx', 'docs\boost-voices-manual.html',
+                  'engine\bandit.onnx', 'engine\bandit-fp16.onnx', 'engine\bandit-fp16-gru32.onnx', 'docs\boost-voices-manual.html',
                   'docs\boost-voices-manual.en.html', 'docs\boost-voices-manual.de.html',
                   'docs\boost-voices-manual.es.html') {
     if (-not (Test-Path (Join-Path $dir $file))) { Fail "not installed: $file" }

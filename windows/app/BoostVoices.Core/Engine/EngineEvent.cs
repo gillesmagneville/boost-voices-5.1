@@ -105,6 +105,9 @@ public sealed record EngineInfo(JsonObject Json) : EngineEvent
     public JsonObject Settings => Json["settings"] as JsonObject ?? [];
     public JsonObject Defaults => Json["defaults"] as JsonObject ?? [];
     public string DefaultTrackTitle => Str(Json, "default_track_title") ?? "";
+    /// <summary>Result of the last speed test of the graphics card, already translated, or null.</summary>
+    public string? SpeedTest => Str(Json, "speed_test");
+    public string? SpeedTestFile => Str(Json, "speed_test_file");
 
     public IReadOnlyList<string> List(string name) =>
         Json[name] is JsonArray values ? values.Select(v => v?.GetValue<string>() ?? "").ToList() : [];

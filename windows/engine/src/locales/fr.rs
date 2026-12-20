@@ -408,4 +408,48 @@ pub const STRINGS: &[(&str, &str)] = &[
         "impossible d'écrire le fichier produit {file} : {err}",
     ),
     ("internal error: {err}", "erreur interne : {err}"),
+    (
+        "Automatic (speed test on this computer)",
+        "Automatique (test de vitesse sur cet ordinateur)",
+    ),
+    ("fp32 (most precise)", "fp32 (la plus précise)"),
+    ("fp16, GRU layers in fp32", "fp16, couches GRU en fp32"),
+    (
+        "fp16 (fastest on recent graphics cards)",
+        "fp16 (la plus rapide sur les cartes graphiques récentes)",
+    ),
+    (
+        "Model precision: {precision}",
+        "Précision du modèle : {precision}",
+    ),
+    (
+        "Model {precision} not found ({file}): the fp32 model is used.",
+        "Modèle {precision} introuvable ({file}) : le modèle fp32 est utilisé.",
+    ),
+    (
+        "Speed test of the graphics card",
+        "Test de vitesse de la carte graphique",
+    ),
+    (
+        "Model {precision} unusable on this graphics card: {err}",
+        "Modèle {precision} inutilisable sur cette carte graphique : {err}",
+    ),
+    (
+        "Speed test (model time per 6-second block): {list}. Kept: {precision} (remembered; can be changed in ☰ → Preferences).",
+        "Test de vitesse (calcul du modèle par bloc de 6 secondes) : {list}. Retenu : {precision} (mémorisé ; modifiable dans ☰ → Préférences).",
+    ),
+    ("Calculation precision:", "Précision du calcul :"),
+    (
+        "In automatic mode, the first separation on a graphics card starts with a speed test of each precision (about a minute), and the fastest one is remembered. fp16 gives the same sound (difference below −60 dB).",
+        "En mode automatique, la première séparation sur une carte graphique commence par un test de vitesse de chaque précision (environ une minute), et la plus rapide est mémorisée. Le fp16 donne le même son (écart inférieur à −60 dB).",
+    ),
+    (
+        "Last speed test: {list}. Kept: {precision}.",
+        "Dernier test de vitesse : {list}. Retenu : {precision}.",
+    ),
+    ("Test again", "Refaire le test"),
+    (
+        "The speed test will be made again at the next separation.",
+        "Le test de vitesse sera refait à la prochaine séparation.",
+    ),
 ];

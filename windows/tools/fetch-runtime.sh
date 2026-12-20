@@ -11,7 +11,7 @@
 #   * ffmpeg, ffprobe and ffplay 8.1 for Windows (BtbN "gpl-shared" build,
 #     checked against the checksums.sha256 of that release), with their DLLs.
 #   * the separation model bandit.onnx, published by the CI of
-#     boost-voices-5.1-linux in its release model-bandit-plus-v2, with its
+#     boost-voices-5.1-linux in its release model-bandit-plus-v3, with its
 #     SHA-256.
 #
 # Downloads are cached in ~/.cache/boost-voices-build (BOOST_VOICES_CACHE
@@ -24,7 +24,7 @@ set -euo pipefail
 ORT_VERSION="${ORT_VERSION:-1.24.4}"
 FFMPEG_RELEASE_URL="${FFMPEG_RELEASE_URL:-https://github.com/BtbN/FFmpeg-Builds/releases/download/latest}"
 FFMPEG_ZIP="${FFMPEG_ZIP:-ffmpeg-n8.1-latest-win64-gpl-shared-8.1.zip}"
-MODEL_RELEASE="${MODEL_RELEASE:-model-bandit-plus-v2}"
+MODEL_RELEASE="${MODEL_RELEASE:-model-bandit-plus-v3}"
 MODEL_URL="https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/$MODEL_RELEASE"
 CACHE_DIR="${BOOST_VOICES_CACHE:-$HOME/.cache/boost-voices-build}"
 
@@ -83,19 +83,32 @@ mkdir -p "$DEST/licenses"
 cp "$ff_dir/LICENSE.txt" "$DEST/licenses/ffmpeg-LICENSE.txt" 2>/dev/null || true
 
 # ------------------------------------------------------------------- model
-if [ -n "${BANDIT_ONNX:-}" ] && [ -f "$BANDIT_ONNX" ]; then
-    cp "$BANDIT_ONNX" "$DEST/bandit.onnx"
-else
-    cached="$CACHE_DIR/bandit-$MODEL_RELEASE.onnx"
+# bandit.onnx (fp32, required) and its fp16 variants (the engine times them
+# on the graphics card and keeps the fastest; without them it uses fp32).
+for m in bandit.onnx bandit-fp16.onnx bandit-fp16-gru32.onnx; do
+    local_model=""
+    if [ -n "${BANDIT_ONNX:-}" ]; then
+        if [ "$m" = bandit.onnx ]; then local_model="$BANDIT_ONNX"; else local_model="$(dirname "$BANDIT_ONNX")/$m"; fi
+    fi
+    if [ -n "$local_model" ] && [ -f "$local_model" ]; then
+        cp "$local_model" "$DEST/$m"
+        continue
+    fi
+    cached="$CACHE_DIR/${m%.onnx}-$MODEL_RELEASE.onnx"
     if [ ! -f "$cached" ]; then
-        echo ">>> Downloading the separation model ($MODEL_RELEASE, about 150 MB)..."
-        curl -fL --retry 3 -o "$cached.part" "$MODEL_URL/bandit.onnx"
-        curl -fsSL --retry 3 -o "$cached.sha256" "$MODEL_URL/bandit.onnx.sha256"
-        [ "$(cut -d' ' -f1 < "$cached.sha256")" = "$(sha "$cached.part")" ] || { rm -f "$cached.part"; die "the checksum of the downloaded model does not match"; }
+        echo ">>> Downloading the separation model $m ($MODEL_RELEASE, 75 to 150 MB)..."
+        if ! curl -fL --retry 3 -o "$cached.part" "$MODEL_URL/$m" \
+            || ! curl -fsSL --retry 3 -o "$cached.sha256" "$MODEL_URL/$m.sha256"; then
+            rm -f "$cached.part" "$cached.sha256"
+            [ "$m" = bandit.onnx ] && die "the model could not be downloaded from $MODEL_URL"
+            echo "Warning: $m could not be downloaded: the engine will only compute in fp32." >&2
+            continue
+        fi
+        [ "$(cut -d' ' -f1 < "$cached.sha256")" = "$(sha "$cached.part")" ] || { rm -f "$cached.part"; die "the checksum of the downloaded model $m does not match"; }
         mv "$cached.part" "$cached"
     fi
-    cp "$cached" "$DEST/bandit.onnx"
-fi
+    cp "$cached" "$DEST/$m"
+done
 
 echo ">>> Runtime ready in $DEST:"
 ls -la "$DEST"

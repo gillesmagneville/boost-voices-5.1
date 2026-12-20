@@ -92,7 +92,7 @@ if [ -n "$APP_DIR" ]; then
 fi
 
 for file in "$APP_EXE" "$APP_PRI" "$ENGINE_EXE" engine/onnxruntime.dll engine/DirectML.dll \
-            engine/bandit.onnx engine/ffmpeg.exe engine/ffprobe.exe engine/ffplay.exe \
+            engine/bandit.onnx engine/bandit-fp16.onnx engine/bandit-fp16-gru32.onnx engine/ffmpeg.exe engine/ffprobe.exe engine/ffplay.exe \
             docs/boost-voices-manual.html; do
     [ -f "$DIST_DIR/$file" ] || die "$DIST_DIR does not hold $file"
 done

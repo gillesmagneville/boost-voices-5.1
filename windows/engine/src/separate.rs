@@ -243,19 +243,39 @@ pub fn chunk_count(files: &SepFiles, overlap: usize) -> Result<usize> {
     Ok((n + 2 * pb).div_ceil(step))
 }
 
-/// Seconds the model takes for one chunk (after one warm-up run).
-pub fn time_one_chunk(session: &mut Session) -> Result<f64> {
+/// Seconds the model takes for one chunk: the fastest of `runs` timed runs,
+/// after one warm-up run (which also lets cuDNN choose its algorithms).
+pub fn time_one_chunk(session: &mut Session, runs: usize) -> Result<f64> {
     let t = Stft::n_frames(CHUNK);
     let spec = vec![0.0f32; N_FREQ * t * 2];
-    let mut secs = 0.0;
-    for _ in 0..2 {
+    let mut best = f64::MAX;
+    for k in 0..=runs.max(1) {
         let t0 = std::time::Instant::now();
         session
             .run(ort::inputs!["spec" => TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?])
             .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
-        secs = t0.elapsed().as_secs_f64();
+        if k > 0 {
+            best = best.min(t0.elapsed().as_secs_f64());
+        }
     }
-    Ok(secs)
+    Ok(best)
+}
+
+/// Name of the graphics card(s), when the system tells it simply (Linux
+/// NVIDIA driver); empty otherwise. Part of the key of the speed test.
+pub fn gpu_name() -> String {
+    let mut names = Vec::new();
+    if let Ok(rd) = fs::read_dir("/proc/driver/nvidia/gpus") {
+        for e in rd.flatten() {
+            if let Ok(info) = fs::read_to_string(e.path().join("information")) {
+                if let Some(l) = info.lines().find(|l| l.starts_with("Model:")) {
+                    names.push(l["Model:".len()..].trim().to_string());
+                }
+            }
+        }
+    }
+    names.sort();
+    names.join(" + ")
 }
 
 pub struct SepFiles {

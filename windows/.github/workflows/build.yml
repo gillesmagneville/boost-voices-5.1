@@ -2,9 +2,10 @@
 #
 # Builds and tests boost-voices-5.1-windows.
 #
-#   model  (Linux)    the separation model bandit.onnx: from the cache, else
-#                     from the model release of boost-voices-5.1-linux, else
-#                     converted here (tools/model/convert_model.sh)
+#   model  (Linux)    the separation model bandit.onnx and its fp16 variants:
+#                     from the cache, else from the model release of
+#                     boost-voices-5.1-linux, else converted here
+#                     (tools/model/convert_model.sh, tools/model/make_fp16.py)
 #   rust   (Linux)    tests the engine, cross-compiles it for Windows, then
 #                     gathers it with its runtime (ffmpeg, ONNX Runtime with
 #                     DirectML, the model: tools/fetch-runtime.sh)
@@ -48,7 +49,7 @@ jobs:
       - id: cache
         uses: actions/cache@v4
         with:
-          path: model/bandit.onnx
+          path: model/*.onnx
           key: bandit-onnx-${{ hashFiles('tools/model/*') }}
 
       - name: Download the model published by boost-voices-5.1-linux
@@ -57,10 +58,12 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p model
-          base=https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/model-bandit-plus-v2
-          curl -fL --retry 3 -o model/bandit.onnx "$base/bandit.onnx"
-          curl -fsSL --retry 3 -o model/bandit.onnx.sha256 "$base/bandit.onnx.sha256"
-          (cd model && sha256sum -c bandit.onnx.sha256)
+          base=https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/model-bandit-plus-v3
+          for m in bandit.onnx bandit-fp16.onnx bandit-fp16-gru32.onnx; do
+            curl -fL --retry 3 -o "model/$m" "$base/$m"
+            curl -fsSL --retry 3 -o "model/$m.sha256" "$base/$m.sha256"
+            (cd model && sha256sum -c "$m.sha256")
+          done
 
       - uses: actions/setup-python@v5
         if: steps.cache.outputs.cache-hit != 'true' && steps.download.outcome != 'success'
@@ -73,11 +76,13 @@ jobs:
           pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install -r tools/model/requirements.txt
           tools/model/convert_model.sh model
+          pip install -r tools/model/requirements-fp16.txt
+          python3 -I tools/model/make_fp16.py model/bandit.onnx
 
       - uses: actions/upload-artifact@v4
         with:
           name: model
-          path: model/bandit.onnx
+          path: model/*.onnx
           retention-days: 3
           if-no-files-found: error
 

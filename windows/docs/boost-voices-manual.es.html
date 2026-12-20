@@ -141,6 +141,7 @@
 
 <h3>3.6 Preferencias</h3>
 <p>El menú ☰ › <strong>Preferencias</strong> permite elegir el <strong>idioma</strong> de la interfaz: Idioma del sistema (por defecto), English, Français, Deutsch o Español. El cambio se aplica en el siguiente inicio. Si el idioma del sistema no está traducido, la aplicación se muestra en inglés y lo indica al iniciarse.</p>
+<p>También permiten elegir la <strong>precisión del cálculo</strong> en la tarjeta gráfica: <strong>Automática</strong> (por defecto), <strong>fp32</strong> (la más precisa), <strong>fp16, capas GRU en fp32</strong> o <strong>fp16</strong>. En modo automático, la primera separación en una tarjeta gráfica empieza con una <strong>prueba de velocidad</strong> de cada precisión (alrededor de un minuto), y la más rápida se guarda para esta tarjeta y esta versión del programa. Se muestra el último resultado, y el botón <strong>Repetir la prueba</strong> hace que se repita en la próxima separación. fp16 da el mismo sonido que fp32 (diferencia inferior a −60 dB); suele ser mucho más rápido en las tarjetas recientes, pero no siempre en las antiguas, de ahí la prueba.</p>
 
 <h2>4. El procesamiento en detalle</h2>
 <table>
@@ -161,6 +162,7 @@
     <li><strong>Memoria:</strong> 4 GB de memoria gráfica bastan. Si es posible, cierre el navegador web durante la separación: consume mucha.</li>
     <li><strong>Recurso al procesador:</strong> si la tarjeta no puede usarse, una ventana indica el motivo, mide la velocidad del procesador y anuncia la duración estimada, y luego ofrece <strong>Continuar en el procesador</strong> o <strong>Cancelar</strong>.</li>
     <li><strong>Medición:</strong> el registro muestra el tiempo de cálculo del modelo por bloque de 6 segundos. Con la calidad «máxima», una película de 2 h tiene unos 4800 bloques.</li>
+    <li><strong>Precisión del cálculo:</strong> en modo automático (§3.6), una prueba de velocidad elige entre fp32 y fp16 la precisión más rápida en su tarjeta; el registro muestra los tiempos medidos y la elección. En el procesador, el cálculo se hace siempre en fp32 (fp16 es más lento allí).</li>
 </ul>
 
 <h2>6. Instalación, actualización y desinstalación</h2>

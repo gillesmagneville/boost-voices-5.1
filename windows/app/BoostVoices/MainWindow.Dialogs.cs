@@ -250,8 +250,8 @@ public sealed partial class MainWindow
     // ------------------------------------------------------- preferences
 
     /// <summary>
-    /// The language of the interface, applied at the next start, as in the
-    /// Linux window.
+    /// The language of the interface, applied at the next start, and the
+    /// calculation precision, as in the Linux window.
     /// </summary>
     private async Task OpenPreferencesAsync()
     {
@@ -272,9 +272,52 @@ public sealed partial class MainWindow
             _settings.Save();
             notice.Visibility = Visibility.Visible;
         };
-        var panel = new StackPanel { Spacing = 14, MinWidth = 320 };
+        var panel = new StackPanel { Spacing = 14, MinWidth = 320, MaxWidth = 460 };
         panel.Children.Add(combo);
         panel.Children.Add(notice);
+
+        // Number format of the model on the graphics card, as in the Linux
+        // window: "Auto" runs a speed test at the first separation.
+        var ids = _info?.List("precision_ids") ?? [];
+        var labels = _info?.List("precisions") ?? [];
+        if (ids.Count > 0 && ids.Count == labels.Count)
+        {
+            var currentPrecision = _settings.Text("precision");
+            var precision = Ui.Combo(labels, Math.Max(0, ids.ToList().IndexOf(currentPrecision)),
+                Ui.Header(_t.T("Calculation precision:")));
+            precision.SelectionChanged += (_, _) =>
+            {
+                _settings.SetText("precision", ids[Math.Max(0, precision.SelectedIndex)]);
+                _settings.Save();
+            };
+            panel.Children.Add(precision);
+            panel.Children.Add(Ui.Text(_t.T("In automatic mode, the first separation on a graphics card starts with a speed test of each precision (about a minute), and the fastest one is remembered. fp16 gives the same sound (difference below −60 dB)."), dim: true));
+            var speedTest = _info?.SpeedTest;
+            var speedTestFile = _info?.SpeedTestFile;
+            if (!string.IsNullOrEmpty(speedTest) && File.Exists(speedTestFile))
+            {
+                var last = Ui.Text(speedTest);
+                var again = new Button { Content = _t.T("Test again") };
+                ToolTipService.SetToolTip(again, _t.T("The speed test will be made again at the next separation."));
+                again.Click += (_, _) =>
+                {
+                    try
+                    {
+                        File.Delete(speedTestFile!);
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
+                    last.Text = _t.T("The speed test will be made again at the next separation.");
+                    again.IsEnabled = false;
+                };
+                panel.Children.Add(last);
+                panel.Children.Add(again);
+            }
+        }
 
         var dialog = new ContentDialog
         {

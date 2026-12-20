@@ -414,4 +414,48 @@ pub const STRINGS: &[(&str, &str)] = &[
         "die Ausgabedatei {file} kann nicht geschrieben werden: {err}",
     ),
     ("internal error: {err}", "interner Fehler: {err}"),
+    (
+        "Automatic (speed test on this computer)",
+        "Automatisch (Geschwindigkeitstest auf diesem Computer)",
+    ),
+    ("fp32 (most precise)", "fp32 (am genauesten)"),
+    ("fp16, GRU layers in fp32", "fp16, GRU-Schichten in fp32"),
+    (
+        "fp16 (fastest on recent graphics cards)",
+        "fp16 (am schnellsten auf neueren Grafikkarten)",
+    ),
+    (
+        "Model precision: {precision}",
+        "Genauigkeit des Modells: {precision}",
+    ),
+    (
+        "Model {precision} not found ({file}): the fp32 model is used.",
+        "Modell {precision} nicht gefunden ({file}): Das fp32-Modell wird verwendet.",
+    ),
+    (
+        "Speed test of the graphics card",
+        "Geschwindigkeitstest der Grafikkarte",
+    ),
+    (
+        "Model {precision} unusable on this graphics card: {err}",
+        "Modell {precision} auf dieser Grafikkarte nicht verwendbar: {err}",
+    ),
+    (
+        "Speed test (model time per 6-second block): {list}. Kept: {precision} (remembered; can be changed in ☰ → Preferences).",
+        "Geschwindigkeitstest (Modellzeit pro 6-Sekunden-Block): {list}. Gewählt: {precision} (gespeichert; änderbar unter ☰ → Einstellungen).",
+    ),
+    ("Calculation precision:", "Rechengenauigkeit:"),
+    (
+        "In automatic mode, the first separation on a graphics card starts with a speed test of each precision (about a minute), and the fastest one is remembered. fp16 gives the same sound (difference below −60 dB).",
+        "Im automatischen Modus beginnt die erste Trennung auf einer Grafikkarte mit einem Geschwindigkeitstest jeder Genauigkeit (etwa eine Minute); die schnellste wird gespeichert. fp16 ergibt denselben Klang (Abweichung unter −60 dB).",
+    ),
+    (
+        "Last speed test: {list}. Kept: {precision}.",
+        "Letzter Geschwindigkeitstest: {list}. Gewählt: {precision}.",
+    ),
+    ("Test again", "Erneut testen"),
+    (
+        "The speed test will be made again at the next separation.",
+        "Der Geschwindigkeitstest wird bei der nächsten Trennung wiederholt.",
+    ),
 ];

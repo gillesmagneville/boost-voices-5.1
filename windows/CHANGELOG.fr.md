@@ -6,6 +6,13 @@ Toutes les modifications notables de **Boost voices 5.1 pour Windows** sont cons
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**. Les numéros de version suivent ceux de la version Linux, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux) : un même numéro signifie un même traitement audio.
 
+## [0.2.3] - 2026-12-20
+
+### Ajouté
+
+- **La précision du calcul s'adapte à l'ordinateur.** Le modèle de séparation est maintenant fourni en trois variantes : fp32, fp16, et fp16 avec les couches GRU en fp32. En mode automatique (par défaut), la première séparation sur une carte graphique (DirectML) commence par un test de vitesse de chaque variante (environ une minute) ; la plus rapide est retenue et mémorisée pour cette carte et cette version, et le journal affiche les temps mesurés. Le fp16 donne le même son que le fp32 (écart inférieur à −60 dB). Sur le processeur, le calcul reste en fp32 (le fp16 y est plus lent). Jusqu'à la 0.2.2, le programme calculait toujours en fp32, alors que le script `voix-tout.sh` calcule en fp16.
+- *☰ → Préférences* : **Précision du calcul** (Automatique, fp32, fp16 avec couches GRU en fp32, fp16), le résultat du dernier test de vitesse et un bouton *Refaire le test*.
+
 ## [0.2.2] - 2026-12-19
 
 ### Corrigé
