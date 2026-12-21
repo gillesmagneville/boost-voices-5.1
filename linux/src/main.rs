@@ -7,6 +7,7 @@ mod pipeline;
 mod separate;
 mod settings;
 mod stft;
+mod thumbs;
 mod ui;
 
 /// Version from the VERSION file (bumped by build-deb.sh).

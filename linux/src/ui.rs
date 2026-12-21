@@ -1508,6 +1508,75 @@ fn file_chooser(
     dlg
 }
 
+/// Makes, in the background, the missing thumbnails of the films of the
+/// folder shown (see `thumbs`), and reloads the folder to show them: once
+/// the first screen is done, then when the folder is done.
+#[allow(deprecated)]
+fn make_thumbnails(dlg: &gtk::FileChooserDialog) {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    struct Job {
+        folder: PathBuf,
+        stop: Arc<AtomicBool>,
+        made: Arc<AtomicUsize>,
+        thread: std::thread::JoinHandle<()>,
+        shown: usize,
+    }
+    const FIRST_SCREEN: usize = 18;
+    let mut job: Option<Job> = None;
+    let weak = dlg.downgrade();
+    glib::timeout_add_local(std::time::Duration::from_millis(500), move || {
+        let Some(d) = weak.upgrade().filter(|d| d.is_visible()) else {
+            if let Some(j) = &job {
+                j.stop.store(true, Ordering::Relaxed);
+            }
+            return glib::ControlFlow::Break;
+        };
+        let folder = d.current_folder().and_then(|f| f.path());
+        if job.as_ref().map(|j| Some(&j.folder)) != Some(folder.as_ref()) {
+            if let Some(j) = job.take() {
+                j.stop.store(true, Ordering::Relaxed);
+            }
+            if let Some(folder) = folder {
+                let stop = Arc::new(AtomicBool::new(false));
+                let made = Arc::new(AtomicUsize::new(0));
+                let (f, s, m) = (folder.clone(), stop.clone(), made.clone());
+                let thread = std::thread::spawn(move || crate::thumbs::fill_folder(&f, &s, &m));
+                job = Some(Job {
+                    folder,
+                    stop,
+                    made,
+                    thread,
+                    shown: 0,
+                });
+            }
+        }
+        if let Some(j) = &mut job {
+            let made = j.made.load(Ordering::Relaxed);
+            let done = j.thread.is_finished();
+            let searching = search_entry(d.upcast_ref())
+                .map(|e| !e.text().is_empty())
+                .unwrap_or(false);
+            if made > j.shown && (done || (j.shown == 0 && made >= FIRST_SCREEN)) && !searching {
+                j.shown = made;
+                reload_folder(&d, &j.folder);
+            }
+        }
+        glib::ControlFlow::Continue
+    });
+}
+
+/// Reloads the folder shown, so that new thumbnails appear, keeping the
+/// selected file.
+#[allow(deprecated)]
+fn reload_folder(d: &gtk::FileChooserDialog, folder: &Path) {
+    let selected = d.file();
+    let _ = d.set_current_folder(Some(&gio::File::for_path(folder)));
+    if let Some(f) = selected {
+        let _ = d.set_file(&f);
+    }
+}
+
 /// The search field of a file chooser, when it is shown.
 fn search_entry(w: &gtk::Widget) -> Option<gtk::SearchEntry> {
     if let Some(e) = w.downcast_ref::<gtk::SearchEntry>() {
@@ -1548,6 +1617,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
                 t("Open"),
             );
             dlg.add_filter(&filter);
+            make_thumbnails(&dlg);
             // Starts in the folder of the current film.
             let cur = PathBuf::from(a.0.film.text().to_string());
             if let Some(d) = cur.parent().filter(|d| d.is_dir()) {

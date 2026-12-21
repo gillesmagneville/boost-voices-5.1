@@ -6,6 +6,12 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [1.2.2] - 2026-12-21
+
+### Fixed
+
+- **Thumbnails in the film chooser.** The program's own file chooser (version 1.2.1) shows the thumbnails it finds in the desktop's thumbnail cache but, unlike the system one, never made any: the films of a folder never opened in Files appeared without thumbnails. The missing thumbnails of the films of the folder shown are now made in the background with ffmpeg (a frame a minute in), in the same cache as Files, and the folder is reloaded to show them. The Space fix of 1.2.1 is kept.
+
 ## [1.2.1] - 2026-12-21
 
 ### Fixed

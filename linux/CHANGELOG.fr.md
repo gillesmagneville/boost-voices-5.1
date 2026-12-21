@@ -6,6 +6,12 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [1.2.2] - 2026-12-21
+
+### Corrigé
+
+- **Vignettes dans la boîte de choix du film.** La boîte de choix propre au programme (version 1.2.1) affiche les vignettes qu'elle trouve dans le cache de vignettes du bureau mais, contrairement à celle du système, n'en fabriquait aucune : les films d'un dossier jamais ouvert dans Fichiers apparaissaient sans vignette. Les vignettes manquantes des films du dossier affiché sont maintenant fabriquées en arrière-plan avec ffmpeg (une image prise à une minute), dans le même cache que Fichiers, et le dossier est rechargé pour les montrer. La correction de la barre d'espace de la 1.2.1 est conservée.
+
 ## [1.2.1] - 2026-12-21
 
 ### Corrigé
