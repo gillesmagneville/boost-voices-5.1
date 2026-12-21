@@ -6,6 +6,13 @@ All notable changes to **Boost voices 5.1 for Windows** will be documented in th
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible. The version numbers follow those of the Linux version, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux): the same number means the same audio processing.
 
+## [1.2.0] - 2026-12-21
+
+New minor version grouping the new features of 1.1.0 and 1.1.1, with no other change:
+
+- **Pseudo 5.1 from a stereo or mono track** (old films), see 1.1.0.
+- **“Listen to 30 s” works before “Prepare”**: only the excerpt is separated, see 1.1.1.
+
 ## [1.1.1] - 2026-12-21
 
 ### Changed
