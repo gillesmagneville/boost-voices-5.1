@@ -6,6 +6,13 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [1.2.0] - 2026-12-21
+
+Nouvelle version mineure qui regroupe les nouveautés des versions 1.1.0 et 1.1.1, sans autre changement :
+
+- **Pseudo 5.1 à partir d'une piste stéréo ou mono** (vieux films), voir 1.1.0.
+- **« Écouter 30 s » fonctionne avant « Préparer »** : seul l'extrait est séparé, voir 1.1.1.
+
 ## [1.1.1] - 2026-12-21
 
 ### Modifié

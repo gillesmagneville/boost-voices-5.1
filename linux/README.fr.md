@@ -36,25 +36,25 @@ Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il 
 
 ## Téléchargement
 
-**Dernière version : [v1.1.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v1.1.0)** — la version Windows est un projet à part, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
+**Dernière version : [v1.2.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v1.2.0)** — la version Windows est un projet à part, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
 
 **Debian / Ubuntu — 64 bits**
 
-[Télécharger `boost-voices_1.1.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.1.0/boost-voices_1.1.0_amd64.deb)
+[Télécharger `boost-voices_1.2.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.2.0/boost-voices_1.2.0_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.1.0_amd64.deb
+sudo apt install ./boost-voices_1.2.0_amd64.deb
 ```
 
 Le programme apparaît ensuite dans le menu des applications (*Boost voices 5.1*) et dans le menu *Ouvrir avec* des fichiers vidéo.
 
 **Toute distribution Linux — AppImage**
 
-[Télécharger `Boost-voices-1.1.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.1.0/Boost-voices-1.1.0-x86_64.AppImage) (ffmpeg inclus)
+[Télécharger `Boost-voices-1.2.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.2.0/Boost-voices-1.2.0-x86_64.AppImage) (ffmpeg inclus)
 
 ```bash
-chmod +x Boost-voices-1.1.0-x86_64.AppImage
-./Boost-voices-1.1.0-x86_64.AppImage
+chmod +x Boost-voices-1.2.0-x86_64.AppImage
+./Boost-voices-1.2.0-x86_64.AppImage
 ```
 
 Chaque fichier a son empreinte `.sha256` sur la page de la version (`sha256sum -c fichier.sha256`).
