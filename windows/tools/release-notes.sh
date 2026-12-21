@@ -20,8 +20,8 @@ section() {
 
 english="$(section "$root/CHANGELOG.md")"
 french="$(section "$root/CHANGELOG.fr.md")"
-[ -n "$english" ] || { echo "error: no section for $v in CHANGELOG.md" >&2; exit 1; }
-[ -n "$french" ] || { echo "error: no section for $v in CHANGELOG.fr.md" >&2; exit 1; }
+[ -n "${english//[[:space:]]/}" ] || { echo "error: CHANGELOG.md has no section [$v], or it is empty" >&2; exit 1; }
+[ -n "${french//[[:space:]]/}" ] || { echo "error: CHANGELOG.fr.md has no section [$v], or it is empty" >&2; exit 1; }
 
 cat << NOTES
 ## Installation

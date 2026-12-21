@@ -65,6 +65,27 @@ dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o publish
 4. Lancez `cargo test` et les tests du cœur, et essayez le programme sur un film avant de proposer.
 5. Ouvrez une Pull Request avec une description claire de vos modifications.
 
+## Méthode de travail
+
+Le mainteneur travaille comme pour Planche-Contact :
+
+- **Rien n'est poussé directement sur `main`.** Chaque modification a sa branche, nommée selon sa nature : `fix/…`, `feat/…`, `docs/…`, `chore/…`, `ci/…`, et `release/X.Y.Z` pour une version.
+- **Une pull request par modification**, avec un titre [Conventional Commits](https://www.conventionalcommits.org/fr/) : `fix(ui): …`, `feat(pipeline): …`, `docs: …`, `chore: …`, `ci: …`, `release: X.Y.Z`. Le mainteneur la relit et la fusionne (squash : le titre devient le commit de `main`, avec le numéro de la pull request).
+- Le workflow compile et teste chaque pull request. Une modification qui change ce que voit l'utilisateur ajoute ses lignes à la section `[Non publié]` de `CHANGELOG.fr.md` et `[Unreleased]` de `CHANGELOG.md`.
+- Les versions suivent SemVer : correctif (`1.2.3` → `1.2.4`) pour les corrections, mineure (`1.3.0`) dès qu'il y a une nouvelle fonction, majeure pour un changement incompatible.
+- Une modification du traitement audio se fait dans les deux dépôts, de préférence dans deux pull requests qui se citent l'une l'autre. Les numéros de version suivent ceux de la version Linux : un même numéro signifie un même traitement audio.
+- Un assistant IA (Claude) travaille de la même façon : il ouvre la pull request, ne la fusionne jamais et ne publie jamais de version.
+
+## Publier une version
+
+1. Sur une branche `release/X.Y.Z`, mettez la version partout où elle est écrite : `tools/set-version.sh X.Y.Z`. Le script transforme aussi la section `[Non publié]` (`[Unreleased]`) en section de la version, datée du jour, et en ouvre une nouvelle, vide, au-dessus.
+2. Vérifiez les notes qui seront publiées, `tools/release-notes.sh X.Y.Z` (il échoue si une section manque ou est vide), et `tools/set-version.sh --check`.
+3. Ouvrez la pull request `release: X.Y.Z` ; le mainteneur la fusionne.
+4. Sur `main`, le workflow compile et teste tout, puis prépare une version **brouillon** `vX.Y.Z` avec l'installeur et son `.sha256` et les notes (anglais, puis français). Pousser le tag vous-même (`git tag vX.Y.Z && git push origin vX.Y.Z`) fait la même chose.
+5. Le mainteneur relit le brouillon sur la page Releases, l'essaie, puis le **publie** : cela crée le tag `vX.Y.Z` sur le commit construit.
+
+Tant que le brouillon n'est pas publié, chaque nouveau push sur `main` le remplace par la dernière construction. Une version publiée n'est jamais modifiée par le workflow. Le workflow échoue si `VERSION`, `engine/Cargo.toml`, `Cargo.lock` et les README ne concordent pas, ou si un CHANGELOG n'a pas la section de `VERSION`.
+
 ## Règles de code
 
 - Rust, édition 2024, formaté avec `cargo fmt` ; aucun nouvel avertissement de `cargo build`.
@@ -84,10 +105,6 @@ Le manuel d'utilisation (`docs/boost-voices-manual*.html`) existe en quatre lang
 L'interface existe en anglais, français, allemand et espagnol. Le texte anglais du code source sert de clé ; les traductions sont dans `engine/src/locales/` (`fr.rs`, `de.rs`, `es.rs`) et servent au moteur comme à la fenêtre (qui les lit avec `boost-voices-engine strings`). Le test `every_text_is_translated` (`cargo test`) parcourt les sources du moteur et les fichiers `.cs` de la fenêtre et vérifie que chaque texte est traduit dans chaque langue, avec les mêmes `{paramètres}`, et qu'aucune traduction n'est inutilisée.
 
 L'interface française tutoie, l'allemande vouvoie (« Sie »), l'espagnole aussi (« usted »). L'installeur a ses propres textes, dans `installer/installer.nsi`.
-
-## Publier une version
-
-Augmentez `VERSION`, ajoutez la section de la nouvelle version à `CHANGELOG.md` et `CHANGELOG.fr.md`, et poussez sur `main` : quand tout le workflow passe, sa tâche *release* crée la version `vX.Y.Z` avec l'installeur et son `.sha256`.
 
 ## Questions
 

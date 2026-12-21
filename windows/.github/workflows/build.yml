@@ -16,15 +16,17 @@
 #   install (Windows) installs with that installer, checks what it put in
 #                     place, starts the installed window, then uninstalls
 #                     and checks that nothing is left
-#   release (Linux)   on main, when the release vVERSION does not exist yet:
-#                     publishes it with the installer (VERSION file +
-#                     CHANGELOG sections)
+#   release (Linux)   on main or on a v* tag, when vVERSION is not published
+#                     yet: prepares the DRAFT release vVERSION with the
+#                     installer (tools/draft-release.sh); the maintainer
+#                     reviews it, tries it, then publishes it
 
 name: Build
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -106,6 +108,13 @@ jobs:
           rustup toolchain install "$channel" --profile minimal --target "$WINDOWS_TARGET"
           rustup show active-toolchain
           cargo --version
+
+      # Every place that writes the version agrees with VERSION, and both
+      # CHANGELOGs have its section (tools/set-version.sh).
+      - name: Version and release notes
+        run: |
+          bash ./tools/set-version.sh --check
+          bash ./tools/release-notes.sh "$(tr -d '[:space:]' < VERSION)" > /dev/null
 
       - name: Test
         run: cargo test --locked
@@ -290,9 +299,9 @@ jobs:
           exit 0
 
   release:
-    name: Publish the release
+    name: Draft release
     needs: [installer, install]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write # to create the release
@@ -304,20 +313,14 @@ jobs:
           name: installer
           path: dist
 
-      # A new version is published by raising VERSION (and adding its
-      # CHANGELOG sections) on main: the release and its tag vVERSION are
-      # created here, on the commit that was built.
-      - name: Publish the release of this version
+      # A new version is prepared by raising VERSION (tools/set-version.sh)
+      # and writing its CHANGELOG sections, in a release/X.Y.Z pull request.
+      # Once it is merged (or its tag pushed), a DRAFT release is prepared
+      # here; publishing it creates the tag. See tools/draft-release.sh.
+      - name: Prepare the draft release of this version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="$(tr -d '[:space:]' < VERSION)"
-          if gh release view "v$version" > /dev/null 2>&1; then
-            echo "Release v$version already exists: nothing to publish."
-            exit 0
-          fi
-          bash ./tools/release-notes.sh "$version" > release-notes.md
-          gh release create "v$version" --target "$GITHUB_SHA" \
-            --title "Boost voices 5.1 for Windows v$version" --notes-file release-notes.md \
+          bash ./tools/draft-release.sh "Boost voices 5.1 for Windows" \
             dist/boost-voices-*-setup.exe \
             dist/boost-voices-*-setup.exe.sha256

@@ -54,9 +54,9 @@ app/BoostVoices.Core.Tests/  tests console du cœur, avec le vrai moteur
 installer/            installer.nsi (NSIS, quatre langues)
 docs/                 boost-voices-manual.html (fr), .en/.de/.es.html
 assets/icons/         l'icône (SVG + PNG), la même que sous Linux
-tools/                fetch-runtime.sh, check-install.ps1, release-notes.sh, model/ (conversion)
+tools/                fetch-runtime.sh, check-install.ps1, set-version.sh, release-notes.sh, draft-release.sh, model/ (conversion)
 build-installer.sh    rassemble le programme et construit l'installeur (sous Linux)
-.github/workflows/    build.yml : modèle, moteur, fenêtre, installeur, test d'installation, release
+.github/workflows/    build.yml : modèle, moteur, fenêtre, installeur, test d'installation, release brouillon
 VERSION               la version (moteur, fenêtre, installeur, release)
 ```
 
@@ -114,7 +114,8 @@ VERSION               la version (moteur, fenêtre, installeur, release)
 | ffmpeg en version « gpl-shared » | Environ 200 Mo pour ffmpeg + ffprobe + ffplay, contre environ 400 Mo pour trois exécutables statiques |
 | Installation par utilisateur (`%LOCALAPPDATA%\Programs\BoostVoices51`), sans droits administrateur | Comme Planche-Contact pour Windows ; mises à jour et désinstallation restent simples |
 | *Ouvrir avec* pour les fichiers vidéo plutôt qu'un menu contextuel | Les films se traitent un par un ; *Ouvrir avec* ne demande pas de serveur COM |
-| La release est créée par la CI à partir de `VERSION` sur main (pas de push de tag) | Le tag est créé par `gh release create --target` sur le commit construit et entièrement testé |
+| La CI prépare une release **brouillon** à partir de `VERSION` sur main (ou d'un tag poussé) ; le mainteneur la publie | La publication crée le tag sur le commit construit et entièrement testé ; rien n'est public avant que le mainteneur l'ait essayé |
+| **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, `tools/set-version.sh` met la version partout, la CI prépare une release **brouillon** que le mainteneur publie (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21), pour travailler de la même façon sur tous ses projets ; chaque modification est relue avant `main`, et rien n'est publié avant que le mainteneur l'ait essayé. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
 | Le modèle est téléchargé depuis la release Linux, sinon converti par la CI | Le même fichier de modèle sur les deux systèmes ; la CI fonctionne même quand le dépôt Linux est privé |
 | GPL-3.0-only | Choix de l'utilisateur, comme pour les autres projets de l'auteur |
 

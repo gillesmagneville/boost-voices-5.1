@@ -65,6 +65,27 @@ dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o publish
 4. Run `cargo test` and the core tests, and try the program on a film before submitting.
 5. Submit a Pull Request with a clear description of your changes.
 
+## Working method
+
+The maintainer works as for Planche-Contact:
+
+- **Nothing is pushed directly to `main`.** Each change has its own branch, named after its kind: `fix/…`, `feat/…`, `docs/…`, `chore/…`, `ci/…`, and `release/X.Y.Z` for a release.
+- **One pull request per change**, with a [Conventional Commits](https://www.conventionalcommits.org/) title: `fix(ui): …`, `feat(pipeline): …`, `docs: …`, `chore: …`, `ci: …`, `release: X.Y.Z`. The maintainer reviews and merges it (squash merge: the title becomes the commit of `main`, with the number of the pull request).
+- The workflow builds and tests every pull request. A change that alters what the user sees adds its lines to the `[Unreleased]` section of `CHANGELOG.md` and `CHANGELOG.fr.md`.
+- Versions follow SemVer: patch (`1.2.3` → `1.2.4`) for fixes, minor (`1.3.0`) as soon as there is a new feature, major for an incompatible change.
+- A change to the audio processing is made in both repositories, ideally in two pull requests that point to each other. The version numbers follow those of the Linux version: the same number means the same audio processing.
+- An AI assistant (Claude) works the same way: it opens the pull request, never merges it, and never publishes a release.
+
+## Publishing a release
+
+1. On a `release/X.Y.Z` branch, set the version everywhere it is written: `tools/set-version.sh X.Y.Z`. It also turns the `[Unreleased]` (`[Non publié]`) section into the section of the release, dated today, and opens a new empty one above it.
+2. Check the notes that will be published, `tools/release-notes.sh X.Y.Z` (it fails if a section is missing or empty), and `tools/set-version.sh --check`.
+3. Open the pull request `release: X.Y.Z`; the maintainer merges it.
+4. On `main`, the workflow builds and tests everything, then prepares a **draft** release `vX.Y.Z` with the installer and its `.sha256` and the notes (English, then French). Pushing the tag yourself (`git tag vX.Y.Z && git push origin vX.Y.Z`) does the same.
+5. The maintainer reviews the draft on the Releases page, tries it, then **publishes** it: this creates the tag `vX.Y.Z` on the commit that was built.
+
+As long as the draft is not published, each new push to `main` replaces it with the latest build. A published release is never changed by the workflow. The workflow fails if `VERSION`, `engine/Cargo.toml`, `Cargo.lock` and the READMEs disagree, or if a CHANGELOG lacks the section of `VERSION`.
+
 ## Coding Guidelines
 
 - Rust 2024 edition, formatted with `cargo fmt`; no new warnings from `cargo build`.
@@ -84,10 +105,6 @@ The user manual (`docs/boost-voices-manual*.html`) exists in four languages: Fre
 The interface is available in English, French, German and Spanish. The English text in the source code is the key; the translations live in `engine/src/locales/` (`fr.rs`, `de.rs`, `es.rs`) and serve both the engine and the window (the window reads them with `boost-voices-engine strings`). The test `every_text_is_translated` (`cargo test`) scans the engine sources and the window's `.cs` files and checks that every text is translated in every language, with the same `{placeholders}`, and that no translation is left unused.
 
 The French interface says "tu", the German one "Sie", the Spanish one "usted". The installer has its own texts, in `installer/installer.nsi`.
-
-## Releases
-
-Raise `VERSION`, add the section of the new version to `CHANGELOG.md` and `CHANGELOG.fr.md`, and push to `main`: when the whole workflow passes, its *release* job creates the release `vX.Y.Z` with the installer and its `.sha256`.
 
 ## Questions
 

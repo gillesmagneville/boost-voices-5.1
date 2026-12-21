@@ -53,9 +53,9 @@ app/BoostVoices.Core.Tests/  console tests of the core, with the real engine
 installer/            installer.nsi (NSIS, four languages)
 docs/                 boost-voices-manual.html (fr), .en/.de/.es.html
 assets/icons/         the icon (SVG + PNG), the same as on Linux
-tools/                fetch-runtime.sh, check-install.ps1, release-notes.sh, model/ (conversion)
+tools/                fetch-runtime.sh, check-install.ps1, set-version.sh, release-notes.sh, draft-release.sh, model/ (conversion)
 build-installer.sh    gathers the program and builds the installer (on Linux)
-.github/workflows/    build.yml: model, engine, window, installer, install check, release
+.github/workflows/    build.yml: model, engine, window, installer, install check, draft release
 VERSION               the version (engine, window, installer, release)
 ```
 
@@ -111,7 +111,8 @@ VERSION               the version (engine, window, installer, release)
 | ffmpeg "gpl-shared" build | About 200 MB for ffmpeg + ffprobe + ffplay, against about 400 MB for three static executables |
 | Per-user installation (`%LOCALAPPDATA%\Programs\BoostVoices51`), no administrator rights | Like Planche-Contact for Windows; updates and uninstalling stay simple |
 | *Open with* for video files instead of a context-menu handler | A film is processed one at a time; *Open with* needs no COM server |
-| The release is created by the CI from `VERSION` on main (no tag push) | The tag is created by `gh release create --target` on the commit that was built and fully tested |
+| The CI prepares a **draft** release from `VERSION` on main (or from a pushed tag); the maintainer publishes it | Publishing creates the tag on the commit that was built and fully tested; nothing is public before the maintainer has tried it |
+| **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, `tools/set-version.sh` sets the version everywhere, the CI prepares a **draft** release that the maintainer publishes (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21), to work the same way on all the author's projects; every change is reviewed before `main`, and nothing is published before the maintainer has tried it. Claude never pushes to `main`, never merges and never publishes |
 | The model is downloaded from the Linux release, else converted by the CI | The same model file on both systems; the CI still works while the Linux repository is private |
 | GPL-3.0-only | Choice of the user, as for the other projects of the author |
 
