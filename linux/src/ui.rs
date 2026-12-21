@@ -1566,6 +1566,62 @@ fn make_thumbnails(dlg: &gtk::FileChooserDialog) {
     });
 }
 
+/// GTK 4.22 (Ubuntu 26.04) reads every thumbnail of its file chooser as an
+/// SVG image (`gdk_texture_new_from_filename_at_scale`): a PNG thumbnail
+/// then gives an empty picture, and the films that have a thumbnail show
+/// an empty cell. Until GTK is fixed, the picture of each thumbnail shown
+/// is replaced by the PNG file read properly.
+#[allow(deprecated)]
+fn repair_thumbnails(dlg: &gtk::FileChooserDialog) {
+    if (gtk::major_version(), gtk::minor_version()) < (4, 21) {
+        return;
+    }
+    let mut cache: std::collections::HashMap<String, Option<gtk::gdk::Texture>> =
+        std::collections::HashMap::new();
+    let weak = dlg.downgrade();
+    glib::timeout_add_local(std::time::Duration::from_millis(150), move || {
+        let Some(d) = weak.upgrade().filter(|d| d.is_visible()) else {
+            return glib::ControlFlow::Break;
+        };
+        repair_in(d.upcast_ref(), &mut cache);
+        glib::ControlFlow::Continue
+    });
+}
+
+fn repair_in(
+    w: &gtk::Widget,
+    cache: &mut std::collections::HashMap<String, Option<gtk::gdk::Texture>>,
+) {
+    if w.type_().name() == "GtkFileThumbnail" {
+        if !w.is_mapped() {
+            return;
+        }
+        let Some(path) = w
+            .property::<Option<gio::FileInfo>>("file-info")
+            .and_then(|i| i.attribute_byte_string("thumbnail::path"))
+        else {
+            return;
+        };
+        let texture = cache
+            .entry(path.to_string())
+            .or_insert_with(|| gtk::gdk::Texture::from_filename(path.as_str()).ok());
+        let Some(texture) = texture else { return };
+        let Some(image) = w.first_child().and_downcast::<gtk::Image>() else {
+            return;
+        };
+        let ours: &gio::Icon = texture.upcast_ref();
+        if image.gicon().as_ref() != Some(ours) {
+            image.set_from_gicon(ours);
+        }
+        return;
+    }
+    let mut c = w.first_child();
+    while let Some(child) = c {
+        repair_in(&child, cache);
+        c = child.next_sibling();
+    }
+}
+
 /// Reloads the folder shown, so that new thumbnails appear, keeping the
 /// selected file.
 #[allow(deprecated)]
@@ -1618,6 +1674,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
             );
             dlg.add_filter(&filter);
             make_thumbnails(&dlg);
+            repair_thumbnails(&dlg);
             // Starts in the folder of the current film.
             let cur = PathBuf::from(a.0.film.text().to_string());
             if let Some(d) = cur.parent().filter(|d| d.is_dir()) {

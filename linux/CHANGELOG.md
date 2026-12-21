@@ -6,6 +6,12 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [1.2.3] - 2026-12-21
+
+### Fixed
+
+- **Empty cells in the film chooser on Ubuntu 26.04.** GTK 4.22 reads every thumbnail of its file chooser as an SVG image, so a film that has a thumbnail (PNG) showed an empty cell, without even an icon; 1.2.2, which made the missing thumbnails, made it worse. Reproduced with GTK 4.22.2 of Ubuntu 26.04, also in a plain GTK program. Until GTK is fixed, the program replaces the picture of each thumbnail shown by the PNG file read properly (only with GTK 4.21 or later). The Space fix of 1.2.1 still works with GTK 4.22.
+
 ## [1.2.2] - 2026-12-21
 
 ### Fixed

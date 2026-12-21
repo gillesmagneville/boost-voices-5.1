@@ -6,6 +6,12 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [1.2.3] - 2026-12-21
+
+### Corrigé
+
+- **Cases vides dans la boîte de choix du film sous Ubuntu 26.04.** GTK 4.22 lit toutes les vignettes de sa boîte de choix comme des images SVG : un film qui a une vignette (PNG) donnait une case vide, sans même une icône ; la 1.2.2, qui fabriquait les vignettes manquantes, aggravait la chose. Reproduit avec le GTK 4.22.2 d'Ubuntu 26.04, aussi dans un simple programme GTK. En attendant une correction de GTK, le programme remplace l'image de chaque vignette affichée par le fichier PNG lu correctement (seulement avec GTK 4.21 ou plus récent). La correction de la barre d'espace de la 1.2.1 fonctionne toujours avec GTK 4.22.
+
 ## [1.2.2] - 2026-12-21
 
 ### Corrigé
