@@ -6,6 +6,10 @@ All notable changes to **Boost voices 5.1 for Windows** will be documented in th
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible. The version numbers follow those of the Linux version, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux): the same number means the same audio processing.
 
+## [1.0.0] - 2026-12-21
+
+First stable version: the whole chain (separation, voice processing, ducking, final levels, export) has been used on real films, with the fixes of versions 0.2.1 to 0.2.5. Same engine as Boost voices 5.1 for Linux 1.0.0.
+
 ## [0.2.5] - 2026-12-20
 
 ### Fixed
