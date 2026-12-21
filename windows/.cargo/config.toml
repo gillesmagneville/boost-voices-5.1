@@ -1,0 +1,13 @@
+# The engine is cross-compiled for Windows with the GNU toolchain
+# (MinGW-w64), from Linux, as in planche-contact-windows: the very same
+# commands run on a developer's machine and in the CI.
+#
+#   sudo apt-get install gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix
+#   rustup target add x86_64-pc-windows-gnu
+#   cargo build --release --target x86_64-pc-windows-gnu
+#
+# crt-static links the C runtime into the .exe, so that no MinGW DLL has to
+# be shipped next to it.
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc-posix"
+rustflags = ["-C", "target-feature=+crt-static"]

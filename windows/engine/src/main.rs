@@ -1,0 +1,393 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Engine of Boost voices 5.1 for Windows.
+//!
+//! The window (app/, C# WinUI 3) never processes sound itself: it starts this
+//! program for each task and reads what it writes on its standard output, one
+//! JSON event per line (see `events.rs` and the commands below). The audio
+//! processing (`pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`,
+//! `ffmpeg.rs`) is the same code as in boost-voices-5.1-linux: a change there
+//! must be carried over here, and the other way round.
+//!
+//! Commands:
+//!
+//! ```text
+//! boost-voices-engine --version
+//! boost-voices-engine info     [--language L]
+//! boost-voices-engine strings  --language L
+//! boost-voices-engine probe    FILM [--language L]
+//! boost-voices-engine prepare  FILM --track N [--settings FILE] [--language L]
+//! boost-voices-engine preview  FILM --track N --start SECONDS [--settings FILE] [--language L]
+//! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--language L]
+//! boost-voices-engine clean    FILM [--language L]
+//! ```
+//!
+//! While `prepare`, `preview` or `export` run, a question may be asked
+//! (`{"event":"question",...}`, e.g. the separation would run on the
+//! processor): the window answers with a line `yes` or `no` on the standard
+//! input of the engine.
+
+mod dsp;
+mod events;
+mod ffmpeg;
+mod i18n;
+mod pipeline;
+mod separate;
+mod settings;
+mod stft;
+
+use anyhow::{Context, Result, anyhow, bail};
+use i18n::{t, tf};
+pub use pipeline::Progress;
+use serde_json::json;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+/// The version of the VERSION file at the root of the repository.
+pub fn version() -> &'static str {
+    match option_env!("BOOST_VOICES_VERSION") {
+        Some(v) if !v.is_empty() => v,
+        _ => include_str!("../../VERSION").trim(),
+    }
+}
+
+pub fn hms(secs: f64) -> String {
+    let s = secs.max(0.0).round() as u64;
+    format!("{}:{:02}:{:02}", s / 3600, s % 3600 / 60, s % 60)
+}
+
+/// Folders where the files shipped with the engine are looked for: its own
+/// folder (`engine\` of the installation: ffmpeg, ONNX Runtime, the model),
+/// then its `lib` subfolder.
+pub fn resource_dirs() -> Vec<PathBuf> {
+    let mut v = Vec::new();
+    if let Some(d) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|p| p.to_path_buf()))
+    {
+        v.push(d.clone());
+        v.push(d.join("lib"));
+    }
+    v
+}
+
+/// Finds the ONNX Runtime library (next to the engine, or ORT_DYLIB_PATH).
+pub fn ort_library() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("ORT_DYLIB_PATH") {
+        return Some(PathBuf::from(p));
+    }
+    let names: &[&str] = if cfg!(windows) {
+        &["onnxruntime.dll"]
+    } else {
+        &["libonnxruntime.so"]
+    };
+    for d in resource_dirs() {
+        for n in names {
+            if d.join(n).exists() {
+                return Some(d.join(n));
+            }
+        }
+        if !cfg!(windows) {
+            if let Ok(rd) = std::fs::read_dir(&d) {
+                for e in rd.flatten() {
+                    let name = e.file_name().to_string_lossy().to_string();
+                    if name.starts_with("libonnxruntime.so") {
+                        return Some(e.path());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+pub fn ensure_ort() -> Result<()> {
+    static INIT: OnceLock<Result<(), String>> = OnceLock::new();
+    INIT.get_or_init(|| {
+        let lib = ort_library()
+            .ok_or_else(|| t("ONNX Runtime library not found next to the program").to_string())?;
+        separate::ort_init(&lib).map_err(|e| e.to_string())
+    })
+    .clone()
+    .map_err(|e| anyhow!(e))
+}
+
+/// Options shared by the commands.
+#[derive(Default)]
+struct Options {
+    film: Option<PathBuf>,
+    track: Option<usize>,
+    out: Option<PathBuf>,
+    start: f64,
+    settings: Option<PathBuf>,
+}
+
+fn parse_options(args: &[String]) -> Result<Options> {
+    let mut o = Options::default();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut val = || {
+            it.next()
+                .cloned()
+                .ok_or_else(|| anyhow!(tf("missing value after {arg}", &[("arg", &a)])))
+        };
+        match a.as_str() {
+            "--track" => o.track = Some(val()?.parse::<usize>()?.saturating_sub(1)),
+            "--out" => o.out = Some(PathBuf::from(val()?)),
+            "--start" => o.start = val()?.parse()?,
+            "--settings" => o.settings = Some(PathBuf::from(val()?)),
+            "--language" => {
+                val()?;
+            }
+            _ if o.film.is_none() && !a.starts_with("--") => o.film = Some(PathBuf::from(a)),
+            _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
+        }
+    }
+    Ok(o)
+}
+
+/// The settings of a run: the file given by the window, else the saved ones.
+fn load_settings(path: Option<&Path>) -> Result<settings::Settings> {
+    let mut set = match path {
+        Some(p) => {
+            let text = std::fs::read_to_string(p)
+                .with_context(|| tf("cannot read {file}", &[("file", &p.display())]))?;
+            serde_json::from_str::<settings::Settings>(&text)
+                .with_context(|| tf("cannot read {file}", &[("file", &p.display())]))?
+        }
+        None => settings::Settings::load(),
+    };
+    if !set.model_path.exists() {
+        set.model_path = settings::default_model_path();
+    }
+    if set.work_dir.as_os_str().is_empty() {
+        set.work_dir = settings::default_work_dir();
+    }
+    Ok(set)
+}
+
+fn job_for(o: &Options) -> Result<pipeline::Job> {
+    let input = o
+        .film
+        .clone()
+        .ok_or_else(|| anyhow!(t("Choose a film (5.1, stereo or mono track)")))?;
+    ffmpeg::check_tools()?;
+    let info = ffmpeg::probe(&input)?;
+    let stream = match o.track {
+        Some(n) => info
+            .audio
+            .get(n)
+            .cloned()
+            .ok_or_else(|| anyhow!(tf("track {n} does not exist", &[("n", &(n + 1))])))?,
+        None => info
+            .best_track()
+            .and_then(|i| info.audio.get(i))
+            .cloned()
+            .ok_or_else(|| anyhow!(t("no 5.1, stereo or mono track in this file")))?,
+    };
+    if !stream.usable() {
+        bail!(t(
+            "This track cannot be used: choose a 5.1, stereo or mono track."
+        ));
+    }
+    let settings = load_settings(o.settings.as_deref())?;
+    let output = o
+        .out
+        .clone()
+        .unwrap_or_else(|| pipeline::default_output(&input, info.has_video));
+    Ok(pipeline::Job {
+        input,
+        info,
+        stream,
+        output,
+        settings,
+    })
+}
+
+fn info() -> Result<()> {
+    let defaults = settings::Settings::default();
+    let current = load_settings(None)?;
+    events::emit(json!({
+        "event": "info",
+        "version": version(),
+        "language": i18n::language(),
+        "settings_file": settings::settings_file(),
+        "settings": current,
+        "defaults": defaults,
+        "channels": settings::channel_names(),
+        "codecs": settings::Codec::ALL.iter().map(|c| c.label()).collect::<Vec<_>>(),
+        "default_track_title": t("5.1 boosted voices"),
+        "model_found": current.model_path.exists(),
+        // Calculation precision (☰ → Preferences): ids as saved in the
+        // settings, their labels, and the last speed test.
+        "precision_ids": settings::Precision::ALL.iter().map(|p| format!("{p:?}")).collect::<Vec<_>>(),
+        "precisions": settings::Precision::ALL.iter().map(|p| p.label()).collect::<Vec<_>>(),
+        "speed_test_file": settings::speed_test_file(),
+        "speed_test": settings::speed_test_file()
+            .and_then(|f| std::fs::read_to_string(f).ok())
+            .and_then(|c| {
+                let l: Vec<&str> = c.lines().collect();
+                (l.len() >= 3).then(|| tf(
+                    "Last speed test: {list}. Kept: {precision}.",
+                    &[("list", &l[2]), ("precision", &l[1])],
+                ))
+            }),
+        "onnxruntime_found": ort_library().is_some(),
+    }));
+    Ok(())
+}
+
+fn probe(o: &Options) -> Result<()> {
+    let input = o
+        .film
+        .clone()
+        .ok_or_else(|| anyhow!(t("Choose a film (5.1, stereo or mono track)")))?;
+    ffmpeg::check_tools()?;
+    let info = ffmpeg::probe(&input)?;
+    // The first 5.1 track, else stereo, else mono.
+    let first_usable = info.best_track();
+    // Whether the separation of the first usable track is already done.
+    let prepared = first_usable
+        .map(|i| {
+            let job = pipeline::Job {
+                input: input.clone(),
+                info: info.clone(),
+                stream: info.audio[i].clone(),
+                output: PathBuf::new(),
+                settings: load_settings(None).unwrap_or_default(),
+            };
+            job.work_dir().join("separation.ok").exists()
+        })
+        .unwrap_or(false);
+    events::emit(json!({
+        "event": "probe",
+        "duration": info.duration,
+        "duration_text": hms(info.duration),
+        "has_video": info.has_video,
+        "tracks": info.audio.iter().map(|a| json!({
+            "index": a.audio_index,
+            "description": a.describe(),
+            "usable": a.usable(),
+            // Shown when the track is chosen: a 5.1 track is built from it.
+            "note": match a.channels {
+                1 => t("Mono track: a pseudo 5.1 track will be built from it."),
+                2 => t("Stereo track: a pseudo 5.1 track will be built from it."),
+                _ => "",
+            },
+        })).collect::<Vec<_>>(),
+        "first_usable": first_usable,
+        "default_output": pipeline::default_output(&input, info.has_video),
+        "prepared": prepared,
+    }));
+    Ok(())
+}
+
+/// prepare, preview and export: the work runs on a thread while this one
+/// reports its progress as events.
+fn run_task(command: &str, o: &Options) -> Result<()> {
+    let job = job_for(o)?;
+    let progress = Progress::default();
+    progress.state.lock().unwrap().interactive = true;
+    events::listen_for_answers(&progress);
+    let worker_progress = progress.clone();
+    let command = command.to_string();
+    let start = o.start;
+    let worker = std::thread::spawn(move || -> Result<serde_json::Value> {
+        let p = &worker_progress;
+        p.log(&tf(
+            "Work folder: {dir}",
+            &[("dir", &job.work_dir().display())],
+        ));
+        // A quick listen separates only its excerpt when the whole film is
+        // not separated yet (see `pipeline::preview`).
+        let full = command != "preview";
+        if full {
+            pipeline::extract_centre(&job, p)?;
+        }
+        ensure_ort()?;
+        if full {
+            pipeline::separate(&job, p)?;
+        }
+        match command.as_str() {
+            "preview" => {
+                let (a, b) = pipeline::preview(&job, start, 30.0, p)?;
+                Ok(json!({"event": "preview", "original": a, "processed": b}))
+            }
+            "export" => {
+                // The file really written: it can differ from the one chosen
+                // when its folder cannot be written to.
+                let output = pipeline::export(&job, p)?;
+                Ok(json!({"event": "done", "output": output}))
+            }
+            _ => {
+                p.log(&format!(
+                    "✔ {}",
+                    tf(
+                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
+                        &[("button", &t("Start the export"))],
+                    )
+                ));
+                Ok(json!({"event": "done"}))
+            }
+        }
+    });
+    let result = events::pump(&progress, worker);
+    match result {
+        Ok(event) => {
+            events::emit(event);
+            Ok(())
+        }
+        Err(e) => Err(e),
+    }
+}
+
+fn clean(o: &Options) -> Result<()> {
+    let job = job_for(o)?;
+    pipeline::clean(&job)?;
+    events::emit(json!({"event": "done"}));
+    Ok(())
+}
+
+fn strings() {
+    events::emit(json!({
+        "event": "strings",
+        "language": i18n::language(),
+        "strings": i18n::table(),
+    }));
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--version" || a == "-V") {
+        println!("boost-voices-engine {}", version());
+        return;
+    }
+    let lang = args
+        .iter()
+        .position(|a| a == "--language")
+        .and_then(|i| args.get(i + 1).cloned())
+        .unwrap_or_else(|| "system".into());
+    i18n::init(&lang);
+    let Some(command) = args.first().cloned() else {
+        eprintln!("usage: boost-voices-engine info|strings|probe|prepare|preview|export|clean ...");
+        std::process::exit(2);
+    };
+    let rest = &args[1..];
+    let result = (|| -> Result<()> {
+        let o = parse_options(rest)?;
+        match command.as_str() {
+            "info" => info(),
+            "strings" => {
+                strings();
+                Ok(())
+            }
+            "probe" => probe(&o),
+            "prepare" | "preview" | "export" => run_task(&command, &o),
+            "clean" => clean(&o),
+            c => bail!(tf("unknown argument: {arg}", &[("arg", &c)])),
+        }
+    })();
+    if let Err(e) = result {
+        events::emit(json!({"event": "error", "message": format!("{e:#}")}));
+        std::process::exit(1);
+    }
+}

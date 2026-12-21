@@ -1,0 +1,17 @@
+[package]
+name = "boost-voices-engine"
+description = "Engine of Boost voices 5.1 for Windows: AI voice separation, EQ, ducking and adjustable levels for 5.1 film soundtracks"
+version = "1.2.1"
+edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/gillesmagneville/boost-voices-5.1-windows"
+build = "build.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+directories = "6.0.0"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "ndarray", "std", "cuda", "directml"] }
+realfft = "3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"

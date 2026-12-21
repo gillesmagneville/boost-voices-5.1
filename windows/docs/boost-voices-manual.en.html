@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Boost Voices 5.1 - Full Manual</title>
+    <style>
+        body {
+            font-family: "DejaVu Sans", Arial, sans-serif;
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 20px;
+            line-height: 1.65;
+            background: #f8f9fa;
+        }
+        h1, h2, h3 { color: #1a1a1a; }
+        h1 { font-size: 2.2em; border-bottom: 3px solid #333; padding-bottom: 10px; }
+        h2 { font-size: 1.6em; margin-top: 45px; border-bottom: 1px solid #ccc; padding-bottom: 6px; }
+        h3 { font-size: 1.25em; margin-top: 30px; }
+        code, pre {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: "DejaVu Sans Mono", monospace;
+        }
+        pre {
+            padding: 14px;
+            overflow-x: auto;
+            border: 1px solid #ddd;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background: #e9ecef; }
+        .note {
+            background: #fff3cd;
+            border-left: 6px solid #ffc107;
+            padding: 14px 18px;
+            margin: 25px 0;
+        }
+        ul { padding-left: 22px; }
+        a { color: #0066cc; }
+    </style>
+</head>
+<body>
+
+<h1>Boost Voices 5.1 — Full Manual</h1>
+
+<h2>1. Overview</h2>
+<p><strong>Boost Voices 5.1</strong> makes dialogue clearer in films with 5.1 sound, when it is buried under music and sound effects. It touches neither the picture nor the original tracks: it adds a <strong>new 5.1 track</strong> to the film, placed first and chosen by default by players.</p>
+<p>It is a Windows application (<strong>Boost voices 5.1</strong> in the Start menu), which also opens from a right-click on a film › "Open with".</p>
+<p>The processing reproduces, without Audacity, the chain that gave good results by hand:</p>
+<ul>
+    <li>the <strong>Centre</strong> channel, where dialogue lives, is split by an artificial intelligence (<strong>Bandit Plus</strong> model) into <em>voice</em> on one side and <em>music and effects</em> on the other; the ambiance is then put back at a lower level;</li>
+    <li>the voice goes through a <strong>clarity EQ</strong>, <strong>loudness normalisation</strong>, a <strong>compressor</strong> and a <strong>limiter</strong>;</li>
+    <li>the front and rear channels are <strong>lowered while people speak</strong> (<em>ducking</em>);</li>
+    <li>every channel goes through an <strong>anti-clipping limiter</strong>, then gets its <strong>final level</strong>, adjustable channel by channel.</li>
+</ul>
+<div class="note">
+<strong>Linux:</strong> the Linux version of Boost Voices 5.1 is a separate project, <a href="https://github.com/gillesmagneville/boost-voices-5.1-linux">boost-voices-5.1-linux</a> (.deb package and AppImage), with its own manual.
+</div>
+
+<h2>2. Supported files and requirements</h2>
+<table>
+<tr><th>Item</th><th>Details</th></tr>
+<tr><td>Films</td><td>Any file ffmpeg can read that holds a <strong>5.1 (6-channel)</strong> audio track: <code>.mkv</code>, <code>.mp4</code>, <code>.m4v</code>, <code>.mov</code>, <code>.avi</code>, <code>.ts</code>, <code>.m2ts</code>… A soundtrack alone (<code>.mka</code>, <code>.ac3</code>, <code>.eac3</code>, <code>.dts</code>, <code>.wav</code>, <code>.flac</code>) works too.</td></tr>
+<tr><td>Stereo and mono tracks</td><td>If the film has no 5.1 track, a <strong>stereo</strong> or <strong>mono</strong> track (old films) works too: Boost Voices builds a <strong>pseudo 5.1</strong> track from it. The Centre gets the separated, processed voice; front left and right, the original track without the voice; the rear, what differs between left and right (reverberation, width) and a little ambiance, slightly delayed (15 to 30 ms) and softened above 7 kHz; the LFE, the bass below 120 Hz. Then everything goes as for a 5.1 film (ducking, limiter, final levels). The “Ambiance kept in the Centre” setting is not used: the ambiance is already in the front channels. It is a simulation, not a real 5.1: from a mono track, the rear only adds a little space. A 5.1 track is chosen first, then stereo, then mono; the “Audio track” field lets you pick another one.</td></tr>
+<tr><td>Output file</td><td>Matroska: <code>.mkv</code> when the film has a picture, <code>.mka</code> otherwise. The new track is AC3, E-AC3 or FLAC, as you choose.</td></tr>
+<tr><td>ffmpeg</td><td>Included (ffmpeg 8.1), nothing to install.</td></tr>
+<tr><td>Graphics card</td><td>Optional but strongly recommended: any <strong>DirectX 12</strong> card (NVIDIA, AMD, Intel) with an up-to-date driver (see §5). Without one, the separation runs on the processor, much more slowly.</td></tr>
+<tr><td>System</td><td>Windows 10 (version 1809 or later) or Windows 11, 64-bit.</td></tr>
+<tr><td>Disk space</td><td>About <strong>5 GB</strong> of work files for a 2-hour film, which can be deleted at the end ("Clean up" button).</td></tr>
+</table>
+
+<h2>3. The program window</h2>
+
+<h3>3.1 Main window</h3>
+<p>The window has three tabs: <strong>Processing</strong>, <strong>Help</strong> and <strong>About</strong>. The Help tab opens this manual in the default browser. The ☰ button, right of the tabs, gives access to the <strong>Preferences</strong> (§3.6). On a small screen, the settings of the Processing tab scroll, while the bottom of the window (buttons, status, progress bar and log) always stays visible. If the browser cannot open it, the path of the file and the reason are shown under the button.</p>
+<p>A film can also be opened directly: in File Explorer, right-click the film › "Open with" › <strong>Boost voices 5.1</strong>.</p>
+
+<p>Hover over a setting or a button with the mouse to see a short explanation of it.</p>
+
+<h3>3.2 "Processing" tab</h3>
+<table>
+<tr><th>Field / Option</th><th>Description</th></tr>
+<tr><td><strong>Film</strong> / <strong>Choose…</strong></td><td>The film to process. Its audio tracks are read at once.</td></tr>
+<tr><td><strong>Audio track</strong></td><td>The 5.1 track to process, when the film has several (languages). The first 5.1 track is selected automatically. The film's duration is shown on the right.</td></tr>
+<tr><td><strong>Output file</strong></td><td>By default, next to the film: "<code>Film name [voices+].mkv</code>". The "Choose…" button changes it. It must differ from the original film.</td></tr>
+<tr><td><strong>Ambiance kept in the Centre</strong></td><td>Level of the music and effects put back into the Centre after the separation (−40 to 0 dB, default <strong>−12 dB</strong>). −8 dB sounds more natural; −20 dB almost removes the ambiance from the Centre.</td></tr>
+<tr><td><strong>Clarity EQ on the voice</strong></td><td>Cuts the useless low frequencies of the separated voice and boosts the 2 to 6 kHz range, the one of intelligibility. On by default. The slider sets its strength: 100 % is the curve of the Audacity macros (−12 dB at 80 Hz, +5 dB at 3.5 kHz), <strong>50 %</strong> (default) applies half of it. Lower it if the result sounds too bright. The ambiance put back into the Centre is not equalised.</td></tr>
+<tr><td><strong>Even voice level</strong></td><td>Loudness normalisation, compressor and limiter on the voice: whispered lines and shouts come closer. On by default. The fine settings are in "Advanced settings…" (§3.3).</td></tr>
+<tr><td><strong>Enable ducking</strong></td><td>Lowers the front and rear channels while someone speaks. On by default.</td></tr>
+<tr><td><strong>Reduction during dialogue</strong></td><td>How much they are lowered (−30 to 0 dB, default <strong>−12 dB</strong>).</td></tr>
+<tr><td><strong>Voice detection threshold</strong></td><td>Level above which the separated voice counts as a line of dialogue (−60 to −10 dB, default <strong>−36 dB</strong>). Lower values trigger the ducking more often.</td></tr>
+<tr><td><strong>Final level of each channel</strong></td><td>Six sliders (Front left, Front right, Centre, LFE, Rear left, Rear right), from −24 to +6 dB, applied <strong>after every effect</strong> (separation, ducking, limiter…). Default: −3 dB for the fronts and rears, 0 dB for the Centre and the LFE. If a channel then goes above 0 dBFS, a safety limiter (−0.1 dBFS) prevents clipping.</td></tr>
+<tr><td><strong>Anti-clipping ceiling</strong></td><td>Maximum level of each channel before the final level (−6 to 0 dBFS, default <strong>−1 dBFS</strong>). The LFE has a slower release so as not to distort the bass.</td></tr>
+<tr><td><strong>Format</strong></td><td><strong>AC3 640 kb/s</strong> (default, played by every player and amplifier), <strong>E-AC3 1024 kb/s</strong> (better quality) or <strong>FLAC</strong> (lossless, larger file).</td></tr>
+<tr><td><strong>Separation quality</strong></td><td><strong>best</strong> (every moment is analysed 4 times, like the original tool) or <strong>fast</strong> (2 times: twice as short, hardly less clean).</td></tr>
+<tr><td><strong>Graphics card</strong></td><td>Uses the graphics card for the separation. On by default. If it cannot be used, a window says so (§5).</td></tr>
+<tr><td><strong>Keep the original audio tracks</strong></td><td>Also copies the film's audio tracks, after the new one (not default). On by default.</td></tr>
+<tr><td><strong>Excerpt from</strong> / <strong>Listen to 30 s</strong></td><td>See §3.4.</td></tr>
+</table>
+
+<p>The buttons:</p>
+<table>
+<tr><th>Button</th><th>Purpose</th></tr>
+<tr><td><strong>Start the export</strong></td><td>Runs the whole processing and writes the output file. If the separation was already done for this film, it is reused. At the end, the log gives the path of the file written ("✔ File written: …"). If the chosen folder cannot be written to, the file is written to the Videos folder (else the home folder), and the log says so.</td></tr>
+<tr><td><strong>Prepare</strong></td><td>Runs only the voice separation, the longest step, once and for all. The button becomes "Separation done ✔". You can then listen to excerpts and adjust before exporting. <strong>No file is written</strong>: the log says so at the end; then click "Start the export", which reuses the separation.</td></tr>
+<tr><td><strong>Stop</strong></td><td>Stops the current work. A stopped separation <strong>resumes where it stopped</strong> the next time.</td></tr>
+<tr><td><strong>Advanced settings…</strong></td><td>See §3.3.</td></tr>
+<tr><td><strong>Reset</strong></td><td>Puts every setting back to its default value (the model and the work folder are kept).</td></tr>
+<tr><td><strong>Show the result</strong></td><td>Opens the folder of the output file.</td></tr>
+<tr><td><strong>Clean up</strong></td><td>Deletes this film's work files (about 5 GB for 2 hours). Do it once you are happy with the result: a new export would need the separation again.</td></tr>
+<tr><td><strong>Quit</strong></td><td>Closes the application. The settings are saved. If a processing is running, a question first asks whether to <strong>continue the processing</strong> or <strong>quit</strong> (an interrupted separation resumes where it stopped).</td></tr>
+</table>
+
+<h3>3.3 Advanced settings</h3>
+<table>
+<tr><th>Setting</th><th>Description (default value)</th></tr>
+<tr><td><strong>Voice loudness before compression</strong></td><td>Target level of the voice before the compressor (−23 LUFS).</td></tr>
+<tr><td><strong>Compressor threshold</strong>, <strong>Compression ratio</strong>, <strong>Attack</strong>, <strong>Release</strong></td><td>Voice compressor (−30 dB, 3:1, 15 ms, 250 ms).</td></tr>
+<tr><td><strong>Final voice loudness</strong></td><td>Target level of the voice after the compressor (−18 LUFS). This is the main setting for the dialogue volume.</td></tr>
+<tr><td><strong>Voice limiter threshold</strong>, <strong>Voice peak level</strong></td><td>Voice limiter (−3 dB) and maximum peak of the voice (−1 dB).</td></tr>
+<tr><td><strong>Ducking: longest pause within dialogue</strong></td><td>Silence after which the ambiance comes back up between two lines (1.5 s).</td></tr>
+<tr><td><strong>Ducking: fade-down / fade-up time</strong></td><td>Fades of the ambiance (0.4 s and 0.5 s).</td></tr>
+<tr><td><strong>Name of the new track</strong></td><td>Name shown by players ("5.1 boosted voices", in the interface language).</td></tr>
+<tr><td><strong>Model (bandit.onnx)</strong></td><td>File of the separation model, supplied with the software.</td></tr>
+<tr><td><strong>Work folder</strong></td><td>Where the intermediate files are kept (default <code>%LOCALAPPDATA%\boost-voices\cache</code>).</td></tr>
+</table>
+
+<h3>3.4 Listening to an excerpt before exporting</h3>
+<p>Choose a moment of the film with the <strong>Excerpt from</strong> slider, then click <strong>Listen to 30 s</strong>: 30 seconds are processed with the current settings, then played. <strong>▶ Original</strong> and <strong>▶ Processed</strong> let you compare, <strong>■</strong> stops playback. Change the settings and listen again as often as you like: only the separation is long, an excerpt takes a few seconds. Before “Prepare”, the whole film is not separated yet: only the chosen 30 seconds are (with a few seconds around them), which takes about a minute on a graphics card and a few minutes on the processor. The voice level is then measured on this excerpt alone, so the export can sound very slightly different. Listening again at the same place reuses this separation.</p>
+<p>The excerpt is played by your sound card (mixed down to stereo if it only has two channels): it is meant to judge the balance between voice and ambiance; the exact result is judged on your 5.1 system with the exported file.</p>
+
+<h3>3.5 Log</h3>
+<p>The log, at the bottom of the window, shows the time of every message, the start (▶) and duration (✔) of every step, the device used for the separation (graphics card or processor) and, during the separation, the <strong>computation time per 6-second block</strong>. It scrolls by itself as long as you are at the bottom; if you scroll up to read, it stays still. The text can be selected and copied (Ctrl+C), and the <strong>Copy the log</strong> button copies the whole log to the clipboard, for example to report a problem. The progress bar shows the elapsed time of the step and, for the separation, the estimated time left.</p>
+
+<h3>3.6 Preferences</h3>
+<p>The ☰ › <strong>Preferences</strong> menu sets the interface <strong>language</strong>: System language (default), English, Français, Deutsch or Español. The change applies at the next start. If the system language has no translation, the application is shown in English and says so at start-up.</p>
+<p>They also set the <strong>calculation precision</strong> on the graphics card: <strong>Automatic</strong> (default), <strong>fp32</strong> (most precise), <strong>fp16, GRU layers in fp32</strong> or <strong>fp16</strong>. In automatic mode, the first separation on a graphics card starts with a <strong>speed test</strong> of each precision (about a minute), and the fastest one is kept and remembered for this card and this version of the program. The last result is shown, and the <strong>Test again</strong> button makes the test run again at the next separation. fp16 gives the same sound as fp32 (difference below −60 dB); it is often much faster on recent cards, but not always on older ones, hence the test.</p>
+<p>The interface <strong>theme</strong> is also chosen there: <strong>System theme</strong> (default, follows the light or dark style of the desktop), <strong>Dark</strong> or <strong>Light</strong>. It applies at once.</p>
+
+<h2>4. The processing in detail</h2>
+<table>
+<tr><th>Step</th><th>What is done</th></tr>
+<tr><td>1. Extracting the Centre channel</td><td>The Centre is extracted and converted to 44.1 kHz, the model's rate.</td></tr>
+<tr><td>2. Voice separation</td><td>The Bandit Plus model analyses the Centre in overlapping 6-second blocks and produces the voice on one side, music and effects on the other. This is the long step; it is done once per film and resumes after a stop.</td></tr>
+<tr><td>3. Processing the voice (Centre)</td><td>Clarity EQ on the voice, voice + ambiance at the chosen level, loudness measurement (2 passes, remembered), compressor, limiter. The processed Centre goes back to the film's rate.</td></tr>
+<tr><td>4. Finding the spoken passages</td><td>The same algorithm as Audacity's <em>Auto Duck</em> effect finds the lines of dialogue in the separated voice.</td></tr>
+<tr><td>5. Mixing and encoding</td><td>The front and rear channels are lowered during the lines, every channel goes through the limiter, then gets its final level. The track is encoded and added to the film with the picture, subtitles, chapters and (optionally) the original audio tracks.</td></tr>
+<tr><td>6. Check</td><td>The output file is read back: 6 channels and the same duration as the film, otherwise an error message says so. The file is first written under a temporary name (<code>.en-cours.mkv</code>), then renamed: a file with the final name is always complete.</td></tr>
+</table>
+
+<h2>5. Graphics card and speed</h2>
+<p>Voice separation needs a lot of computation. With a graphics card, it takes about the length of the film or less; on the processor, count several times the length of the film.</p>
+<ul>
+    <li><strong>DirectML:</strong> on Windows, Boost Voices runs the model with ONNX Runtime 1.24 and <strong>DirectML</strong>, shipped with the program. DirectML works with any DirectX 12 card: NVIDIA (GTX 10xx included), AMD and Intel. Nothing to install but an up-to-date graphics driver: no CUDA, no Python.</li>
+    <li><strong>Several cards:</strong> the main card of Windows is used.</li>
+    <li><strong>Memory:</strong> 4 GB of graphics memory is enough. If possible, close the web browser during the separation: it uses a lot of it.</li>
+    <li><strong>Falling back on the processor:</strong> when the card cannot be used, a window gives the reason, measures the speed of the processor and announces the estimated duration, then offers <strong>Continue on the processor</strong> or <strong>Cancel</strong>.</li>
+    <li><strong>Measurement:</strong> the log shows the computation time of the model for each 6-second block. With the "best" quality, a 2-hour film has about 4,800 blocks.</li>
+    <li><strong>Calculation precision:</strong> in automatic mode (§3.6), a speed test picks the fastest precision on your card between fp32 and fp16; the log shows the measured times and the choice. On the processor, the computation is always in fp32 (fp16 is slower there).</li>
+</ul>
+
+<h2>6. Installing, updating and uninstalling</h2>
+<table>
+<tr><th>Operation</th><th>How</th></tr>
+<tr><td>Install</td><td>Download <code>boost-voices-X.Y.Z-setup.exe</code> from the <a href="https://github.com/gillesmagneville/boost-voices-5.1-windows/releases">releases page</a> and run it. No administrator rights are asked for: the program is installed for your account, in <code>%LOCALAPPDATA%\Programs\BoostVoices51</code>. It holds the window, the engine, ffmpeg, ONNX Runtime with DirectML and the separation model.</td></tr>
+<tr><td>SmartScreen warning</td><td>The installer is not signed: if Windows shows "Windows protected your PC", click "More info", then "Run anyway".</td></tr>
+<tr><td>Start</td><td>Start menu › <strong>Boost voices 5.1</strong>, or right-click a film (<code>.mkv</code>, <code>.mp4</code>, <code>.m4v</code>, <code>.mov</code>, <code>.avi</code>, <code>.ts</code>, <code>.m2ts</code>, <code>.mka</code>) › "Open with".</td></tr>
+<tr><td>Update</td><td>Close the program, then run the installer of the new version: it replaces the old one. The settings are kept.</td></tr>
+<tr><td>Uninstall</td><td>Settings › Apps › Installed apps › <strong>Boost voices 5.1</strong> › Uninstall. The settings and the work files stay (§7): use "Clean up" first, or delete the folders <code>%APPDATA%\boost-voices</code> and <code>%LOCALAPPDATA%\boost-voices</code>.</td></tr>
+</table>
+
+<h2>7. Output files and work files</h2>
+<table>
+<tr><th>File / Folder</th><th>Contents</th></tr>
+<tr><td><code>Film [voices+].mkv</code></td><td>The film with the new 5.1 track first (default track), then the original tracks if asked, the picture, subtitles, chapters and attachments, copied without re-encoding.</td></tr>
+<tr><td><code>%LOCALAPPDATA%\boost-voices\cache\&lt;film&gt;\</code></td><td>Work files of a film: extracted Centre, separated voice and ambiance (<code>.f32</code>), separation state for resuming, measured loudness, listening excerpts. Deleted by "Clean up".</td></tr>
+<tr><td><code>%APPDATA%\boost-voices\config\settings.json</code></td><td>Settings, saved at every start of a job and when closing.</td></tr>
+</table>
+
+<h2>8. Recommendations</h2>
+<ul>
+    <li>Start with <strong>Prepare</strong>, then listen to 2 or 3 excerpts (a quiet scene, an action scene with music) before exporting.</li>
+    <li>If voices sound "watery" or syllables seem cut, keep more ambiance in the Centre (−8 dB for example).</li>
+    <li>If the Centre stays too loud compared with the rest, lower its <strong>final level</strong> rather than the voice loudness: the other settings stay consistent.</li>
+    <li>If the ambiance "pumps" too much during dialogue, reduce the <strong>reduction during dialogue</strong> (−6 dB) or lengthen the fade-down and fade-up times.</li>
+    <li>AC3 plays everywhere (TVs, amplifiers, players). Choose E-AC3 or FLAC only if your system plays them.</li>
+    <li>If something goes wrong, click <strong>Copy the log</strong> and attach it to your report.</li>
+</ul>
+<div class="note">
+The separation keeps only the voice as the model recognises it: singing, background voices or shouts deeply mixed with the music may partly be classified as ambiance. This is why the ambiance is never removed, only lowered.
+</div>
+
+<h2>9. About</h2>
+<p>Boost Voices 5.1 is developed by <strong>Gilles MAGNEVILLE</strong>.</p>
+<p>This software was designed with the help of <a href="https://claude.ai">Claude.ai</a> (Anthropic).</p>
+<p>Distributed under the <strong>GNU GPL v3</strong> license.</p>
+<p>Voice separation: Bandit Plus model (K. N. Watcharasupat et al.), weights published by <a href="https://github.com/ZFTurbo/Music-Source-Separation-Training">Music-Source-Separation-Training</a> (ZFTurbo). Audio processing: ffmpeg. Model computation: ONNX Runtime. Interface: WinUI 3 (Windows App SDK).</p>
+<p>GitHub repository: <a href="https://github.com/gillesmagneville/boost-voices-5.1-windows">github.com/gillesmagneville/boost-voices-5.1-windows</a></p>
+
+</body>
+</html>

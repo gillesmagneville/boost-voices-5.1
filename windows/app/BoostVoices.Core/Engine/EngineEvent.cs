@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace BoostVoices.Core.Engine;
+
+/// <summary>
+/// One event written by the engine: a line of JSON (engine/src/events.rs and
+/// engine/src/main.rs). An event or a field this window does not know is
+/// ignored.
+/// </summary>
+public abstract record EngineEvent
+{
+    /// <summary>The event of a line, or null for anything else.</summary>
+    public static EngineEvent? Parse(string line)
+    {
+        var text = line.Trim();
+        if (text.Length == 0 || text[0] != '{')
+        {
+            return null;
+        }
+        JsonObject? json;
+        try
+        {
+            json = JsonNode.Parse(text) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        if (json is null)
+        {
+            return null;
+        }
+        return Str(json, "event") switch
+        {
+            "log" => new LogLine(Str(json, "text") ?? ""),
+            "progress" => new ProgressMade(Num(json, "fraction"), Str(json, "message") ?? ""),
+            "question" => new Question(Str(json, "text") ?? ""),
+            "preview" => new PreviewReady(Str(json, "original") ?? "", Str(json, "processed") ?? ""),
+            "done" => new Done(Str(json, "output")),
+            "error" => new EngineError(Str(json, "message") ?? ""),
+            "probe" => new Probed(json),
+            "info" => new EngineInfo(json),
+            "strings" => new StringsTable(
+                Str(json, "language") ?? "en",
+                json["strings"] is JsonObject table
+                    ? table.Where(p => p.Value is JsonValue).ToDictionary(p => p.Key, p => p.Value!.GetValue<string>())
+                    : []),
+            _ => null,
+        };
+    }
+
+    internal static string? Str(JsonObject json, string name) =>
+        json[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    internal static double Num(JsonObject json, string name) =>
+        json[name] is JsonValue value && value.TryGetValue<double>(out var number) ? number : 0;
+}
+
+public sealed record LogLine(string Text) : EngineEvent;
+
+public sealed record ProgressMade(double Fraction, string Message) : EngineEvent;
+
+/// <summary>A yes/no question the engine waits for (answer with <see cref="EngineRun.Answer"/>).</summary>
+public sealed record Question(string Text) : EngineEvent;
+
+public sealed record PreviewReady(string Original, string Processed) : EngineEvent;
+
+public sealed record Done(string? Output) : EngineEvent;
+
+public sealed record EngineError(string Message) : EngineEvent;
+
+public sealed record StringsTable(string Language, IReadOnlyDictionary<string, string> Strings) : EngineEvent;
+
+/// <summary>An audio track of a film.</summary>
+/// <summary>An audio track; <c>Note</c> says when a pseudo 5.1 track is built from it (stereo, mono).</summary>
+public sealed record Track(int Index, string Description, bool Usable, string Note = "");
+
+/// <summary>What the engine found in a film (the <c>probe</c> command).</summary>
+public sealed record Probed(JsonObject Json) : EngineEvent
+{
+    public double Duration => Num(Json, "duration");
+    public string DurationText => Str(Json, "duration_text") ?? "";
+    public string DefaultOutput => Str(Json, "default_output") ?? "";
+    public bool Prepared => Json["prepared"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+
+    public IReadOnlyList<Track> Tracks =>
+        Json["tracks"] is JsonArray tracks
+            ? tracks.OfType<JsonObject>().Select(t => new Track(
+                t["index"] is JsonValue i && i.TryGetValue<int>(out var n) ? n : 0,
+                Str(t, "description") ?? "",
+                t["usable"] is JsonValue u && u.TryGetValue<bool>(out var ok) && ok,
+                Str(t, "note") ?? "")).ToList()
+            : [];
+
+    /// <summary>The first 5.1 track, else stereo, else mono, or -1.</summary>
+    public int FirstUsable => Json["first_usable"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : -1;
+}
+
+/// <summary>The engine's version, settings and fixed lists (the <c>info</c> command).</summary>
+public sealed record EngineInfo(JsonObject Json) : EngineEvent
+{
+    public string Version => Str(Json, "version") ?? "";
+    public string? SettingsFile => Str(Json, "settings_file");
+    public JsonObject Settings => Json["settings"] as JsonObject ?? [];
+    public JsonObject Defaults => Json["defaults"] as JsonObject ?? [];
+    public string DefaultTrackTitle => Str(Json, "default_track_title") ?? "";
+    /// <summary>Result of the last speed test of the graphics card, already translated, or null.</summary>
+    public string? SpeedTest => Str(Json, "speed_test");
+    public string? SpeedTestFile => Str(Json, "speed_test_file");
+
+    public IReadOnlyList<string> List(string name) =>
+        Json[name] is JsonArray values ? values.Select(v => v?.GetValue<string>() ?? "").ToList() : [];
+}

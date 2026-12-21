@@ -1,0 +1,954 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using BoostVoices.Core;
+using BoostVoices.Core.Engine;
+using BoostVoices.Core.Localization;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media;
+using Windows.Graphics;
+
+namespace BoostVoices;
+
+/// <summary>
+/// The main window: the Windows counterpart of the GTK window of
+/// boost-voices-5.1-linux, with the same tabs (Processing, Help, About), the
+/// same ☰ menu (Preferences), the same settings and the same texts. It never
+/// touches the sound itself: the engine (<c>engine\boost-voices-engine.exe</c>,
+/// engine/ of this repository) does all the work, in its own process.
+///
+/// Built in code rather than in XAML, split over two files:
+///   MainWindow.cs          frame, Processing tab, running the engine
+///   MainWindow.Dialogs.cs  messages, pickers, advanced settings, preferences, Help, About
+/// </summary>
+public sealed partial class MainWindow : Window
+{
+    private readonly EngineRunner _engine = new(EngineCommand.Default());
+    private readonly EngineInfo? _info;
+    private readonly string? _engineProblem;
+    private readonly Settings _settings;
+    private readonly Translator _t;
+    private readonly string? _unsupportedLanguage;
+    private readonly string? _filmArgument;
+
+    // The film being worked on.
+    private Probed? _probe;
+    private string _lastDefaultOutput = "";
+    private (string Original, string Processed)? _excerpt;
+
+    // The task in progress (prepare, preview, export, clean) and the excerpt player.
+    private EngineRun? _run;
+    private string _runCommand = "";
+    private Process? _player;
+    private bool _closeConfirmed;
+
+    // Text of the log, shown in batches so that a long task does not redraw
+    // the window for every line.
+    private readonly StringBuilder _log = new();
+    private readonly DispatcherQueueTimer _logTimer;
+    private readonly DispatcherQueueTimer _filmTimer;
+
+    // ---------------------------------------------------------- controls
+
+    private readonly Grid _processingTab = new();
+    private readonly TextBox _film = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ComboBox _track = new() { HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 300 };
+    private readonly TextBlock _duration = Ui.Text("", dim: true, wrap: false);
+    private readonly TextBox _output = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+
+    // Every slider of the form and of the advanced settings, by setting name.
+    private readonly Dictionary<string, Slider> _sliders = [];
+    private readonly Slider[] _finalLevels = new Slider[6];
+    private readonly CheckBox _eq = new();
+    private readonly CheckBox _voiceProcessing = new();
+    private readonly CheckBox _duck = new();
+    private readonly ComboBox _codec;
+    private readonly ComboBox _quality;
+    private readonly CheckBox _gpu = new();
+    private readonly CheckBox _keepOriginal = new();
+
+    private readonly Slider _excerptStart = new() { Minimum = 0, Maximum = 1, StepFrequency = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly TextBlock _excerptTime = Ui.Text("0:00:00", wrap: false);
+    private readonly Button _listen = new();
+    private readonly Button _playOriginal = new() { IsEnabled = false };
+    private readonly Button _playProcessed = new() { IsEnabled = false };
+    private readonly Button _stopPlaying = new() { Content = "■" };
+
+    private readonly Button _export;
+    private readonly Button _prepare = new();
+    private readonly Button _stop = new() { IsEnabled = false };
+    private readonly Button _showResult = new() { IsEnabled = false };
+    private readonly Button _clean = new();
+    private readonly TextBlock _status = Ui.Text("");
+    private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 100, Value = 0 };
+    private readonly TextBlock _logText = new()
+    {
+        TextWrapping = TextWrapping.Wrap,
+        IsTextSelectionEnabled = true,
+        FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+        FontSize = 12,
+    };
+    private readonly ScrollViewer _logScroll = new()
+    {
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        MinHeight = 120,
+    };
+
+    public MainWindow(string? film)
+    {
+        _filmArgument = film;
+
+        // The engine gives the settings (and where they are saved), the
+        // default values and the fixed lists.
+        try
+        {
+            var result = _engine.Run(["info"]);
+            _info = result.First<EngineInfo>();
+            if (_info is null)
+            {
+                _engineProblem = result.ErrorText;
+            }
+        }
+        catch (EngineStartException e)
+        {
+            _engineProblem = $"{_engine.Command.FileName}: {e.Message}";
+        }
+        _settings = new Settings(
+            (System.Text.Json.Nodes.JsonObject?)_info?.Settings.DeepClone() ?? [],
+            _info?.Defaults ?? [],
+            _info?.SettingsFile);
+        var preference = _settings.Text("language");
+        string language;
+        (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
+        _t = Translator.Load(_engine, language);
+
+        Title = "Boost voices 5.1";
+        SystemBackdrop = new MicaBackdrop();
+        SetUpWindowFrame();
+
+        _codec = Ui.Combo(CodecLabels(), Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec"))));
+        _quality = Ui.Combo([_t.T("best"), _t.T("fast (2× shorter)")], _settings.Number("overlap") >= 4 ? 0 : 1);
+        _export = Ui.AccentButton(_t.T("Start the export"));
+        _logTimer = NewTimer(150, ShowLog);
+        _filmTimer = NewTimer(500, async () => await ProbeFilmAsync());
+
+        BuildProcessingTab();
+        Content = BuildFrame();
+        ApplyTheme(_settings.Text("theme"));
+        LoadControls();
+
+        AppWindow.Closing += OnWindowClosing;
+        Closed += (_, _) => CleanUp();
+        if (Content is FrameworkElement root)
+        {
+            root.Loaded += async (_, _) => await OnFirstShownAsync();
+        }
+    }
+
+    private IEnumerable<string> CodecLabels()
+    {
+        var labels = _info?.List("codecs") ?? [];
+        return labels.Count == Settings.Codecs.Count ? labels : Settings.Codecs;
+    }
+
+    private DispatcherQueueTimer NewTimer(int milliseconds, Action tick)
+    {
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(milliseconds);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => tick();
+        return timer;
+    }
+
+    private static void Restart(DispatcherQueueTimer timer)
+    {
+        timer.Stop();
+        timer.Start();
+    }
+
+    /// <summary>Runs <paramref name="action"/> on the thread of the window (engine lines arrive on other threads).</summary>
+    private void OnWindowThread(Action action) => DispatcherQueue.TryEnqueue(() => action());
+
+    private async Task OnFirstShownAsync()
+    {
+        if (_engineProblem is not null)
+        {
+            await ShowMessageAsync(_t.T("ERROR:"), _engineProblem);
+        }
+        if (_unsupportedLanguage is not null)
+        {
+            await ShowMessageAsync(_t.T("Language not available"),
+                _t.T("No translation is available for the language of your system ({code}). English is used instead.", ("code", _unsupportedLanguage)));
+        }
+        if (!string.IsNullOrEmpty(_filmArgument))
+        {
+            _film.Text = _filmArgument;
+        }
+    }
+
+    // ------------------------------------------------------------- frame
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    private IntPtr Handle => WinRT.Interop.WindowNative.GetWindowHandle(this);
+
+    private double Scale
+    {
+        get
+        {
+            var dpi = GetDpiForWindow(Handle);
+            return dpi == 0 ? 1.0 : dpi / 96.0;
+        }
+    }
+
+    /// <summary>Initial size (in the scale of the screen), minimum size and icon.</summary>
+    private void SetUpWindowFrame()
+    {
+        var scale = Scale;
+        var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+        var width = Math.Min((int)(1100 * scale), area.Width);
+        var height = Math.Min((int)(1000 * scale), area.Height);
+        AppWindow.Resize(new SizeInt32(width, height));
+        AppWindow.Move(new PointInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2));
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = (int)(760 * scale);
+            presenter.PreferredMinimumHeight = (int)(560 * scale);
+        }
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        if (File.Exists(icon))
+        {
+            AppWindow.SetIcon(icon);
+        }
+    }
+
+    private Grid BuildFrame()
+    {
+        var root = new Grid();
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = Ui.Star() });
+
+        // The tabs, and the ☰ menu at the end of their row (the menu button of
+        // the Linux title bar), which holds the Preferences.
+        var bar = new SelectorBar { Margin = new Thickness(16, 4, 0, 0) };
+        var tabs = new (string Label, FrameworkElement Content)[]
+        {
+            (_t.T("Processing"), _processingTab), (_t.T("Help"), BuildHelpTab()), (_t.T("About"), BuildAboutTab()),
+        };
+        foreach (var (label, _) in tabs)
+        {
+            bar.Items.Add(new SelectorBarItem { Text = label });
+        }
+        var content = new Grid();
+        foreach (var (_, panel) in tabs)
+        {
+            panel.Visibility = Visibility.Collapsed;
+            content.Children.Add(panel);
+        }
+        bar.SelectionChanged += (sender, _) =>
+        {
+            var index = sender.Items.IndexOf(sender.SelectedItem);
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].Content.Visibility = Ui.ShownIf(i == index);
+            }
+        };
+        bar.SelectedItem = bar.Items[0];
+        tabs[0].Content.Visibility = Visibility.Visible;
+
+        var preferences = new MenuFlyoutItem { Text = _t.T("Preferences") };
+        preferences.Click += async (_, _) => await OpenPreferencesAsync();
+        var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
+        menu.Items.Add(preferences);
+        var menuButton = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE700", FontSize = 16 },
+            Flyout = menu,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 4, 16, 0),
+        };
+        ToolTipService.SetToolTip(menuButton, _t.T("Menu"));
+        AutomationProperties.SetName(menuButton, _t.T("Menu"));
+
+        var header = new Grid();
+        header.Children.Add(bar);
+        header.Children.Add(menuButton);
+        Ui.Place(root, header, row: 0);
+        Ui.Place(root, content, row: 1);
+        return root;
+    }
+
+    // -------------------------------------------------- Processing tab
+
+    private void BuildProcessingTab()
+    {
+        // Two parts, as in the Linux window: the form, which scrolls on a
+        // small screen, and the bottom (buttons, status, progress, log),
+        // always visible.
+        _processingTab.Padding = new Thickness(24, 12, 24, 16);
+        _processingTab.RowSpacing = 10;
+        foreach (var height in new[] { Ui.Star(3), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, Ui.Star(1) })
+        {
+            _processingTab.RowDefinitions.Add(new RowDefinition { Height = height });
+        }
+
+        var form = new StackPanel { Spacing = 12, Padding = new Thickness(0, 0, 16, 8) };
+        Ui.Place(_processingTab, new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, row: 0);
+
+        // Film, track, output file.
+        var files = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto);
+        Ui.Rows(files, 3);
+        _film.PlaceholderText = _t.T("Choose a film (5.1, stereo or mono track)");
+        _film.TextChanged += (_, _) => Restart(_filmTimer);
+        var chooseFilm = new Button { Content = _t.T("Choose…") };
+        chooseFilm.Click += async (_, _) =>
+        {
+            if (await PickFilmAsync() is { } path)
+            {
+                _film.Text = path;
+            }
+        };
+        AutomationProperties.SetName(chooseFilm, _t.T("Choose the film"));
+        var trackRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        trackRow.Children.Add(_track);
+        // Says when a pseudo 5.1 track will be built (stereo, mono track).
+        _track.SelectionChanged += (_, _) =>
+        {
+            if (!Busy && _probe is not null && _track.SelectedIndex >= 0 && _track.SelectedIndex < _probe.Tracks.Count)
+            {
+                var chosen = _probe.Tracks[_track.SelectedIndex];
+                SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 5.1, stereo or mono track."), error: !chosen.Usable);
+            }
+        };
+        trackRow.Children.Add(_duration);
+        var chooseOutput = new Button { Content = _t.T("Choose…") };
+        chooseOutput.Click += async (_, _) =>
+        {
+            if (await PickOutputAsync() is { } path)
+            {
+                _output.Text = path;
+            }
+        };
+        AutomationProperties.SetName(chooseOutput, _t.T("Save the processed film"));
+        Ui.Place(files, Ui.Text(_t.T("Film:"), wrap: false), row: 0);
+        Ui.Place(files, _film, row: 0, column: 1);
+        Ui.Place(files, chooseFilm, row: 0, column: 2);
+        var trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
+        Tip(_t.T("The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), trackLabel, _track);
+        Ui.Place(files, trackLabel, row: 1);
+        Ui.Place(files, trackRow, row: 1, column: 1, columnSpan: 2);
+        var outputLabel = Ui.Text(_t.T("Output file:"), wrap: false);
+        Tip(_t.T("The film written with the processed track. You can also type another name or folder here."), outputLabel, _output);
+        Ui.Place(files, outputLabel, row: 2);
+        Ui.Place(files, _output, row: 2, column: 1);
+        Ui.Place(files, chooseOutput, row: 2, column: 2);
+        form.Children.Add(files);
+
+        // Voice and ducking (left), final levels (right).
+        var columns = Ui.Columns(Ui.Star(), GridLength.Auto, Ui.Star());
+        Ui.Rows(columns, 1);
+        var left = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(80));
+        var right = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(80));
+        var r = 0;
+        Ui.Rows(left, 9);
+        Ui.Place(left, Ui.Title(_t.T("Voice (Centre channel)")), row: r++, columnSpan: 3);
+        SliderRow(left, r++, _t.T("Ambiance kept in the Centre:"), "ambiance_db", -40, 0, 0.5, "dB",
+            tip: _t.T("How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre."));
+        _eq.Content = _t.T("Clarity EQ on the voice:");
+        var eqTip = _t.T("Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.");
+        SliderRow(left, r++, null, "eq_strength", 0, 100, 5, "%", decimals: 0, labelElement: _eq, tip: eqTip);
+        _voiceProcessing.Content = _t.T("Even voice level (normalisation, compressor, limiter)");
+        Tip(_t.T("Brings the voice to an even loudness (normalisation, compressor, limiter): quiet lines are raised, loud ones held back."), _voiceProcessing);
+        Ui.Place(left, _voiceProcessing, row: r++, columnSpan: 3);
+        Ui.Place(left, Ui.Title(_t.T("Lower the ambiance while people speak (fronts and rears)")), row: r++, columnSpan: 3);
+        _duck.Content = _t.T("Enable ducking");
+        Tip(_t.T("Lowers the music and effects of the other channels (fronts and rears) while someone speaks, so that the voice stands out."), _duck);
+        Ui.Place(left, _duck, row: r++, columnSpan: 3);
+        SliderRow(left, r++, _t.T("Reduction during dialogue:"), "duck_db", -30, 0, 0.5, "dB",
+            tip: _t.T("How much the fronts and rears are lowered during the dialogue. 0 dB = no lowering."));
+        SliderRow(left, r++, _t.T("Voice detection threshold:"), "duck_threshold_db", -60, -10, 1, "dB",
+            tip: _t.T("Level of the separated voice above which it counts as speech. Lower it if quiet lines are missed; raise it if the ambiance drops while nobody speaks."));
+
+        Ui.Rows(right, 8);
+        Ui.Place(right, Ui.Title(_t.T("Final level of each channel (after every effect)")), row: 0, columnSpan: 3);
+        var names = _info?.List("channels") is { Count: 6 } channels ? channels : ["FL", "FR", "C", "LFE", "BL", "BR"];
+        for (var i = 0; i < 6; i++)
+        {
+            _finalLevels[i] = SliderRow(right, i + 1, _t.T("{name}:", ("name", names[i])), null, -24, 6, 0.5, "dB",
+                tip: _t.T("Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged."));
+        }
+        SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS",
+            tip: _t.T("Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips."));
+
+        Ui.Place(columns, left, row: 0);
+        var separator = new Border { Width = 1, Margin = new Thickness(8, 0, 8, 0) };
+        if (Ui.TryGetResource("DividerStrokeColorDefaultBrush") is Brush divider)
+        {
+            separator.Background = divider;
+        }
+        Ui.Place(columns, separator, row: 0, column: 1);
+        Ui.Place(columns, right, row: 0, column: 2);
+        form.Children.Add(columns);
+
+        // Format, separation quality, graphics card, original tracks.
+        var options = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        var codecLabel = Ui.Text(_t.T("Format:"), wrap: false);
+        Tip(_t.T("Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file."), codecLabel, _codec);
+        options.Children.Add(codecLabel);
+        options.Children.Add(_codec);
+        var qualityLabel = Ui.Text(_t.T("Separation quality:"), wrap: false);
+        Tip(_t.T("Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean."), qualityLabel, _quality);
+        options.Children.Add(qualityLabel);
+        options.Children.Add(_quality);
+        _gpu.Content = _t.T("Graphics card");
+        Tip(_t.T("Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it."), _gpu);
+        _keepOriginal.Content = _t.T("Keep the original audio tracks");
+        Tip(_t.T("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one)."), _keepOriginal);
+        options.Children.Add(_gpu);
+        options.Children.Add(_keepOriginal);
+        form.Children.Add(options);
+
+        // The 30-second excerpt.
+        var excerpt = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto);
+        Ui.Rows(excerpt, 1);
+        _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
+        _listen.Content = _t.T("Listen to 30 s");
+        ToolTipService.SetToolTip(_listen, _t.T("Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute)."));
+        _listen.Click += (_, _) => StartTask("preview");
+        _playOriginal.Content = _t.T("▶ Original");
+        _playOriginal.Click += async (_, _) => await PlayAsync(_excerpt?.Original);
+        _playProcessed.Content = _t.T("▶ Processed");
+        _playProcessed.Click += async (_, _) => await PlayAsync(_excerpt?.Processed);
+        _stopPlaying.Click += (_, _) => StopPlaying();
+        Tip(_t.T("Plays the original excerpt, to compare."), _playOriginal);
+        Tip(_t.T("Plays the processed excerpt."), _playProcessed);
+        Tip(_t.T("Stops playback."), _stopPlaying);
+        var excerptLabel = Ui.Text(_t.T("Excerpt from:"), wrap: false);
+        Tip(_t.T("Moment of the film where the 30-second excerpt starts."), excerptLabel, _excerptStart, _excerptTime);
+        Ui.Place(excerpt, excerptLabel, row: 0);
+        Ui.Place(excerpt, _excerptStart, row: 0, column: 1);
+        Ui.Place(excerpt, _excerptTime, row: 0, column: 2);
+        Ui.Place(excerpt, _listen, row: 0, column: 3);
+        Ui.Place(excerpt, _playOriginal, row: 0, column: 4);
+        Ui.Place(excerpt, _playProcessed, row: 0, column: 5);
+        Ui.Place(excerpt, _stopPlaying, row: 0, column: 6);
+        Ui.Place(_processingTab, excerpt, row: 1);
+
+        // Buttons.
+        var buttons = new Grid();
+        var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        _export.Click += (_, _) => StartTask("export");
+        Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed)."), _export);
+        _prepare.Content = _t.T("Prepare");
+        ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film"));
+        _prepare.Click += (_, _) => StartTask("prepare");
+        _stop.Content = _t.T("Stop");
+        _stop.Click += (_, _) => StopTask();
+        Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
+        var advanced = new Button { Content = _t.T("Advanced settings…") };
+        advanced.Click += async (_, _) => await OpenAdvancedSettingsAsync();
+        Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder."), advanced);
+        var reset = new Button { Content = _t.T("Reset") };
+        Tip(_t.T("Puts every setting back to its default value (the model and the work folder are kept)."), reset);
+        reset.Click += (_, _) =>
+        {
+            _settings.Reset();
+            LoadControls();
+            SetStatus(_t.T("Default settings restored."));
+        };
+        _showResult.Content = _t.T("Show the result");
+        _showResult.Click += (_, _) => ShowInExplorer(_output.Text.Trim());
+        Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
+        _clean.Content = _t.T("Clean up");
+        ToolTipService.SetToolTip(_clean, _t.T("Delete this film's work files (about 5 GB for 2 hours)"));
+        _clean.Click += (_, _) => StartTask("clean");
+        foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, reset, _showResult, _clean })
+        {
+            leftButtons.Children.Add(element);
+        }
+        var quit = new Button { Content = _t.T("Quit"), HorizontalAlignment = HorizontalAlignment.Right };
+        quit.Click += async (_, _) => await RequestCloseAsync();
+        buttons.Children.Add(leftButtons);
+        buttons.Children.Add(quit);
+        Ui.Place(_processingTab, buttons, row: 2);
+
+        Ui.Place(_processingTab, _status, row: 3);
+        Ui.Place(_processingTab, _progress, row: 4);
+
+        // The log: selectable, copied in one click, scrolls by itself.
+        var logPanel = new Grid { RowSpacing = 6 };
+        logPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        logPanel.RowDefinitions.Add(new RowDefinition { Height = Ui.Star() });
+        var copy = new Button { Content = _t.T("Copy the log"), HorizontalAlignment = HorizontalAlignment.Right };
+        copy.Click += (_, _) => CopyLog();
+        var logHeader = new Grid();
+        logHeader.Children.Add(Ui.Title(_t.T("Log")));
+        logHeader.Children.Add(copy);
+        Ui.Place(logPanel, logHeader, row: 0);
+        _logScroll.Content = _logText;
+        var logBorder = new Border
+        {
+            Child = _logScroll,
+            Padding = new Thickness(8),
+            CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1),
+        };
+        if (Ui.TryGetResource("ControlStrokeColorDefaultBrush") is Brush stroke)
+        {
+            logBorder.BorderBrush = stroke;
+        }
+        Ui.Place(logPanel, logBorder, row: 1);
+        Ui.Place(_processingTab, logPanel, row: 5);
+    }
+
+    /// <summary>The same tooltip on several elements (a control and its label).</summary>
+    private static void Tip(string text, params FrameworkElement[] elements)
+    {
+        foreach (var element in elements)
+        {
+            ToolTipService.SetToolTip(element, text);
+        }
+    }
+
+    /// <summary>
+    /// A label, a slider and its value. With <paramref name="setting"/>, the
+    /// slider is bound to that setting (read by <see cref="LoadControls"/>,
+    /// written at once when it moves).
+    /// </summary>
+    private Slider SliderRow(Grid grid, int row, string? label, string? setting, double minimum, double maximum,
+        double step, string unit, int decimals = 1, FrameworkElement? labelElement = null, string? tip = null)
+    {
+        var slider = new Slider
+        {
+            Minimum = minimum,
+            Maximum = maximum,
+            StepFrequency = step,
+            SnapsTo = SliderSnapsTo.StepValues,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            MinWidth = 140,
+            IsThumbToolTipEnabled = false,
+        };
+        var value = Ui.Text(Settings.Format(minimum, unit, decimals), dim: true, wrap: false);
+        value.HorizontalAlignment = HorizontalAlignment.Right;
+        slider.ValueChanged += (_, e) =>
+        {
+            value.Text = Settings.Format(e.NewValue, unit, decimals);
+            if (setting is not null)
+            {
+                _settings.SetNumber(setting, e.NewValue);
+            }
+        };
+        var header = labelElement ?? Ui.Text(label ?? "", wrap: false);
+        if (tip is not null)
+        {
+            Tip(tip, header, slider);
+        }
+        Ui.Place(grid, header, row: row);
+        Ui.Place(grid, slider, row: row, column: 1);
+        Ui.Place(grid, value, row: row, column: 2);
+        if (setting is not null)
+        {
+            _sliders[setting] = slider;
+        }
+        if (label is not null)
+        {
+            AutomationProperties.SetName(slider, Ui.Header(label));
+        }
+        return slider;
+    }
+
+    /// <summary>Shows the settings in the controls.</summary>
+    private void LoadControls()
+    {
+        foreach (var (name, slider) in _sliders)
+        {
+            slider.Value = Math.Clamp(_settings.Number(name), slider.Minimum, slider.Maximum);
+        }
+        for (var i = 0; i < 6; i++)
+        {
+            _finalLevels[i].Value = Math.Clamp(_settings.FinalLevel(i), _finalLevels[i].Minimum, _finalLevels[i].Maximum);
+        }
+        _eq.IsChecked = _settings.Flag("eq_enabled");
+        _voiceProcessing.IsChecked = _settings.Flag("voice_processing");
+        _duck.IsChecked = _settings.Flag("duck_enabled");
+        _gpu.IsChecked = _settings.Flag("use_gpu");
+        _keepOriginal.IsChecked = _settings.Flag("keep_original_audio");
+        _codec.SelectedIndex = Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec")));
+        _quality.SelectedIndex = _settings.Number("overlap") >= 4 ? 0 : 1;
+    }
+
+    /// <summary>Takes the values of the controls that are not bound live, then saves the settings.</summary>
+    private void SaveControls()
+    {
+        for (var i = 0; i < 6; i++)
+        {
+            _settings.SetFinalLevel(i, _finalLevels[i].Value);
+        }
+        _settings.SetFlag("eq_enabled", _eq.IsChecked == true);
+        _settings.SetFlag("voice_processing", _voiceProcessing.IsChecked == true);
+        _settings.SetFlag("duck_enabled", _duck.IsChecked == true);
+        _settings.SetFlag("use_gpu", _gpu.IsChecked == true);
+        _settings.SetFlag("keep_original_audio", _keepOriginal.IsChecked == true);
+        _settings.SetText("codec", Settings.Codecs[Math.Max(0, _codec.SelectedIndex)]);
+        _settings.SetNumber("overlap", _quality.SelectedIndex == 1 ? 2 : 4);
+        _settings.Save();
+    }
+
+    // ------------------------------------------------------------- film
+
+    /// <summary>Reads the tracks of the film (the engine's probe command).</summary>
+    private async Task ProbeFilmAsync()
+    {
+        var path = _film.Text.Trim();
+        _probe = null;
+        _excerpt = null;
+        _playOriginal.IsEnabled = _playProcessed.IsEnabled = false;
+        _track.Items.Clear();
+        _duration.Text = "";
+        if (path.Length == 0 || !File.Exists(path))
+        {
+            UpdateButtons();
+            return;
+        }
+        EngineResult result;
+        try
+        {
+            result = await _engine.RunAsync(["probe", path, "--language", _t.Language]);
+        }
+        catch (EngineStartException e)
+        {
+            SetStatus(e.Message, error: true);
+            return;
+        }
+        if (_film.Text.Trim() != path)
+        {
+            return; // The film changed meanwhile.
+        }
+        if (result.First<Probed>() is not { } probe)
+        {
+            SetStatus(result.ErrorText, error: true);
+            UpdateButtons();
+            return;
+        }
+        _probe = probe;
+        foreach (var track in probe.Tracks)
+        {
+            _track.Items.Add(track.Description);
+        }
+        _track.SelectedIndex = Math.Max(0, probe.FirstUsable);
+        _duration.Text = _t.T("Duration {d}", ("d", probe.DurationText));
+        _excerptStart.Maximum = Math.Max(1, probe.Duration - 30);
+        _excerptStart.Value = Math.Min(_excerptStart.Maximum, probe.Duration / 3);
+        // The output follows the film unless the user chose another one.
+        var output = _output.Text.Trim();
+        if (output.Length == 0 || output == _lastDefaultOutput)
+        {
+            _output.Text = probe.DefaultOutput;
+        }
+        _lastDefaultOutput = probe.DefaultOutput;
+        if (probe.FirstUsable < 0)
+        {
+            SetStatus(_t.T("This file has no 5.1, stereo or mono track."), error: true);
+        }
+        else
+        {
+            SetStatus(probe.Prepared ? _t.T("Separation done ✔") : probe.Tracks[probe.FirstUsable].Note);
+        }
+        UpdateButtons();
+    }
+
+    private static string Hms(double seconds)
+    {
+        var s = (long)Math.Round(Math.Max(0, seconds));
+        return $"{s / 3600}:{s % 3600 / 60:00}:{s % 60:00}";
+    }
+
+    // ------------------------------------------------------- the engine
+
+    private bool Busy => _run is not null;
+
+    private void UpdateButtons()
+    {
+        var ready = _probe is { FirstUsable: >= 0 } && !Busy;
+        _export.IsEnabled = ready;
+        _prepare.IsEnabled = ready;
+        _listen.IsEnabled = ready;
+        _clean.IsEnabled = _probe is not null && !Busy;
+        _stop.IsEnabled = Busy;
+        _showResult.IsEnabled = File.Exists(_output.Text.Trim());
+    }
+
+    /// <summary>
+    /// Starts the engine for <paramref name="command"/> (prepare, preview,
+    /// export, clean) on the film and track of the form, with the current
+    /// settings.
+    /// </summary>
+    private void StartTask(string command)
+    {
+        if (Busy || _probe is null)
+        {
+            return;
+        }
+        SaveControls();
+        var film = _film.Text.Trim();
+        var arguments = new List<string>
+        {
+            command, film, "--track", (_track.SelectedIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--language", _t.Language,
+        };
+        if (_settings.File is { } file && File.Exists(file))
+        {
+            arguments.AddRange(["--settings", file]);
+        }
+        if (command == "export" && _output.Text.Trim() is { Length: > 0 } output)
+        {
+            arguments.AddRange(["--out", output]);
+        }
+        if (command == "preview")
+        {
+            StopPlaying();
+            arguments.AddRange(["--start", ((int)_excerptStart.Value).ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        }
+        try
+        {
+            _run = _engine.Start(arguments, line => OnWindowThread(() => OnEngineLine(line)),
+                line => OnWindowThread(() => { if (line.Trim().Length > 0) { AppendLog(line); } }));
+        }
+        catch (EngineStartException e)
+        {
+            SetStatus(e.Message, error: true);
+            return;
+        }
+        _runCommand = command;
+        _progress.Value = 0;
+        SetStatus("");
+        UpdateButtons();
+        var run = _run;
+        _ = run.Completion.ContinueWith(task => OnWindowThread(() => OnTaskEnded(run, task.Result)), TaskScheduler.Default);
+    }
+
+    private async void OnEngineLine(string line)
+    {
+        switch (EngineEvent.Parse(line))
+        {
+            case LogLine log:
+                AppendLog(log.Text);
+                break;
+            case ProgressMade progress:
+                _progress.Value = Math.Clamp(progress.Fraction * 100, 0, 100);
+                _status.Text = progress.Message;
+                break;
+            case Question question when _run is { } run:
+                // The first line is the title of the dialog, the rest its text.
+                var parts = question.Text.Split('\n', 2);
+                var yes = await ConfirmAsync(parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : "",
+                    _t.T("Continue on the processor"));
+                run.Answer(yes);
+                break;
+            case PreviewReady preview:
+                _excerpt = (preview.Original, preview.Processed);
+                _playOriginal.IsEnabled = _playProcessed.IsEnabled = true;
+                SetStatus(_t.T("Excerpt ready: playing the processed result."));
+                await PlayAsync(preview.Processed);
+                break;
+            case Done done:
+                if (_runCommand == "export" && !string.IsNullOrEmpty(done.Output))
+                {
+                    // The file really written: it can differ from the one chosen
+                    // when that folder could not be written to.
+                    _output.Text = done.Output;
+                }
+                SetStatus(_runCommand switch
+                {
+                    "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),
+                    "clean" => _t.T("Work files deleted."),
+                    "prepare" => _t.T("Separation ready: listen to excerpts, adjust, then start the export."),
+                    _ => _t.T("Separation done ✔"),
+                });
+                _progress.Value = 100;
+                break;
+            case EngineError error:
+                AppendLog($"{_t.T("ERROR:")} {error.Message}");
+                SetStatus(error.Message, error: true);
+                break;
+            default:
+                if (line.Trim().Length > 0 && !line.TrimStart().StartsWith('{'))
+                {
+                    AppendLog(line);
+                }
+                break;
+        }
+    }
+
+    private void OnTaskEnded(EngineRun run, int exitCode)
+    {
+        if (!ReferenceEquals(run, _run))
+        {
+            return;
+        }
+        _run = null;
+        if (run.Killed)
+        {
+            _progress.Value = 0;
+            SetStatus(_t.T("Stopped."));
+        }
+        UpdateButtons();
+        _ = exitCode;
+    }
+
+    private void StopTask()
+    {
+        if (_run is { } run)
+        {
+            SetStatus(_t.T("Stopping…"));
+            run.Kill();
+        }
+    }
+
+    private void SetStatus(string text, bool error = false)
+    {
+        _status.Text = text;
+        _status.Foreground = error && Ui.TryGetResource("SystemFillColorCriticalBrush") is Brush critical
+            ? critical
+            : Ui.TryGetResource("TextFillColorPrimaryBrush") as Brush;
+    }
+
+    // -------------------------------------------------------------- log
+
+    private void AppendLog(string line)
+    {
+        _log.AppendLine(line);
+        if (!_logTimer.IsRunning)
+        {
+            _logTimer.Start();
+        }
+    }
+
+    private void ShowLog()
+    {
+        _logText.Text = _log.ToString().TrimEnd();
+        _logScroll.UpdateLayout();
+        _logScroll.ChangeView(null, _logScroll.ScrollableHeight, null, disableAnimation: true);
+    }
+
+    private void CopyLog()
+    {
+        var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        package.SetText(_log.ToString());
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+    }
+
+    // ---------------------------------------------------------- excerpt
+
+    /// <summary>Plays a WAV file with the ffplay shipped next to the engine (no window).</summary>
+    private async Task PlayAsync(string? file)
+    {
+        StopPlaying();
+        if (string.IsNullOrEmpty(file) || !File.Exists(file))
+        {
+            return;
+        }
+        var ffplay = Path.Combine(Path.GetDirectoryName(_engine.Command.FileName) ?? AppContext.BaseDirectory, "ffplay.exe");
+        if (!File.Exists(ffplay))
+        {
+            await ShowMessageAsync(_t.T("ERROR:"), ffplay);
+            return;
+        }
+        var start = new ProcessStartInfo(ffplay) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in new[] { "-nodisp", "-autoexit", "-loglevel", "quiet", file })
+        {
+            start.ArgumentList.Add(argument);
+        }
+        try
+        {
+            _player = Process.Start(start);
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            await ShowMessageAsync(_t.T("ERROR:"), e.Message);
+        }
+    }
+
+    private void StopPlaying()
+    {
+        try
+        {
+            if (_player is { HasExited: false })
+            {
+                _player.Kill();
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // Already stopped.
+        }
+        _player = null;
+    }
+
+    // ------------------------------------------------------------ theme
+
+    /// <summary>The theme chosen in the Preferences, for the dialogs too.</summary>
+    private ElementTheme CurrentTheme => (Content as FrameworkElement)?.RequestedTheme ?? ElementTheme.Default;
+
+    /// <summary>"system" (follows Windows), "dark" or "light", applied at once.</summary>
+    private void ApplyTheme(string theme)
+    {
+        var requested = theme switch
+        {
+            "dark" => ElementTheme.Dark,
+            "light" => ElementTheme.Light,
+            _ => ElementTheme.Default,
+        };
+        if (Content is FrameworkElement root)
+        {
+            root.RequestedTheme = requested;
+        }
+        AppWindow.TitleBar.PreferredTheme = requested switch
+        {
+            ElementTheme.Dark => TitleBarTheme.Dark,
+            ElementTheme.Light => TitleBarTheme.Light,
+            _ => TitleBarTheme.UseDefaultAppMode,
+        };
+    }
+
+    // ---------------------------------------------------------- closing
+
+    private async void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_closeConfirmed || !Busy)
+        {
+            return;
+        }
+        args.Cancel = true;
+        await RequestCloseAsync();
+    }
+
+    private async Task RequestCloseAsync()
+    {
+        if (Busy && !await ConfirmAsync(_t.T("A processing is running"),
+                _t.T("If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time."),
+                _t.T("Quit"), _t.T("Continue the processing")))
+        {
+            return;
+        }
+        _closeConfirmed = true;
+        Close();
+    }
+
+    private void CleanUp()
+    {
+        StopPlaying();
+        _run?.Kill();
+        SaveControls();
+    }
+}
