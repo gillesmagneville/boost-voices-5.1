@@ -32,15 +32,15 @@ Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il 
 
 ## Téléchargement
 
-**Dernière version : [v1.2.0](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.2.0)** — la version Linux est un projet séparé, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
+**Dernière version : [v1.2.1](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.2.1)** — la version Linux est un projet séparé, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
 
 **Windows 10 (version 1809 ou ultérieure) et Windows 11 — 64 bits**
 
-[Télécharger `boost-voices-1.2.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.2.0/boost-voices-1.2.0-setup.exe)
+[Télécharger `boost-voices-1.2.1-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.2.1/boost-voices-1.2.1-setup.exe)
 
 Lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Le programme apparaît ensuite dans le menu Démarrer (*Boost voices 5.1*) et dans le menu *Ouvrir avec* des fichiers vidéo.
 
-L'installeur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur *Informations complémentaires*, puis *Exécuter quand même*. Son empreinte `.sha256` est sur la page de la version (`Get-FileHash boost-voices-1.2.0-setup.exe` dans PowerShell).
+L'installeur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur *Informations complémentaires*, puis *Exécuter quand même*. Son empreinte `.sha256` est sur la page de la version (`Get-FileHash boost-voices-1.2.1-setup.exe` dans PowerShell).
 
 Pour désinstaller : *Paramètres › Applications › Applications installées › Boost voices 5.1 › Désinstaller*.
 

@@ -343,9 +343,13 @@ public sealed partial class MainWindow : Window
         Ui.Place(files, Ui.Text(_t.T("Film:"), wrap: false), row: 0);
         Ui.Place(files, _film, row: 0, column: 1);
         Ui.Place(files, chooseFilm, row: 0, column: 2);
-        Ui.Place(files, Ui.Text(_t.T("Audio track:"), wrap: false), row: 1);
+        var trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
+        Tip(_t.T("The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), trackLabel, _track);
+        Ui.Place(files, trackLabel, row: 1);
         Ui.Place(files, trackRow, row: 1, column: 1, columnSpan: 2);
-        Ui.Place(files, Ui.Text(_t.T("Output file:"), wrap: false), row: 2);
+        var outputLabel = Ui.Text(_t.T("Output file:"), wrap: false);
+        Tip(_t.T("The film written with the processed track. You can also type another name or folder here."), outputLabel, _output);
+        Ui.Place(files, outputLabel, row: 2);
         Ui.Place(files, _output, row: 2, column: 1);
         Ui.Place(files, chooseOutput, row: 2, column: 2);
         form.Children.Add(files);
@@ -358,26 +362,33 @@ public sealed partial class MainWindow : Window
         var r = 0;
         Ui.Rows(left, 9);
         Ui.Place(left, Ui.Title(_t.T("Voice (Centre channel)")), row: r++, columnSpan: 3);
-        SliderRow(left, r++, _t.T("Ambiance kept in the Centre:"), "ambiance_db", -40, 0, 0.5, "dB");
+        SliderRow(left, r++, _t.T("Ambiance kept in the Centre:"), "ambiance_db", -40, 0, 0.5, "dB",
+            tip: _t.T("How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre."));
         _eq.Content = _t.T("Clarity EQ on the voice:");
-        ToolTipService.SetToolTip(_eq, _t.T("Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright."));
-        SliderRow(left, r++, null, "eq_strength", 0, 100, 5, "%", decimals: 0, labelElement: _eq);
+        var eqTip = _t.T("Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.");
+        SliderRow(left, r++, null, "eq_strength", 0, 100, 5, "%", decimals: 0, labelElement: _eq, tip: eqTip);
         _voiceProcessing.Content = _t.T("Even voice level (normalisation, compressor, limiter)");
+        Tip(_t.T("Brings the voice to an even loudness (normalisation, compressor, limiter): quiet lines are raised, loud ones held back."), _voiceProcessing);
         Ui.Place(left, _voiceProcessing, row: r++, columnSpan: 3);
         Ui.Place(left, Ui.Title(_t.T("Lower the ambiance while people speak (fronts and rears)")), row: r++, columnSpan: 3);
         _duck.Content = _t.T("Enable ducking");
+        Tip(_t.T("Lowers the music and effects of the other channels (fronts and rears) while someone speaks, so that the voice stands out."), _duck);
         Ui.Place(left, _duck, row: r++, columnSpan: 3);
-        SliderRow(left, r++, _t.T("Reduction during dialogue:"), "duck_db", -30, 0, 0.5, "dB");
-        SliderRow(left, r++, _t.T("Voice detection threshold:"), "duck_threshold_db", -60, -10, 1, "dB");
+        SliderRow(left, r++, _t.T("Reduction during dialogue:"), "duck_db", -30, 0, 0.5, "dB",
+            tip: _t.T("How much the fronts and rears are lowered during the dialogue. 0 dB = no lowering."));
+        SliderRow(left, r++, _t.T("Voice detection threshold:"), "duck_threshold_db", -60, -10, 1, "dB",
+            tip: _t.T("Level of the separated voice above which it counts as speech. Lower it if quiet lines are missed; raise it if the ambiance drops while nobody speaks."));
 
         Ui.Rows(right, 8);
         Ui.Place(right, Ui.Title(_t.T("Final level of each channel (after every effect)")), row: 0, columnSpan: 3);
         var names = _info?.List("channels") is { Count: 6 } channels ? channels : ["FL", "FR", "C", "LFE", "BL", "BR"];
         for (var i = 0; i < 6; i++)
         {
-            _finalLevels[i] = SliderRow(right, i + 1, _t.T("{name}:", ("name", names[i])), null, -24, 6, 0.5, "dB");
+            _finalLevels[i] = SliderRow(right, i + 1, _t.T("{name}:", ("name", names[i])), null, -24, 6, 0.5, "dB",
+                tip: _t.T("Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged."));
         }
-        SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS");
+        SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS",
+            tip: _t.T("Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips."));
 
         Ui.Place(columns, left, row: 0);
         var separator = new Border { Width = 1, Margin = new Thickness(8, 0, 8, 0) };
@@ -391,12 +402,18 @@ public sealed partial class MainWindow : Window
 
         // Format, separation quality, graphics card, original tracks.
         var options = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        options.Children.Add(Ui.Text(_t.T("Format:"), wrap: false));
+        var codecLabel = Ui.Text(_t.T("Format:"), wrap: false);
+        Tip(_t.T("Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file."), codecLabel, _codec);
+        options.Children.Add(codecLabel);
         options.Children.Add(_codec);
-        options.Children.Add(Ui.Text(_t.T("Separation quality:"), wrap: false));
+        var qualityLabel = Ui.Text(_t.T("Separation quality:"), wrap: false);
+        Tip(_t.T("Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean."), qualityLabel, _quality);
+        options.Children.Add(qualityLabel);
         options.Children.Add(_quality);
         _gpu.Content = _t.T("Graphics card");
+        Tip(_t.T("Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it."), _gpu);
         _keepOriginal.Content = _t.T("Keep the original audio tracks");
+        Tip(_t.T("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one)."), _keepOriginal);
         options.Children.Add(_gpu);
         options.Children.Add(_keepOriginal);
         form.Children.Add(options);
@@ -413,7 +430,12 @@ public sealed partial class MainWindow : Window
         _playProcessed.Content = _t.T("▶ Processed");
         _playProcessed.Click += async (_, _) => await PlayAsync(_excerpt?.Processed);
         _stopPlaying.Click += (_, _) => StopPlaying();
-        Ui.Place(excerpt, Ui.Text(_t.T("Excerpt from:"), wrap: false), row: 0);
+        Tip(_t.T("Plays the original excerpt, to compare."), _playOriginal);
+        Tip(_t.T("Plays the processed excerpt."), _playProcessed);
+        Tip(_t.T("Stops playback."), _stopPlaying);
+        var excerptLabel = Ui.Text(_t.T("Excerpt from:"), wrap: false);
+        Tip(_t.T("Moment of the film where the 30-second excerpt starts."), excerptLabel, _excerptStart, _excerptTime);
+        Ui.Place(excerpt, excerptLabel, row: 0);
         Ui.Place(excerpt, _excerptStart, row: 0, column: 1);
         Ui.Place(excerpt, _excerptTime, row: 0, column: 2);
         Ui.Place(excerpt, _listen, row: 0, column: 3);
@@ -426,14 +448,18 @@ public sealed partial class MainWindow : Window
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         _export.Click += (_, _) => StartTask("export");
+        Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed)."), _export);
         _prepare.Content = _t.T("Prepare");
         ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film"));
         _prepare.Click += (_, _) => StartTask("prepare");
         _stop.Content = _t.T("Stop");
         _stop.Click += (_, _) => StopTask();
+        Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
         var advanced = new Button { Content = _t.T("Advanced settings…") };
         advanced.Click += async (_, _) => await OpenAdvancedSettingsAsync();
+        Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder."), advanced);
         var reset = new Button { Content = _t.T("Reset") };
+        Tip(_t.T("Puts every setting back to its default value (the model and the work folder are kept)."), reset);
         reset.Click += (_, _) =>
         {
             _settings.Reset();
@@ -442,6 +468,7 @@ public sealed partial class MainWindow : Window
         };
         _showResult.Content = _t.T("Show the result");
         _showResult.Click += (_, _) => ShowInExplorer(_output.Text.Trim());
+        Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Delete this film's work files (about 5 GB for 2 hours)"));
         _clean.Click += (_, _) => StartTask("clean");
@@ -484,13 +511,22 @@ public sealed partial class MainWindow : Window
         Ui.Place(_processingTab, logPanel, row: 5);
     }
 
+    /// <summary>The same tooltip on several elements (a control and its label).</summary>
+    private static void Tip(string text, params FrameworkElement[] elements)
+    {
+        foreach (var element in elements)
+        {
+            ToolTipService.SetToolTip(element, text);
+        }
+    }
+
     /// <summary>
     /// A label, a slider and its value. With <paramref name="setting"/>, the
     /// slider is bound to that setting (read by <see cref="LoadControls"/>,
     /// written at once when it moves).
     /// </summary>
     private Slider SliderRow(Grid grid, int row, string? label, string? setting, double minimum, double maximum,
-        double step, string unit, int decimals = 1, FrameworkElement? labelElement = null)
+        double step, string unit, int decimals = 1, FrameworkElement? labelElement = null, string? tip = null)
     {
         var slider = new Slider
         {
@@ -513,6 +549,10 @@ public sealed partial class MainWindow : Window
             }
         };
         var header = labelElement ?? Ui.Text(label ?? "", wrap: false);
+        if (tip is not null)
+        {
+            Tip(tip, header, slider);
+        }
         Ui.Place(grid, header, row: row);
         Ui.Place(grid, slider, row: row, column: 1);
         Ui.Place(grid, value, row: row, column: 2);

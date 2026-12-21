@@ -32,15 +32,15 @@ No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 
 
 ## Download
 
-**Latest release: [v1.2.0](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.2.0)** — the Linux version is a separate project, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
+**Latest release: [v1.2.1](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.2.1)** — the Linux version is a separate project, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
 
 **Windows 10 (version 1809 or later) and Windows 11 — 64-bit**
 
-[Download `boost-voices-1.2.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.2.0/boost-voices-1.2.0-setup.exe)
+[Download `boost-voices-1.2.1-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.2.1/boost-voices-1.2.1-setup.exe)
 
 Run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). The program then appears in the Start menu (*Boost voices 5.1*) and in the *Open with* menu of video files.
 
-The installer is not signed: if SmartScreen shows "Windows protected your PC", click *More info*, then *Run anyway*. Its `.sha256` fingerprint is on the release page (`Get-FileHash boost-voices-1.2.0-setup.exe` in PowerShell).
+The installer is not signed: if SmartScreen shows "Windows protected your PC", click *More info*, then *Run anyway*. Its `.sha256` fingerprint is on the release page (`Get-FileHash boost-voices-1.2.1-setup.exe` in PowerShell).
 
 To uninstall: *Settings › Apps › Installed apps › Boost voices 5.1 › Uninstall*.
 

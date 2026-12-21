@@ -6,6 +6,12 @@ Toutes les modifications notables de **Boost voices 5.1 pour Windows** sont cons
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**. Les numéros de version suivent ceux de la version Linux, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux) : un même numéro signifie un même traitement audio.
 
+## [1.2.1] - 2026-12-21
+
+### Ajouté
+
+- **Infobulles sur tous les réglages et boutons** (sauf les évidents comme Choisir…, Quitter et Copier le journal), dans la fenêtre principale, les réglages avancés et les Préférences, dans les 4 langues.
+
 ## [1.2.0] - 2026-12-21
 
 Nouvelle version mineure qui regroupe les nouveautés des versions 1.1.0 et 1.1.1, sans autre changement :

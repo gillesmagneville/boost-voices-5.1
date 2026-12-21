@@ -177,31 +177,33 @@ public sealed partial class MainWindow
         }
         var grid = Ui.Columns(GridLength.Auto, Ui.Pixels(240), Ui.Pixels(90));
         Ui.Rows(grid, 14);
-        var rows = new (string Label, string Setting, double Min, double Max, double Step, string Unit)[]
+        var rows = new (string Label, string Setting, double Min, double Max, double Step, string Unit, string Tip)[]
         {
-            (_t.T("Voice loudness before compression:"), "loudness1_lufs", -40, -10, 0.5, "LUFS"),
-            (_t.T("Compressor threshold:"), "comp_threshold_db", -60, 0, 0.5, "dB"),
-            (_t.T("Compression ratio:"), "comp_ratio", 1, 10, 0.1, ": 1"),
-            (_t.T("Attack:"), "comp_attack_ms", 1, 100, 1, "ms"),
-            (_t.T("Release:"), "comp_release_ms", 20, 1000, 10, "ms"),
-            (_t.T("Final voice loudness:"), "loudness2_lufs", -40, -10, 0.5, "LUFS"),
-            (_t.T("Voice limiter threshold:"), "voice_limit_db", -12, 0, 0.5, "dB"),
-            (_t.T("Voice peak level:"), "voice_ceiling_db", -6, 0, 0.1, "dB"),
-            (_t.T("Ducking: longest pause within dialogue:"), "duck_max_pause", 0.2, 5, 0.1, "s"),
-            (_t.T("Ducking: fade-down time:"), "duck_fade_down", 0, 2, 0.05, "s"),
-            (_t.T("Ducking: fade-up time:"), "duck_fade_up", 0, 2, 0.05, "s"),
+            (_t.T("Voice loudness before compression:"), "loudness1_lufs", -40, -10, 0.5, "LUFS", _t.T("Voice loudness aimed at before the compressor (average over the whole film).")),
+            (_t.T("Compressor threshold:"), "comp_threshold_db", -60, 0, 0.5, "dB", _t.T("Level above which the compressor reduces the voice.")),
+            (_t.T("Compression ratio:"), "comp_ratio", 1, 10, 0.1, ": 1", _t.T("How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.")),
+            (_t.T("Attack:"), "comp_attack_ms", 1, 100, 1, "ms", _t.T("How fast the compressor reacts when the voice gets louder.")),
+            (_t.T("Release:"), "comp_release_ms", 20, 1000, 10, "ms", _t.T("How fast the compressor lets go when the voice gets quieter.")),
+            (_t.T("Final voice loudness:"), "loudness2_lufs", -40, -10, 0.5, "LUFS", _t.T("Voice loudness aimed at after the compressor.")),
+            (_t.T("Voice limiter threshold:"), "voice_limit_db", -12, 0, 0.5, "dB", _t.T("Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.")),
+            (_t.T("Voice peak level:"), "voice_ceiling_db", -6, 0, 0.1, "dB", _t.T("Highest peak of the processed voice.")),
+            (_t.T("Ducking: longest pause within dialogue:"), "duck_max_pause", 0.2, 5, 0.1, "s", _t.T("Silences between lines shorter than this do not raise the ambiance again.")),
+            (_t.T("Ducking: fade-down time:"), "duck_fade_down", 0, 2, 0.05, "s", _t.T("Time taken to lower the ambiance when speech starts.")),
+            (_t.T("Ducking: fade-up time:"), "duck_fade_up", 0, 2, 0.05, "s", _t.T("Time taken to raise the ambiance again after the speech.")),
         };
         var sliders = new List<(string Setting, Slider Slider)>();
         for (var i = 0; i < rows.Length; i++)
         {
-            var (label, setting, min, max, step, unit) = rows[i];
+            var (label, setting, min, max, step, unit, tip) = rows[i];
             var slider = new Slider { Minimum = min, Maximum = max, StepFrequency = step, IsThumbToolTipEnabled = false };
             var decimals = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
             var value = Ui.Text("", dim: true, wrap: false);
             slider.ValueChanged += (_, e) => value.Text = Settings.Format(e.NewValue, unit, decimals);
             slider.Value = Math.Clamp(_settings.Number(setting), min, max);
             value.Text = Settings.Format(slider.Value, unit, decimals);
-            Ui.Place(grid, Ui.Text(label, wrap: false), row: i);
+            var header = Ui.Text(label, wrap: false);
+            Tip(tip, header, slider);
+            Ui.Place(grid, header, row: i);
             Ui.Place(grid, slider, row: i, column: 1);
             Ui.Place(grid, value, row: i, column: 2);
             sliders.Add((setting, slider));
@@ -211,9 +213,16 @@ public sealed partial class MainWindow
         var model = new TextBox { Text = _settings.Text("model_path") };
         var work = new TextBox { Text = _settings.Text("work_dir") };
         var r = rows.Length;
-        foreach (var (label, box) in new[] { (_t.T("Name of the new track:"), title), (_t.T("Model (bandit.onnx):"), model), (_t.T("Work folder:"), work) })
+        foreach (var (label, box, tip) in new[]
         {
-            Ui.Place(grid, Ui.Text(label, wrap: false), row: r);
+            (_t.T("Name of the new track:"), title, _t.T("Name of the new audio track, shown by players.")),
+            (_t.T("Model (bandit.onnx):"), model, _t.T("Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it.")),
+            (_t.T("Work folder:"), work, _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).")),
+        })
+        {
+            var header = Ui.Text(label, wrap: false);
+            Tip(tip, header, box);
+            Ui.Place(grid, header, row: r);
             Ui.Place(grid, box, row: r++, column: 1, columnSpan: 2);
         }
 
@@ -266,6 +275,7 @@ public sealed partial class MainWindow
         var combo = Ui.Combo(Translator.Preferences.Select(_t.LanguageName),
             Math.Max(0, Translator.Preferences.ToList().IndexOf(string.IsNullOrEmpty(current) ? "system" : current)),
             Ui.Header(_t.T("Language:")));
+        Tip(_t.T("Language of the interface and of the manual."), combo);
         var notice = Ui.Text(_t.T("Restart the application to apply this change of language."), dim: true);
         notice.Visibility = Visibility.Collapsed;
         combo.SelectionChanged += (_, _) =>
@@ -283,6 +293,7 @@ public sealed partial class MainWindow
         var themes = new[] { "system", "dark", "light" };
         var theme = Ui.Combo([_t.T("System theme"), _t.T("Dark"), _t.T("Light")],
             Math.Max(0, Array.IndexOf(themes, _settings.Text("theme"))), Ui.Header(_t.T("Theme:")));
+        Tip(_t.T("Colours of the interface: those of the system, dark or light."), theme);
         theme.SelectionChanged += (_, _) =>
         {
             var chosen = themes[Math.Max(0, theme.SelectedIndex)];
@@ -301,6 +312,7 @@ public sealed partial class MainWindow
             var currentPrecision = _settings.Text("precision");
             var precision = Ui.Combo(labels, Math.Max(0, ids.ToList().IndexOf(currentPrecision)),
                 Ui.Header(_t.T("Calculation precision:")));
+            Tip(_t.T("Number format used by the separation model on the graphics card. Automatic picks the fastest one for this computer."), precision);
             precision.SelectionChanged += (_, _) =>
             {
                 _settings.SetText("precision", ids[Math.Max(0, precision.SelectedIndex)]);
