@@ -415,7 +415,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     prev.append(&preview_pos);
     let preview_btn = gtk::Button::with_label(t("Listen to 30 s"));
     preview_btn.set_tooltip_text(Some(t(
-        "Renders a 30-second excerpt with the current settings, then plays it",
+        "Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute).",
     )));
     let play_orig = gtk::Button::with_label(t("▶ Original"));
     let play_proc = gtk::Button::with_label(t("▶ Processed"));
@@ -1125,7 +1125,7 @@ fn refresh(a: &App) {
     } else {
         t("Prepare")
     });
-    w.preview_btn.set_sensitive(!busy && sep_done);
+    w.preview_btn.set_sensitive(!busy && has_job);
     w.play_orig.set_sensitive(has_prev);
     w.play_proc.set_sensitive(has_prev);
     w.stop.set_sensitive(busy);
@@ -1156,9 +1156,15 @@ fn start(a: &App, task: Task) {
     let pos = a.0.preview_pos.value();
     progress.state.lock().unwrap().interactive = true;
     let handle = std::thread::spawn(move || -> Result<String> {
-        pipeline::extract_centre(&job, &progress)?;
+        // A quick listen separates only its excerpt when the whole film is
+        // not separated yet (see `pipeline::preview`).
+        if !matches!(task, Task::Preview) {
+            pipeline::extract_centre(&job, &progress)?;
+        }
         ensure_ort()?;
-        pipeline::separate(&job, &progress)?;
+        if !matches!(task, Task::Preview) {
+            pipeline::separate(&job, &progress)?;
+        }
         match task {
             Task::Prepare => {
                 progress.log(&format!(

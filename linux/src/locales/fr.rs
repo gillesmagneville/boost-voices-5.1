@@ -43,10 +43,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Excerpt from:", "Extrait à partir de :"),
     ("Listen to 30 s", "Écouter 30 s"),
-    (
-        "Renders a 30-second excerpt with the current settings, then plays it",
-        "Prépare un extrait de 30 s avec les réglages actuels, puis le joue",
-    ),
     ("▶ Original", "▶ Original"),
     ("▶ Processed", "▶ Traité"),
     ("Start the export", "Lancer l'export"),
@@ -491,5 +487,26 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Stereo track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
         "Piste stéréo : une pseudo-piste 5.1 est construite à partir d'elle (voix au Centre, ambiance autour).",
+    ),
+    (
+        "Excerpt already separated: reused.",
+        "Extrait déjà séparé : réutilisé.",
+    ),
+    ("Extracting the excerpt", "Extraction de l'extrait"),
+    (
+        "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
+        "Écoute rapide : le niveau de la voix est mesuré sur cet extrait seulement ; l'export le mesure sur tout le film.",
+    ),
+    (
+        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
+        "Écoute rapide : le film entier n'est pas encore séparé, seul cet extrait l'est donc ({start} à {end}). « Préparer » ou l'export séparent tout le film.",
+    ),
+    (
+        "Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute).",
+        "Produit un extrait de 30 secondes avec les réglages actuels, puis le joue. Avant « Préparer », seul cet extrait est séparé (environ une minute).",
+    ),
+    (
+        "Voice separation of the excerpt",
+        "Séparation des voix de l'extrait",
     ),
 ];

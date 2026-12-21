@@ -43,10 +43,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Excerpt from:", "Fragmento a partir de:"),
     ("Listen to 30 s", "Escuchar 30 s"),
-    (
-        "Renders a 30-second excerpt with the current settings, then plays it",
-        "Genera un fragmento de 30 segundos con los ajustes actuales y luego lo reproduce",
-    ),
     ("▶ Original", "▶ Original"),
     ("▶ Processed", "▶ Procesado"),
     ("Start the export", "Iniciar la exportación"),
@@ -500,5 +496,26 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Stereo track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
         "Pista estéreo: a partir de ella se crea una pista pseudo 5.1 (voces en el Centro, ambiente alrededor).",
+    ),
+    (
+        "Excerpt already separated: reused.",
+        "Fragmento ya separado: reutilizado.",
+    ),
+    ("Extracting the excerpt", "Extrayendo el fragmento"),
+    (
+        "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
+        "Escucha rápida: el nivel de la voz se mide solo en este fragmento; la exportación lo mide en toda la película.",
+    ),
+    (
+        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
+        "Escucha rápida: la película entera aún no está separada, así que solo se separa este fragmento ({start} a {end}). «Preparar» o la exportación separan toda la película.",
+    ),
+    (
+        "Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute).",
+        "Genera un fragmento de 30 segundos con los ajustes actuales y luego lo reproduce. Antes de «Preparar», solo se separa este fragmento (alrededor de un minuto).",
+    ),
+    (
+        "Voice separation of the excerpt",
+        "Separación de voces del fragmento",
     ),
 ];

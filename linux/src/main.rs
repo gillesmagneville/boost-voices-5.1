@@ -170,9 +170,13 @@ fn cli(args: Vec<String>) -> Result<()> {
         "{}",
         tf("Work folder: {dir}", &[("dir", &job.work_dir().display())])
     );
-    pipeline::extract_centre(&job, &progress)?;
+    if preview.is_none() {
+        pipeline::extract_centre(&job, &progress)?;
+    }
     ensure_ort()?;
-    pipeline::separate(&job, &progress)?;
+    if preview.is_none() {
+        pipeline::separate(&job, &progress)?;
+    }
     if let Some(t0) = preview {
         let (a, b) = pipeline::preview(&job, t0, 30.0, &progress)?;
         eprintln!(

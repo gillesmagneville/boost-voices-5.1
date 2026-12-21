@@ -6,6 +6,13 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [1.1.1] - 2026-12-21
+
+### Modifié
+
+- **« Écouter 30 s » fonctionne avant « Préparer ».** Le bouton restait grisé (avec « ▶ Original » et « ▶ Traité ») tant que le film entier n'était pas séparé, ce qui prend des heures. Il est maintenant disponible dès qu'un film est chargé : si le film entier n'est pas encore séparé, seules les 30 secondes choisies le sont (avec 3 secondes autour), environ une minute sur une carte graphique ; le niveau de la voix est alors mesuré sur l'extrait. L'extrait séparé est conservé : réécouter au même endroit avec d'autres réglages est immédiat.
+- Une voix trop faible pour être mesurée (sous −60 LUFS, aucune parole) ne reçoit plus un gain de +40 dB.
+
 ## [1.1.0] - 2026-12-21
 
 ### Ajouté

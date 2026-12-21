@@ -6,6 +6,13 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [1.1.1] - 2026-12-21
+
+### Changed
+
+- **“Listen to 30 s” works before “Prepare”.** The button used to stay greyed out (with “▶ Original” and “▶ Processed”) until the whole film had been separated, which takes hours. It is now available as soon as a film is loaded: if the whole film is not separated yet, only the chosen 30 seconds are (with 3 seconds around them), about a minute on a graphics card; the voice level is then measured on the excerpt. The separated excerpt is kept, so listening again at the same place with other settings is immediate.
+- A voice too quiet to be measured (below −60 LUFS, no speech) no longer gets a +40 dB gain.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
