@@ -406,7 +406,7 @@ public sealed partial class MainWindow : Window
         Ui.Rows(excerpt, 1);
         _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
         _listen.Content = _t.T("Listen to 30 s");
-        ToolTipService.SetToolTip(_listen, _t.T("Renders a 30-second excerpt with the current settings, then plays it"));
+        ToolTipService.SetToolTip(_listen, _t.T("Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute)."));
         _listen.Click += (_, _) => StartTask("preview");
         _playOriginal.Content = _t.T("▶ Original");
         _playOriginal.Click += async (_, _) => await PlayAsync(_excerpt?.Original);

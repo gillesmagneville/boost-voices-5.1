@@ -297,9 +297,16 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
             "Work folder: {dir}",
             &[("dir", &job.work_dir().display())],
         ));
-        pipeline::extract_centre(&job, p)?;
+        // A quick listen separates only its excerpt when the whole film is
+        // not separated yet (see `pipeline::preview`).
+        let full = command != "preview";
+        if full {
+            pipeline::extract_centre(&job, p)?;
+        }
         ensure_ort()?;
-        pipeline::separate(&job, p)?;
+        if full {
+            pipeline::separate(&job, p)?;
+        }
         match command.as_str() {
             "preview" => {
                 let (a, b) = pipeline::preview(&job, start, 30.0, p)?;

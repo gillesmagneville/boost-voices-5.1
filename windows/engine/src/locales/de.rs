@@ -43,10 +43,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Excerpt from:", "Ausschnitt ab:"),
     ("Listen to 30 s", "30 s anhören"),
-    (
-        "Renders a 30-second excerpt with the current settings, then plays it",
-        "Erstellt einen 30-Sekunden-Ausschnitt mit den aktuellen Einstellungen und spielt ihn ab",
-    ),
     ("▶ Original", "▶ Original"),
     ("▶ Processed", "▶ Bearbeitet"),
     ("Start the export", "Export starten"),
@@ -488,5 +484,26 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Stereo track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
         "Stereo-Spur: Daraus wird eine Pseudo-5.1-Spur erstellt (Stimmen im Center, Atmosphäre ringsum).",
+    ),
+    (
+        "Excerpt already separated: reused.",
+        "Ausschnitt bereits getrennt: wiederverwendet.",
+    ),
+    ("Extracting the excerpt", "Ausschnitt wird extrahiert"),
+    (
+        "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
+        "Schnelles Anhören: Der Stimmpegel wird nur in diesem Ausschnitt gemessen; der Export misst ihn im ganzen Film.",
+    ),
+    (
+        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
+        "Schnelles Anhören: Der ganze Film ist noch nicht getrennt, daher nur dieser Ausschnitt ({start} bis {end}). „Vorbereiten“ oder der Export trennen den ganzen Film.",
+    ),
+    (
+        "Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute).",
+        "Erstellt einen 30-Sekunden-Ausschnitt mit den aktuellen Einstellungen und spielt ihn ab. Vor „Vorbereiten“ wird nur dieser Ausschnitt getrennt (etwa eine Minute).",
+    ),
+    (
+        "Voice separation of the excerpt",
+        "Stimmtrennung des Ausschnitts",
     ),
 ];

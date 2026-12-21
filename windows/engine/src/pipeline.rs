@@ -182,14 +182,7 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
             &[("n", &job.stream.channels)]
         ));
     }
-    // Stereo or mono: the voices are separated from the sum of the channels,
-    // and become the Centre of the 5.1 track built (see `upmix_graph`).
-    let pan = match job.stream.channels {
-        1 => "pan=mono|c0=c0",
-        2 => "pan=mono|c0=0.5*c0+0.5*c1",
-        _ if job.stream.layout.starts_with("5.1") => "pan=mono|c0=FC",
-        _ => "pan=mono|c0=c2",
-    };
+    let pan = centre_pan(job);
     if job.stream.is_upmix() {
         progress.log(upmix_log(job.stream.channels));
     }
@@ -214,6 +207,136 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     )?;
     fs::write(ok, b"ok")?;
     Ok(())
+}
+
+/// The channel given to the separation model. Stereo or mono: the voices are
+/// separated from the sum of the channels, and become the Centre of the 5.1
+/// track built (see `upmix_graph`).
+fn centre_pan(job: &Job) -> &'static str {
+    match job.stream.channels {
+        1 => "pan=mono|c0=c0",
+        2 => "pan=mono|c0=0.5*c0+0.5*c1",
+        _ if job.stream.layout.starts_with("5.1") => "pan=mono|c0=FC",
+        _ => "pan=mono|c0=c2",
+    }
+}
+
+/// Where the separated voice and ambiance come from: the whole film (after
+/// “Prepare”), or only an excerpt separated for a quick listen.
+struct Source {
+    dir: PathBuf,
+    /// Time in the film of the first sample of the separated files.
+    offset: f64,
+    /// Length of the separated files, in seconds.
+    duration: f64,
+    excerpt: bool,
+}
+
+impl Source {
+    fn whole(job: &Job) -> Self {
+        Source {
+            dir: job.work_dir(),
+            offset: 0.0,
+            duration: job.info.duration,
+            excerpt: false,
+        }
+    }
+    fn files(&self) -> SepFiles {
+        SepFiles::in_dir(&self.dir)
+    }
+    /// A stretch of the film, in the time of the separated files.
+    fn local(&self, range: Option<(f64, f64)>) -> Option<(f64, f64)> {
+        range.map(|(t0, len)| ((t0 - self.offset).max(0.0), len))
+    }
+}
+
+/// Seconds of film separated on each side of an excerpt, so that its edges
+/// are separated as well as the rest.
+const EXCERPT_MARGIN: f64 = 3.0;
+
+/// Separates only the stretch of the film around an excerpt, for a quick
+/// listen before the whole film is separated. Kept in the work folder, so
+/// listening again at the same place with other settings is immediate.
+fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<Source> {
+    if !job.stream.usable() {
+        bail!(tf(
+            "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
+            &[("n", &job.stream.channels)]
+        ));
+    }
+    let a = (t0 - EXCERPT_MARGIN).max(0.0);
+    let b = (t0 + len + EXCERPT_MARGIN).min(job.info.duration.max(t0 + len));
+    let dir = job.work_dir().join("extrait");
+    let src = Source {
+        dir: dir.clone(),
+        offset: a,
+        duration: b - a,
+        excerpt: true,
+    };
+    let files = src.files();
+    let key = format!(
+        "{a:.3}|{b:.3}|{}|{}|{}",
+        job.settings.overlap,
+        job.settings.precision.short(),
+        job.settings.use_gpu
+    );
+    let key_file = dir.join("extrait.txt");
+    if files.done.exists() && fs::read_to_string(&key_file).ok().as_deref() == Some(key.as_str()) {
+        progress.log(t("Excerpt already separated: reused."));
+        return Ok(src);
+    }
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir)
+        .with_context(|| tf("cannot create {dir}", &[("dir", &dir.display())]))?;
+    progress.log(&tf(
+        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
+        &[("start", &crate::hms(a)), ("end", &crate::hms(b))],
+    ));
+    if job.stream.is_upmix() {
+        progress.log(upmix_log(job.stream.channels));
+    }
+    ffmpeg::run(
+        &[
+            s("-ss"),
+            format!("{a:.3}"),
+            s("-t"),
+            format!("{:.3}", b - a),
+            s("-i"),
+            job.input.to_string_lossy().into(),
+            s("-map"),
+            format!("0:a:{}", job.stream.audio_index),
+            s("-af"),
+            format!("{},aresample={MODEL_SR}", centre_pan(job)),
+            s("-c:a"),
+            s("pcm_f32le"),
+            s("-f"),
+            s("f32le"),
+            files.input.to_string_lossy().into(),
+        ],
+        b - a,
+        progress,
+        t("Extracting the excerpt"),
+    )?;
+    let (mut session, device, precision) = open_separation_model(job, progress)?;
+    progress.log(&tf(
+        "Voice separation on: {device}",
+        &[("device", &device.label)],
+    ));
+    progress.log(&tf(
+        "Model precision: {precision}",
+        &[("precision", &precision.short())],
+    ));
+    for w in separate::take_ort_warnings() {
+        progress.log(&w);
+    }
+    progress.begin_step(t("Voice separation of the excerpt"));
+    separate::separate(&mut session, &files, job.settings.overlap, progress)?;
+    progress.end_step();
+    for w in separate::take_ort_warnings() {
+        progress.log(&w);
+    }
+    fs::write(&key_file, key)?;
+    Ok(src)
 }
 
 /// Opens the model in the precision asked for. In automatic mode on a
@@ -579,13 +702,12 @@ fn centre_settings(job: &Job) -> Settings {
 }
 
 /// Loudness gains of the centre chain (measured on the whole film, cached).
-fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
+fn centre_gains(job: &Job, src: &Source, progress: &Progress) -> Result<(f64, f64)> {
     let set = &centre_settings(job);
     if !set.voice_processing {
         return Ok((0.0, 0.0));
     }
-    let work = job.work_dir();
-    let files = SepFiles::in_dir(&work);
+    let files = src.files();
     let key = format!(
         "v2|{:?}|{}|{:?}|{}|{}|{}|{}|{}|{}|{}|{}",
         set.ambiance_db,
@@ -600,7 +722,7 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
         set.comp_release_ms,
         set.loudness2_lufs
     );
-    let cache = work.join("sonie.txt");
+    let cache = src.dir.join("sonie.txt");
     if let Ok(c) = fs::read_to_string(&cache) {
         let mut l = c.lines();
         if l.next() == Some(key.as_str()) {
@@ -612,7 +734,7 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
             }
         }
     }
-    let dur = job.info.duration;
+    let dur = src.duration;
     let measure = |stage: u8, gains: (f64, f64), label: &str| -> Result<f64> {
         let mut args = raw_inputs(&files, None);
         args.extend([
@@ -630,10 +752,19 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
         let err = ffmpeg::run(&args, dur, progress, label)?;
         ffmpeg::parse_integrated(&err)
     };
+    // No voice at all (below −60 LUFS): no gain, rather than raising the
+    // noise by 40 dB.
+    let gain = |target: f32, i: f64| {
+        if i < -60.0 {
+            0.0
+        } else {
+            (target as f64 - i).clamp(-40.0, 40.0)
+        }
+    };
     let i1 = measure(1, (0.0, 0.0), t("Measuring the voice loudness (1/2)"))?;
-    let g1 = (set.loudness1_lufs as f64 - i1).clamp(-40.0, 40.0);
+    let g1 = gain(set.loudness1_lufs, i1);
     let i2 = measure(2, (g1, 0.0), t("Measuring the voice loudness (2/2)"))?;
-    let g2 = (set.loudness2_lufs as f64 - i2).clamp(-40.0, 40.0);
+    let g2 = gain(set.loudness2_lufs, i2);
     progress.log(&tf(
         "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
         &[
@@ -643,6 +774,11 @@ fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
             ("g2", &format!("{g2:+.1}")),
         ],
     ));
+    if src.excerpt {
+        progress.log(t(
+            "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
+        ));
+    }
     fs::write(&cache, format!("{key}\n{g1}\n{g2}\n"))?;
     Ok((g1, g2))
 }
@@ -657,13 +793,13 @@ fn control_path(centre: &Path) -> PathBuf {
 /// (`control_path`) for the ducking.
 fn render_centre(
     job: &Job,
+    src: &Source,
     out: &Path,
     range: Option<(f64, f64)>,
     progress: &Progress,
 ) -> Result<()> {
-    let files = SepFiles::in_dir(&job.work_dir());
-    let gains = centre_gains(job, progress)?;
-    let mut args = raw_inputs(&files, range);
+    let gains = centre_gains(job, src, progress)?;
+    let mut args = raw_inputs(&src.files(), src.local(range));
     args.extend([
         s("-filter_complex"),
         centre_graph_with_control(&centre_settings(job), job.sr(), gains),
@@ -801,6 +937,7 @@ fn upmix_graph(channels: u32, sr: u32) -> String {
 /// limiter and final levels, and streams the result into `writer_args`.
 fn mix(
     job: &Job,
+    src: &Source,
     centre: &Path,
     range: Option<(f64, f64)>,
     writer_args: Vec<String>,
@@ -822,9 +959,9 @@ fn mix(
     dec_args.extend([s("-i"), job.input.to_string_lossy().into()]);
     if job.stream.is_upmix() {
         // The separated voice, over the same stretch of the film.
-        let files = SepFiles::in_dir(&job.work_dir());
+        let files = src.files();
         dec_args.extend([s("-f"), s("f32le"), s("-ar"), s(MODEL_SR), s("-ac"), s("1")]);
-        if let Some((t0, len)) = range {
+        if let Some((t0, len)) = src.local(range) {
             dec_args.extend([s("-ss"), format!("{t0:.3}"), s("-t"), format!("{len:.3}")]);
         }
         dec_args.extend([
@@ -1137,7 +1274,8 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     let output = writable_output(job, progress)?;
     let work = job.work_dir();
     let centre = work.join("centre_traite.f32");
-    render_centre(job, &centre, None, progress)?;
+    let src = Source::whole(job);
+    render_centre(job, &src, &centre, None, progress)?;
     let tmp_out = partial_name(&output);
     let mut job2 = Job {
         input: job.input.clone(),
@@ -1154,6 +1292,7 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     progress.begin_step(&label);
     let r = mix(
         &job2,
+        &src,
         &centre,
         None,
         args,
@@ -1197,12 +1336,20 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
 }
 
 /// Renders a 30 s excerpt, original and processed, as WAV files to listen to.
+/// Before the whole film is separated, only the excerpt is (a minute or so).
 pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(PathBuf, PathBuf)> {
     let work = job.work_dir();
+    fs::create_dir_all(&work)
+        .with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
     let centre = work.join("apercu_centre.f32");
     let orig = work.join("apercu_original.wav");
     let proc_ = work.join("apercu_traite.wav");
     let t0 = t0.clamp(0.0, (job.info.duration - len).max(0.0));
+    let src = if SepFiles::in_dir(&work).done.exists() {
+        Source::whole(job)
+    } else {
+        separate_excerpt(job, t0, len, progress)?
+    };
     ffmpeg::run(
         &[
             s("-ss"),
@@ -1221,7 +1368,7 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
         progress,
         t("Original excerpt"),
     )?;
-    render_centre(job, &centre, Some((t0, len)), progress)?;
+    render_centre(job, &src, &centre, Some((t0, len)), progress)?;
     let mut w = vec![s("-f"), s("f32le"), s("-ar"), s(job.sr()), s("-ac"), s("6")];
     if !job.stream.out_layout().is_empty() {
         w.extend([s("-ch_layout"), job.stream.out_layout()]);
@@ -1235,6 +1382,7 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
     ]);
     mix(
         job,
+        &src,
         &centre,
         Some((t0, len)),
         w,
