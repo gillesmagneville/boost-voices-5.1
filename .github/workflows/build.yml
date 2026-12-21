@@ -18,13 +18,16 @@
 #   windows-app      (Windows) tests the window's core library with that
 #                              engine, runs the engine on a short 5.1 film,
 #                              builds the window, puts everything in one folder
-#   windows-installer (Linux)  builds the NSIS installer from that folder
-#   windows-install  (Windows) installs, checks, starts, uninstalls
+#   windows-installer (Linux)  builds the NSIS installer and the portable zip
+#                              from that folder
+#   windows-install  (Windows) installs, checks, starts, uninstalls; unzips
+#                              and starts the portable version
 #   release          (Linux)   on main or on a v* tag, when vVERSION is not
 #                              published yet: prepares the DRAFT release
-#                              vVERSION with the .deb, the AppImage and the
-#                              Windows installer (tools/draft-release.sh); the
-#                              maintainer reviews it, tries it, publishes it
+#                              vVERSION with the .deb, the AppImage, the
+#                              Windows installer and the portable zip
+#                              (tools/draft-release.sh); the maintainer
+#                              reviews it, tries it, publishes it
 
 name: Build
 
@@ -358,6 +361,8 @@ jobs:
           path: |
             windows/dist/boost-voices-*-setup.exe
             windows/dist/boost-voices-*-setup.exe.sha256
+            windows/dist/boost-voices-*-windows-portable.zip
+            windows/dist/boost-voices-*-windows-portable.zip.sha256
           if-no-files-found: error
 
   windows-install:
@@ -381,6 +386,28 @@ jobs:
           $installer = Get-ChildItem dist\boost-voices-*-setup.exe | Select-Object -First 1
           pwsh -NoProfile -File tools\check-install.ps1 -Installer $installer.FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # The portable version, unzipped in a plain folder: the engine and the
+      # window must start from there, with nothing installed.
+      - name: Portable version (unzip, start, check)
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist\boost-voices-*-windows-portable.zip | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP 'portable'
+          Expand-Archive -Path $zip.FullName -DestinationPath $dir -Force
+          $top = Get-ChildItem $dir -Directory | Select-Object -First 1
+          foreach ($f in 'BoostVoices.exe', 'BoostVoices.pri', 'engine\boost-voices-engine.exe', 'engine\bandit.onnx', 'engine\ffmpeg.exe', 'docs\boost-voices-manual.html') {
+            if (-not (Test-Path (Join-Path $top.FullName $f))) { Write-Host "::error::the portable zip lacks $f"; exit 1 }
+          }
+          & (Join-Path $top.FullName 'engine\boost-voices-engine.exe') --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $log = Join-Path $env:TEMP 'boost-voices-app.log'
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $window = Start-Process -FilePath (Join-Path $top.FullName 'BoostVoices.exe') -PassThru
+          Start-Sleep -Seconds 20
+          if ($window.HasExited) { Write-Host "::error::the portable window stopped by itself (exit code $($window.ExitCode))"; if (Test-Path $log) { Get-Content $log }; exit 1 }
+          Stop-Process -Id $window.Id -Force
+          if ((Test-Path $log) -and (Get-Content $log -Raw).Trim()) { Get-Content $log; Write-Host "::error::the portable window logged an unhandled error"; exit 1 }
 
       - name: Show the errors recorded by Windows
         if: failure()
@@ -421,4 +448,5 @@ jobs:
         run: |
           bash ./tools/draft-release.sh "Boost voices 5.1" \
             dist/*.deb dist/*.deb.sha256 dist/*.AppImage dist/*.AppImage.sha256 \
-            dist/boost-voices-*-setup.exe dist/boost-voices-*-setup.exe.sha256
+            dist/boost-voices-*-setup.exe dist/boost-voices-*-setup.exe.sha256 \
+            dist/boost-voices-*-windows-portable.zip dist/boost-voices-*-windows-portable.zip.sha256
