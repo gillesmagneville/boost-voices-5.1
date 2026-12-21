@@ -6,6 +6,8 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [Unreleased]
+
 ## [1.2.3] - 2026-12-21
 
 ### Fixed

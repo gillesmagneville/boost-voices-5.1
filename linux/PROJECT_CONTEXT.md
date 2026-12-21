@@ -106,10 +106,10 @@ packaging/            common.sh (model, ONNX Runtime, cargo build), boost-voices
 debian/               postinst, postrm, copyright
 metainfo/             AppStream metadata
 screenshots/          screenshots of the README
-tools/                model conversion and checks, release-notes.sh
+tools/                model conversion and checks, set-version.sh, release-notes.sh, draft-release.sh
 build-deb.sh          Debian package (fpm)
 build-appimage.sh     AppImage (quick-sharun, ffmpeg included), --test
-.github/workflows/    build.yml: model, tests, .deb, AppImage, release of each new VERSION
+.github/workflows/    build.yml: model, tests, .deb, AppImage, draft release of each new VERSION
 VERSION               the version (read at compile time, see build.rs)
 ```
 
@@ -204,6 +204,7 @@ when relevant, into the four manuals.
 | Packages: `.deb` (fpm) and AppImage (quick-sharun), scripts copied from Planche-Contact | Same build system as the user's other projects; `build-deb.sh` asks major/minor/patch/no-version-change and writes `VERSION` only after a successful build (`--yes` for the CI) |
 | The version is compiled in (`BOOST_VOICES_VERSION`, else `VERSION`) | The package can carry the new version before `VERSION` is updated |
 | CUDA and cuDNN are not shipped | About 3 GB and NVIDIA licence terms; the README gives a one-time `pip` command |
+| **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, `tools/set-version.sh` sets the version everywhere, the CI prepares a **draft** release that the maintainer publishes (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21), to work the same way on all the author's projects; every change is reviewed before `main`, and nothing is published before the maintainer has tried it. Claude never pushes to `main`, never merges and never publishes |
 | GPL-3.0-only | Choice of the user, as for the other projects of the author |
 
 ---

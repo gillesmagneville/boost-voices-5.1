@@ -1,8 +1,13 @@
-#!/bin/bash
-# Prints the release notes of a version (Markdown): its section of
-# CHANGELOG.md, then of CHANGELOG.fr.md, and how to install it.
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# release-notes.sh - prints the notes of a release (Markdown): how to
+# install it, then its section of CHANGELOG.md and of CHANGELOG.fr.md.
+# Fails if either section is missing or empty.
+#
 # Usage: tools/release-notes.sh 0.2.0
 set -euo pipefail
+[ $# -eq 1 ] || { echo "usage: $0 VERSION" >&2; exit 2; }
 v="$1"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -12,6 +17,11 @@ section() {
         found { print }
     ' "$1"
 }
+
+english="$(section "$root/CHANGELOG.md")"
+french="$(section "$root/CHANGELOG.fr.md")"
+[ -n "${english//[[:space:]]/}" ] || { echo "error: CHANGELOG.md has no section [$v], or it is empty" >&2; exit 1; }
+[ -n "${french//[[:space:]]/}" ] || { echo "error: CHANGELOG.fr.md has no section [$v], or it is empty" >&2; exit 1; }
 
 cat << EOF2
 ## Installation
@@ -24,11 +34,11 @@ An NVIDIA graphics card is used when the CUDA 12 and cuDNN 9 libraries are insta
 
 ## English
 
-$(section "$root/CHANGELOG.md")
+${english}
 
 ## Français
 
 *Installation : \`sudo apt install ./boost-voices_${v}_amd64.deb\` (Ubuntu, Debian) ou l'AppImage pour toute distribution.*
 
-$(section "$root/CHANGELOG.fr.md")
+${french}
 EOF2

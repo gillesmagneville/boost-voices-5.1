@@ -6,6 +6,8 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [Non publié]
+
 ## [1.2.3] - 2026-12-21
 
 ### Corrigé

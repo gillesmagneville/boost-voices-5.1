@@ -112,10 +112,10 @@ packaging/            common.sh (modèle, ONNX Runtime, cargo build), boost-voic
 debian/               postinst, postrm, copyright
 metainfo/             métadonnées AppStream
 screenshots/          captures d'écran du README
-tools/                conversion et vérification du modèle, release-notes.sh
+tools/                conversion et vérification du modèle, set-version.sh, release-notes.sh, draft-release.sh
 build-deb.sh          paquet Debian (fpm)
 build-appimage.sh     AppImage (quick-sharun, ffmpeg inclus), --test
-.github/workflows/    build.yml : modèle, tests, .deb, AppImage, release de chaque nouvelle VERSION
+.github/workflows/    build.yml : modèle, tests, .deb, AppImage, release brouillon de chaque nouvelle VERSION
 VERSION               la version (lue à la compilation, voir build.rs)
 ```
 
@@ -213,6 +213,7 @@ dans les deux CHANGELOG et, s'il y a lieu, dans les quatre manuels.
 | Paquets : `.deb` (fpm) et AppImage (quick-sharun), scripts repris de Planche-Contact | Même système de construction que les autres projets de l'auteur ; `build-deb.sh` demande major/minor/patch/no-version-change et n'écrit `VERSION` qu'après une construction réussie (`--yes` pour la CI) |
 | La version est compilée dans le programme (`BOOST_VOICES_VERSION`, sinon `VERSION`) | Le paquet peut porter la nouvelle version avant que `VERSION` soit mis à jour |
 | CUDA et cuDNN ne sont pas livrés | Environ 3 Go et conditions de licence NVIDIA ; le README donne une commande `pip` à lancer une fois |
+| **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, `tools/set-version.sh` met la version partout, la CI prépare une release **brouillon** que le mainteneur publie (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21), pour travailler de la même façon sur tous ses projets ; chaque modification est relue avant `main`, et rien n'est publié avant que le mainteneur l'ait essayé. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
 | GPL-3.0-only | Choix de l'utilisateur, comme pour ses autres projets |
 
 ---
