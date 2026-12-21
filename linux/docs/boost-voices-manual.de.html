@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Boost Voices 5.1 - Vollständiges Handbuch</title>
+    <style>
+        body {
+            font-family: "DejaVu Sans", Arial, sans-serif;
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 20px;
+            line-height: 1.65;
+            background: #f8f9fa;
+        }
+        h1, h2, h3 { color: #1a1a1a; }
+        h1 { font-size: 2.2em; border-bottom: 3px solid #333; padding-bottom: 10px; }
+        h2 { font-size: 1.6em; margin-top: 45px; border-bottom: 1px solid #ccc; padding-bottom: 6px; }
+        h3 { font-size: 1.25em; margin-top: 30px; }
+        code, pre {
+            background: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: "DejaVu Sans Mono", monospace;
+        }
+        pre {
+            padding: 14px;
+            overflow-x: auto;
+            border: 1px solid #ddd;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background: #e9ecef; }
+        .note {
+            background: #fff3cd;
+            border-left: 6px solid #ffc107;
+            padding: 14px 18px;
+            margin: 25px 0;
+        }
+        ul { padding-left: 22px; }
+        a { color: #0066cc; }
+    </style>
+</head>
+<body>
+
+<h1>Boost Voices 5.1 — Vollständiges Handbuch</h1>
+
+<h2>1. Überblick</h2>
+<p><strong>Boost Voices 5.1</strong> macht Dialoge in Filmen mit 5.1-Ton verständlicher, wenn sie von Musik und Geräuschen überdeckt werden. Das Programm verändert weder das Bild noch die Originalspuren: Es fügt dem Film eine <strong>neue 5.1-Tonspur</strong> hinzu, die an erster Stelle steht und von Abspielprogrammen standardmäßig gewählt wird.</p>
+<p>Es gibt zwei Formen:</p>
+<ul>
+    <li><strong>Grafische Oberfläche GTK 4</strong> (<code>boost-voices</code>, Anwendungsmenü)</li>
+    <li><strong>Kommandozeile</strong> (<code>boost-voices --cli</code>)</li>
+</ul>
+<p>Die Bearbeitung bildet ohne Audacity die Kette nach, die von Hand gute Ergebnisse lieferte:</p>
+<ul>
+    <li>der <strong>Center</strong>-Kanal, der die Dialoge trägt, wird von einer künstlichen Intelligenz (Modell <strong>Bandit Plus</strong>) in <em>Stimme</em> einerseits und <em>Musik und Effekte</em> andererseits getrennt; die Atmosphäre wird danach leiser wieder hinzugefügt;</li>
+    <li>die Stimme durchläuft einen <strong>Klarheits-EQ</strong>, eine <strong>Lautheitsnormalisierung</strong>, einen <strong>Kompressor</strong> und einen <strong>Limiter</strong>;</li>
+    <li>die Front- und Rear-Kanäle werden <strong>abgesenkt, während gesprochen wird</strong> (<em>Ducking</em>);</li>
+    <li>jeder Kanal durchläuft einen <strong>Übersteuerungs-Limiter</strong> und erhält dann seinen <strong>Endpegel</strong>, der für jeden Kanal einzeln einstellbar ist.</li>
+</ul>
+<div class="note">
+<strong>Windows:</strong> Die Windows-Version von Boost Voices 5.1 ist ein eigenes Projekt, <a href="https://github.com/gillesmagneville/boost-voices-5.1-windows">boost-voices-5.1-windows</a>, mit eigenem Installationsprogramm und eigenem Handbuch.
+</div>
+
+<h2>2. Unterstützte Dateien und Voraussetzungen</h2>
+<table>
+<tr><th>Element</th><th>Einzelheiten</th></tr>
+<tr><td>Filme</td><td>Jede von ffmpeg lesbare Datei mit einer <strong>5.1-Tonspur (6 Kanäle)</strong>: <code>.mkv</code>, <code>.mp4</code>, <code>.m4v</code>, <code>.mov</code>, <code>.avi</code>, <code>.ts</code>, <code>.m2ts</code>… Eine reine Tonspur (<code>.mka</code>, <code>.ac3</code>, <code>.eac3</code>, <code>.dts</code>, <code>.wav</code>, <code>.flac</code>) eignet sich ebenfalls.</td></tr>
+<tr><td>Stereo- und Mono-Spuren</td><td>Hat der Film keine 5.1-Spur, eignet sich auch eine <strong>Stereo-</strong> oder <strong>Mono-Spur</strong> (alte Filme): Boost Voices erstellt daraus eine <strong>Pseudo-5.1-Spur</strong>. Der Center erhält die getrennte, bearbeitete Stimme; vorne links und rechts die Originalspur ohne die Stimme; hinten das, was sich zwischen links und rechts unterscheidet (Hall, Breite), und etwas Atmosphäre, leicht verzögert (15 bis 30 ms) und oberhalb von 7 kHz abgeschwächt; der LFE die Bässe unter 120 Hz. Danach läuft alles wie bei einem 5.1-Film (Ducking, Limiter, Endpegel). Die Einstellung „Im Center behaltene Atmosphäre“ wird nicht verwendet: Die Atmosphäre liegt bereits in den vorderen Kanälen. Es ist eine Simulation, kein echtes 5.1: Bei einer Mono-Spur bringen die hinteren Kanäle nur etwas Raum. Zuerst wird eine 5.1-Spur gewählt, dann Stereo, dann Mono; im Feld „Tonspur“ lässt sich eine andere wählen.</td></tr>
+<tr><td>Ausgabedatei</td><td>Matroska: <code>.mkv</code>, wenn der Film ein Bild hat, sonst <code>.mka</code>. Die neue Spur ist wahlweise AC3, E-AC3 oder FLAC.</td></tr>
+<tr><td>ffmpeg</td><td>Paket <code>ffmpeg</code> (Abhängigkeit des <code>.deb</code>-Pakets, im AppImage enthalten).</td></tr>
+<tr><td>Grafikkarte</td><td>Optional, aber dringend empfohlen: eine <strong>NVIDIA</strong>-Karte mit den Bibliotheken <strong>CUDA 12</strong> und <strong>cuDNN 9</strong> (siehe §5). Ohne sie läuft die Trennung auf dem Prozessor, viel langsamer.</td></tr>
+<tr><td>Speicherplatz</td><td>Etwa <strong>5 GB</strong> Arbeitsdateien für einen 2-stündigen Film, die am Ende gelöscht werden können (Schaltfläche „Aufräumen“).</td></tr>
+</table>
+
+<h2>3. Grafische Oberfläche (GTK)</h2>
+
+<h3>3.1 Hauptfenster</h3>
+<p>Das Fenster hat drei Registerkarten: <strong>Bearbeitung</strong>, <strong>Hilfe</strong> und <strong>Über</strong>. Die Registerkarte Hilfe öffnet dieses Handbuch im Standardbrowser. Die Schaltfläche ☰ in der Titelleiste führt zu den <strong>Einstellungen</strong> (§3.6). Auf einem kleinen Bildschirm lassen sich die Einstellungen der Registerkarte Bearbeitung rollen, während der untere Teil des Fensters (Schaltflächen, Status, Fortschrittsbalken und Protokoll) immer sichtbar bleibt. Kann der Browser es nicht öffnen, werden der Pfad der Datei und der Grund unter der Schaltfläche angezeigt.</p>
+<p>Ein Film kann auch direkt geöffnet werden: <code>boost-voices "/pfad/zum/film.mkv"</code> oder „Öffnen mit“ Boost Voices 5.1 im Dateimanager.</p>
+
+<p>Fahren Sie mit der Maus über eine Einstellung oder eine Schaltfläche, um eine kurze Erklärung zu sehen. Im Dialog zur Filmauswahl können Sie mehrere Wörter des Namens eingeben, um ihn zu suchen (die Leertaste öffnet nicht mehr die erste gefundene Datei). Die Vorschaubilder der Filme, die noch keine haben, werden im Hintergrund erstellt, wie es die Anwendung Dateien tut.</p>
+
+<h3>3.2 Registerkarte „Bearbeitung“</h3>
+<table>
+<tr><th>Feld / Option</th><th>Beschreibung</th></tr>
+<tr><td><strong>Film</strong> / <strong>Auswählen…</strong></td><td>Der zu bearbeitende Film. Seine Tonspuren werden sofort gelesen.</td></tr>
+<tr><td><strong>Tonspur</strong></td><td>Die zu bearbeitende 5.1-Spur, wenn der Film mehrere hat (Sprachen). Die erste 5.1-Spur wird automatisch gewählt. Rechts wird die Dauer des Films angezeigt.</td></tr>
+<tr><td><strong>Ausgabedatei</strong></td><td>Standardmäßig neben dem Film: „<code>Filmname [Stimmen+].mkv</code>“. Mit „Auswählen…“ lässt sie sich ändern. Sie muss sich vom Originalfilm unterscheiden.</td></tr>
+<tr><td><strong>Im Center behaltene Atmosphäre</strong></td><td>Pegel von Musik und Effekten, die nach der Trennung wieder in den Center gegeben werden (−40 bis 0 dB, Standard <strong>−12 dB</strong>). −8 dB klingt natürlicher; −20 dB entfernt die Atmosphäre fast ganz aus dem Center.</td></tr>
+<tr><td><strong>Klarheits-EQ auf der Stimme</strong></td><td>Senkt die unnötigen tiefen Frequenzen der getrennten Stimme ab und hebt den Bereich von 2 bis 6 kHz an, den Bereich der Verständlichkeit. Standardmäßig aktiv. Der Regler bestimmt die Stärke: 100 % entspricht der Kurve der Audacity-Makros (−12 dB bei 80 Hz, +5 dB bei 3,5 kHz), <strong>50 %</strong> (Standard) wendet die Hälfte an. Verringern Sie ihn, wenn das Ergebnis zu hell klingt. Die in den Center zurückgegebene Atmosphäre wird nicht entzerrt.</td></tr>
+<tr><td><strong>Gleichmäßiger Stimmpegel</strong></td><td>Lautheitsnormalisierung, Kompressor und Limiter auf der Stimme: Geflüstertes und Geschrei rücken näher zusammen. Standardmäßig aktiv. Die Feineinstellungen befinden sich unter „Erweiterte Einstellungen…“ (§3.3).</td></tr>
+<tr><td><strong>Ducking aktivieren</strong></td><td>Senkt die Front- und Rear-Kanäle ab, während jemand spricht. Standardmäßig aktiv.</td></tr>
+<tr><td><strong>Absenkung während der Dialoge</strong></td><td>Stärke dieser Absenkung (−30 bis 0 dB, Standard <strong>−12 dB</strong>).</td></tr>
+<tr><td><strong>Schwelle der Spracherkennung</strong></td><td>Pegel, ab dem die getrennte Stimme als Dialogzeile gilt (−60 bis −10 dB, Standard <strong>−36 dB</strong>). Niedrigere Werte lösen das Ducking häufiger aus.</td></tr>
+<tr><td><strong>Endpegel jedes Kanals</strong></td><td>Sechs Regler (Vorne links, Vorne rechts, Center, LFE, Hinten links, Hinten rechts) von −24 bis +6 dB, angewendet <strong>nach allen Effekten</strong> (Trennung, Ducking, Limiter…). Standard: −3 dB für Front und Rear, 0 dB für Center und LFE. Überschreitet ein Kanal dann 0 dBFS, verhindert ein Sicherheits-Limiter (−0,1 dBFS) Übersteuerung.</td></tr>
+<tr><td><strong>Übersteuerungsgrenze</strong></td><td>Höchstpegel jedes Kanals vor dem Endpegel (−6 bis 0 dBFS, Standard <strong>−1 dBFS</strong>). Der LFE hat eine langsamere Rückstellzeit, um den Bass nicht zu verzerren.</td></tr>
+<tr><td><strong>Format</strong></td><td><strong>AC3 640 kb/s</strong> (Standard, von allen Abspielgeräten und Verstärkern gelesen), <strong>E-AC3 1024 kb/s</strong> (bessere Qualität) oder <strong>FLAC</strong> (verlustfrei, größere Datei).</td></tr>
+<tr><td><strong>Trennqualität</strong></td><td><strong>maximal</strong> (jeder Moment wird 4-mal analysiert, wie beim ursprünglichen Werkzeug) oder <strong>schnell</strong> (2-mal: halb so lang, kaum weniger sauber).</td></tr>
+<tr><td><strong>Grafikkarte</strong></td><td>Verwendet die Grafikkarte für die Trennung. Standardmäßig aktiv. Kann sie nicht verwendet werden, meldet ein Fenster dies (§5).</td></tr>
+<tr><td><strong>Originale Tonspuren behalten</strong></td><td>Kopiert auch die Tonspuren des Films, nach der neuen (nicht als Standard). Standardmäßig aktiv.</td></tr>
+<tr><td><strong>Ausschnitt ab</strong> / <strong>30 s anhören</strong></td><td>Siehe §3.4.</td></tr>
+</table>
+
+<p>Die Schaltflächen:</p>
+<table>
+<tr><th>Schaltfläche</th><th>Aufgabe</th></tr>
+<tr><td><strong>Export starten</strong></td><td>Führt die gesamte Bearbeitung aus und schreibt die Ausgabedatei. Wurde die Trennung für diesen Film bereits durchgeführt, wird sie wiederverwendet. Am Ende nennt das Protokoll den Pfad der geschriebenen Datei („✔ Datei geschrieben: …“). Kann im gewählten Ordner nicht geschrieben werden, wird die Datei im Ordner Videos (sonst im persönlichen Ordner) gespeichert, und das Protokoll meldet es.</td></tr>
+<tr><td><strong>Vorbereiten</strong></td><td>Führt nur die Stimmtrennung aus, den längsten Schritt, ein für alle Mal. Die Schaltfläche wird zu „Trennung erledigt ✔“. Danach können Sie Ausschnitte anhören und einstellen, bevor Sie exportieren. <strong>Es wird keine Datei geschrieben</strong>: Das Protokoll weist am Ende darauf hin; klicken Sie danach auf „Export starten“, das die Trennung wiederverwendet.</td></tr>
+<tr><td><strong>Stoppen</strong></td><td>Hält die laufende Arbeit an. Eine angehaltene Trennung <strong>wird beim nächsten Start dort fortgesetzt, wo sie aufgehört hat</strong>.</td></tr>
+<tr><td><strong>Erweiterte Einstellungen…</strong></td><td>Siehe §3.3.</td></tr>
+<tr><td><strong>Zurücksetzen</strong></td><td>Setzt alle Einstellungen auf ihre Standardwerte zurück (Modell und Arbeitsordner bleiben erhalten).</td></tr>
+<tr><td><strong>Ergebnis anzeigen</strong></td><td>Öffnet den Ordner der Ausgabedatei.</td></tr>
+<tr><td><strong>Aufräumen</strong></td><td>Löscht die Arbeitsdateien dieses Films (etwa 5 GB für 2 Stunden). Erst tun, wenn das Ergebnis passt: Ein neuer Export müsste die Trennung wiederholen.</td></tr>
+<tr><td><strong>Beenden</strong></td><td>Schließt die Anwendung. Die Einstellungen werden gespeichert. Läuft eine Verarbeitung, fragt das Programm zuerst, ob die <strong>Verarbeitung fortgesetzt</strong> oder das Programm <strong>beendet</strong> werden soll (eine unterbrochene Trennung wird dort fortgesetzt, wo sie aufgehört hat).</td></tr>
+</table>
+
+<h3>3.3 Erweiterte Einstellungen</h3>
+<table>
+<tr><th>Einstellung</th><th>Beschreibung (Standardwert)</th></tr>
+<tr><td><strong>Lautheit der Stimme vor der Kompression</strong></td><td>Zielpegel der Stimme vor dem Kompressor (−23 LUFS).</td></tr>
+<tr><td><strong>Kompressor-Schwelle</strong>, <strong>Kompressionsverhältnis</strong>, <strong>Attack</strong>, <strong>Release</strong></td><td>Kompressor der Stimme (−30 dB, 3:1, 15 ms, 250 ms).</td></tr>
+<tr><td><strong>Endgültige Lautheit der Stimme</strong></td><td>Zielpegel der Stimme nach dem Kompressor (−18 LUFS). Dies ist die wichtigste Einstellung für die Lautstärke der Dialoge.</td></tr>
+<tr><td><strong>Schwelle des Stimm-Limiters</strong>, <strong>Spitzenpegel der Stimme</strong></td><td>Limiter der Stimme (−3 dB) und maximale Spitze der Stimme (−1 dB).</td></tr>
+<tr><td><strong>Ducking: längste Pause innerhalb eines Dialogs</strong></td><td>Stille, nach der die Atmosphäre zwischen zwei Dialogzeilen wieder ansteigt (1,5 s).</td></tr>
+<tr><td><strong>Ducking: Dauer der Absenkung / des Wiederanstiegs</strong></td><td>Blenden der Atmosphäre (0,4 s und 0,5 s).</td></tr>
+<tr><td><strong>Name der neuen Tonspur</strong></td><td>Von Abspielprogrammen angezeigter Name („5.1 verstärkte Stimmen“, in der Sprache der Oberfläche).</td></tr>
+<tr><td><strong>Modell (bandit.onnx)</strong></td><td>Datei des Trennmodells, wird mit dem Programm geliefert.</td></tr>
+<tr><td><strong>Arbeitsordner</strong></td><td>Wo die Zwischendateien aufbewahrt werden (Standard <code>~/.cache/boost-voices</code>).</td></tr>
+</table>
+
+<h3>3.4 Einen Ausschnitt vor dem Export anhören</h3>
+<p>Wählen Sie mit dem Regler <strong>Ausschnitt ab</strong> eine Stelle im Film und klicken auf <strong>30 s anhören</strong>: 30 Sekunden werden mit den aktuellen Einstellungen bearbeitet und dann abgespielt. <strong>▶ Original</strong> und <strong>▶ Bearbeitet</strong> erlauben den Vergleich, <strong>■</strong> beendet die Wiedergabe. Ändern Sie die Einstellungen und hören Sie so oft wie gewünscht erneut: Nur die Trennung dauert lange, ein Ausschnitt nur wenige Sekunden. Vor „Vorbereiten“ ist der ganze Film noch nicht getrennt: Nur die gewählten 30 Sekunden werden getrennt (mit einigen Sekunden davor und danach), was auf einer Grafikkarte etwa eine Minute und auf dem Prozessor einige Minuten dauert. Der Stimmpegel wird dann nur in diesem Ausschnitt gemessen, der Export kann daher minimal anders klingen. Erneutes Anhören an derselben Stelle verwendet diese Trennung wieder.</p>
+<p>Der Ausschnitt wird über Ihre Soundkarte abgespielt (auf Stereo heruntergemischt, wenn sie nur zwei Kanäle hat): Er dient dazu, das Verhältnis von Stimme und Atmosphäre zu beurteilen; das genaue Ergebnis beurteilen Sie auf Ihrer 5.1-Anlage mit der exportierten Datei.</p>
+
+<h3>3.5 Protokoll</h3>
+<p>Das Protokoll unten im Fenster zeigt die Uhrzeit jeder Meldung, Beginn (▶) und Dauer (✔) jedes Schritts, das für die Trennung verwendete Gerät (Grafikkarte oder Prozessor) und während der Trennung die <strong>Rechenzeit pro 6-Sekunden-Block</strong>. Es rollt von selbst mit, solange Sie unten sind; rollen Sie zum Lesen nach oben, bleibt es stehen. Der Text kann markiert und kopiert werden (Strg+C), und die Schaltfläche <strong>Protokoll kopieren</strong> kopiert das gesamte Protokoll in die Zwischenablage, zum Beispiel um ein Problem zu melden. Der Fortschrittsbalken zeigt die vergangene Zeit des Schritts und bei der Trennung die geschätzte Restzeit.</p>
+
+<h3>3.6 Einstellungen</h3>
+<p>Das Menü ☰ › <strong>Einstellungen</strong> legt die <strong>Sprache</strong> der Oberfläche fest: Systemsprache (Standard), English, Français, Deutsch oder Español. Die Änderung gilt ab dem nächsten Start. Ist die Systemsprache nicht übersetzt, erscheint die Anwendung auf Englisch und weist beim Start darauf hin.</p>
+<p>Dort wird auch die <strong>Rechengenauigkeit</strong> auf der Grafikkarte gewählt: <strong>Automatisch</strong> (Standard), <strong>fp32</strong> (am genauesten), <strong>fp16, GRU-Schichten in fp32</strong> oder <strong>fp16</strong>. Im automatischen Modus beginnt die erste Trennung auf einer Grafikkarte mit einem <strong>Geschwindigkeitstest</strong> jeder Genauigkeit (etwa eine Minute); die schnellste wird für diese Karte und diese Programmversion gespeichert. Das letzte Ergebnis wird angezeigt, und die Schaltfläche <strong>Erneut testen</strong> lässt den Test bei der nächsten Trennung wiederholen. fp16 ergibt denselben Klang wie fp32 (Abweichung unter −60 dB); auf neueren Karten ist es oft viel schneller, auf älteren nicht immer – daher der Test.</p>
+<p>Dort wird auch das <strong>Design</strong> der Oberfläche gewählt: <strong>System-Design</strong> (Standard, folgt dem hellen oder dunklen Stil des Desktops), <strong>Dunkel</strong> oder <strong>Hell</strong>. Es wird sofort angewendet.</p>
+
+<h2>4. Die Bearbeitung im Einzelnen</h2>
+<table>
+<tr><th>Schritt</th><th>Was geschieht</th></tr>
+<tr><td>1. Extrahieren des Center-Kanals</td><td>Der Center wird extrahiert und in 44,1 kHz umgewandelt, die Abtastrate des Modells.</td></tr>
+<tr><td>2. Stimmtrennung</td><td>Das Modell Bandit Plus analysiert den Center in überlappenden 6-Sekunden-Blöcken und erzeugt die Stimme einerseits, Musik und Effekte andererseits. Dies ist der lange Schritt; er wird einmal pro Film ausgeführt und nach einem Stopp fortgesetzt.</td></tr>
+<tr><td>3. Bearbeitung der Stimme (Center)</td><td>Klarheits-EQ auf der Stimme, Stimme + Atmosphäre im gewählten Pegel, Lautheitsmessung (2 Durchgänge, gespeichert), Kompressor, Limiter. Der bearbeitete Center wird wieder in die Abtastrate des Films umgewandelt.</td></tr>
+<tr><td>4. Suche der gesprochenen Passagen</td><td>Derselbe Algorithmus wie Audacitys Effekt <em>Auto Duck</em> findet die Dialogzeilen in der getrennten Stimme.</td></tr>
+<tr><td>5. Mischen und Kodieren</td><td>Die Front- und Rear-Kanäle werden während der Dialogzeilen abgesenkt, jeder Kanal durchläuft den Limiter und erhält dann seinen Endpegel. Die Spur wird kodiert und dem Film mit Bild, Untertiteln, Kapiteln und (wahlweise) den originalen Tonspuren hinzugefügt.</td></tr>
+<tr><td>6. Kontrolle</td><td>Die Ausgabedatei wird erneut gelesen: 6 Kanäle und dieselbe Dauer wie der Film, sonst meldet eine Fehlermeldung dies. Die Datei wird zuerst unter einem vorläufigen Namen (<code>.en-cours.mkv</code>) geschrieben und dann umbenannt: Eine Datei mit dem endgültigen Namen ist immer vollständig.</td></tr>
+</table>
+
+<h2>5. Grafikkarte und Geschwindigkeit</h2>
+<p>Die Stimmtrennung erfordert viel Rechenleistung. Mit einer NVIDIA-Karte dauert sie etwa so lange wie der Film oder kürzer; auf dem Prozessor ein Mehrfaches der Filmdauer.</p>
+<ul>
+    <li><strong>Benötigte Bibliotheken:</strong> CUDA 12 und cuDNN 9. Boost Voices sucht sie in den üblichen Ordnern (<code>/usr/local/cuda/lib64</code>, <code>/usr/lib/x86_64-linux-gnu</code>), in einer Python-Umgebung mit PyTorch (<code>~/.audacity-data/voix-centre/venv</code>, <code>~/.local/lib/python3.*/site-packages/nvidia</code>) und in den Ordnern aus der Variablen <code>BOOST_VOICES_CUDA_DIRS</code>.</li>
+    <li><strong>Diese Bibliotheken ohne Administratorrechte installieren</strong> (etwa 3 GB, einmalig; nur der NVIDIA-Treiber des Systems wird benötigt): Boost Voices findet sie danach von selbst.
+<pre><code>python3 -m venv ~/.local/share/boost-voices/cuda
+~/.local/share/boost-voices/cuda/bin/pip install nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 \
+    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.*"</code></pre></li>
+    <li><strong>Ältere Karten:</strong> Karten der Serie GTX 10xx (Pascal) funktionieren, da Boost Voices ONNX Runtime 1.23 verwendet, das für CUDA 12 gebaut ist.</li>
+    <li><strong>Speicher:</strong> 4 GB Grafikspeicher genügen. Schließen Sie während der Trennung nach Möglichkeit den Webbrowser, er belegt viel davon.</li>
+    <li><strong>Rückfall auf den Prozessor:</strong> Kann die Karte nicht verwendet werden, nennt ein Fenster den Grund, misst die Geschwindigkeit des Prozessors, kündigt die geschätzte Dauer an und bietet <strong>Auf dem Prozessor fortfahren</strong> oder <strong>Abbrechen</strong> an.</li>
+    <li><strong>Messung:</strong> Das Protokoll zeigt die Rechenzeit des Modells pro 6-Sekunden-Block. Bei „maximaler“ Qualität hat ein 2-stündiger Film etwa 4.800 Blöcke.</li>
+    <li><strong>Rechengenauigkeit:</strong> Im automatischen Modus (§3.6) wählt ein Geschwindigkeitstest zwischen fp32 und fp16 die schnellste Genauigkeit für Ihre Karte; das Protokoll zeigt die gemessenen Zeiten und die Wahl. Auf dem Prozessor wird immer in fp32 gerechnet (fp16 ist dort langsamer).</li>
+</ul>
+
+<h2>6. Kommandozeile (CLI)</h2>
+<pre><code>boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
+             [--preview SEKUNDEN] [--language en|fr|de|es]
+             [--model bandit.onnx] [--work ORDNER]</code></pre>
+<table>
+<tr><th>Option</th><th>Beschreibung</th></tr>
+<tr><td><code>--out</code></td><td>Ausgabedatei (Standard „<code>FILM [Stimmen+].mkv</code>“).</td></tr>
+<tr><td><code>--track N</code></td><td>Nummer der Tonspur (1 = erste Tonspur). Standard: die erste 5.1-Spur.</td></tr>
+<tr><td><code>--ambiance</code></td><td>Im Center behaltene Atmosphäre in dB (Standard −12).</td></tr>
+<tr><td><code>--overlap</code></td><td>4 = maximale Qualität (Standard), 2 = schnell.</td></tr>
+<tr><td><code>--codec</code></td><td>ac3 (Standard), eac3 oder flac.</td></tr>
+<tr><td><code>--cpu</code></td><td>Verwendet die Grafikkarte nicht.</td></tr>
+<tr><td><code>--precision</code></td><td>auto (Standard: Geschwindigkeitstest auf der Grafikkarte), fp32, fp16 oder fp16-gru32.</td></tr>
+<tr><td><code>--preview S</code></td><td>Erzeugt nur einen 30-Sekunden-Ausschnitt ab S Sekunden (zwei WAV-Dateien: Original und bearbeitet).</td></tr>
+<tr><td><code>--language</code></td><td>Sprache der Meldungen (Standard: Systemsprache).</td></tr>
+<tr><td><code>--model</code>, <code>--work</code></td><td>Modell und Arbeitsordner.</td></tr>
+</table>
+<p>In der Kommandozeile behalten die übrigen Einstellungen ihre Standardwerte, und ein Rückfall auf den Prozessor wird ohne Rückfrage im Protokoll gemeldet.</p>
+<p>Beispiel:</p>
+<pre><code>boost-voices --cli "Ballerina (2025).mkv" --ambiance -10 --codec eac3</code></pre>
+
+<h2>7. Ausgabedateien und Arbeitsdateien</h2>
+<table>
+<tr><th>Datei / Ordner</th><th>Inhalt</th></tr>
+<tr><td><code>Film [Stimmen+].mkv</code></td><td>Der Film mit der neuen 5.1-Spur an erster Stelle (Standardspur), danach auf Wunsch die Originalspuren, das Bild, die Untertitel, Kapitel und Anhänge, ohne Neukodierung kopiert.</td></tr>
+<tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Arbeitsdateien eines Films: extrahierter Center, getrennte Stimme und Atmosphäre (<code>.f32</code>), Trennungsstand für die Fortsetzung, gemessene Lautheit, Hörausschnitte. Werden von „Aufräumen“ gelöscht.</td></tr>
+<tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Einstellungen, gespeichert bei jedem Start einer Arbeit und beim Schließen.</td></tr>
+</table>
+
+<h2>8. Empfehlungen</h2>
+<ul>
+    <li>Beginnen Sie mit <strong>Vorbereiten</strong> und hören Sie vor dem Export 2 oder 3 Ausschnitte an (eine ruhige Szene, eine Actionszene mit Musik).</li>
+    <li>Klingen Stimmen „wässrig“ oder wirken Silben abgeschnitten, behalten Sie mehr Atmosphäre im Center (zum Beispiel −8 dB).</li>
+    <li>Bleibt der Center im Vergleich zum Rest zu laut, senken Sie seinen <strong>Endpegel</strong> statt der Lautheit der Stimme: Die übrigen Einstellungen bleiben stimmig.</li>
+    <li>„Pumpt“ die Atmosphäre während der Dialoge zu stark, verringern Sie die <strong>Absenkung während der Dialoge</strong> (−6 dB) oder verlängern Sie die Dauer von Absenkung und Wiederanstieg.</li>
+    <li>AC3 wird überall abgespielt (Fernseher, Verstärker, Player). Wählen Sie E-AC3 oder FLAC nur, wenn Ihre Anlage sie abspielt.</li>
+    <li>Bei einem Problem klicken Sie auf <strong>Protokoll kopieren</strong> und fügen es Ihrer Meldung bei.</li>
+</ul>
+<div class="note">
+Die Trennung behält nur die Stimme, so wie das Modell sie erkennt: Gesang, Hintergrundstimmen oder Schreie, die stark mit der Musik vermischt sind, können teilweise der Atmosphäre zugeordnet werden. Deshalb wird die Atmosphäre nie entfernt, sondern nur abgesenkt.
+</div>
+
+<h2>9. Über</h2>
+<p>Boost Voices 5.1 wird von <strong>Gilles MAGNEVILLE</strong> entwickelt.</p>
+<p>Diese Software wurde mit Unterstützung von <a href="https://claude.ai">Claude.ai</a> (Anthropic) entwickelt.</p>
+<p>Vertrieben unter der Lizenz <strong>GNU GPL v3</strong>.</p>
+<p>Stimmtrennung: Modell Bandit Plus (K. N. Watcharasupat et al.), Gewichte veröffentlicht von <a href="https://github.com/ZFTurbo/Music-Source-Separation-Training">Music-Source-Separation-Training</a> (ZFTurbo). Audiobearbeitung: ffmpeg. Modellberechnung: ONNX Runtime. Oberfläche: GTK 4.</p>
+<p>GitHub-Repository: <a href="https://github.com/gillesmagneville/boost-voices-5.1-linux">github.com/gillesmagneville/boost-voices-5.1-linux</a></p>
+
+</body>
+</html>

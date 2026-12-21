@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# release-notes.sh - prints the notes of a release (Markdown): how to
+# install it, then its section of CHANGELOG.md and of CHANGELOG.fr.md.
+# Fails if either section is missing or empty.
+#
+# Usage: tools/release-notes.sh 0.2.0
+set -euo pipefail
+[ $# -eq 1 ] || { echo "usage: $0 VERSION" >&2; exit 2; }
+v="$1"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+section() {
+    awk -v v="$v" '
+        /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+        found { print }
+    ' "$1"
+}
+
+english="$(section "$root/CHANGELOG.md")"
+french="$(section "$root/CHANGELOG.fr.md")"
+[ -n "${english//[[:space:]]/}" ] || { echo "error: CHANGELOG.md has no section [$v], or it is empty" >&2; exit 1; }
+[ -n "${french//[[:space:]]/}" ] || { echo "error: CHANGELOG.fr.md has no section [$v], or it is empty" >&2; exit 1; }
+
+cat << EOF2
+## Installation
+
+- **Ubuntu / Debian**: download \`boost-voices_${v}_amd64.deb\`, then \`sudo apt install ./boost-voices_${v}_amd64.deb\`.
+- **Any Linux distribution**: download \`Boost-voices-${v}-x86_64.AppImage\`, make it executable (\`chmod +x\`) and run it. ffmpeg is included.
+- **Windows**: see [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases).
+
+An NVIDIA graphics card is used when the CUDA 12 and cuDNN 9 libraries are installed (see the README); otherwise the program warns and offers to continue on the processor, which is much slower.
+
+## English
+
+${english}
+
+## Français
+
+*Installation : \`sudo apt install ./boost-voices_${v}_amd64.deb\` (Ubuntu, Debian) ou l'AppImage pour toute distribution.*
+
+${french}
+EOF2
