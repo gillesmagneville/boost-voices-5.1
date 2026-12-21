@@ -16,7 +16,7 @@ mod ui;
 pub fn version() -> &'static str {
     match option_env!("BOOST_VOICES_VERSION") {
         Some(v) if !v.is_empty() => v,
-        _ => include_str!("../VERSION").trim(),
+        _ => include_str!("../../VERSION").trim(),
     }
 }
 

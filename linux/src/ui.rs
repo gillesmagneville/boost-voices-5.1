@@ -1083,7 +1083,7 @@ fn about_page() -> gtk::Widget {
         10,
     );
     small(
-        "<a href=\"https://github.com/gillesmagneville/boost-voices-5.1-linux\">github.com/gillesmagneville/boost-voices-5.1-linux</a>".into(),
+        "<a href=\"https://github.com/gillesmagneville/boost-voices-5.1\">github.com/gillesmagneville/boost-voices-5.1</a>".into(),
         4,
     );
     small(

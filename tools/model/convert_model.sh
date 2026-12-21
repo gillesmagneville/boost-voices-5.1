@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Converts the Bandit Plus (DnR) checkpoint from Music-Source-Separation-Training to bandit.onnx.
-# Usage: tools/convert_model.sh OUTPUT_DIR   (needs python3 with tools/requirements.txt installed)
+# Usage: tools/model/convert_model.sh OUTPUT_DIR   (needs python3 with tools/model/requirements.txt installed)
 set -euo pipefail
 OUT="${1:-dist}"
 MSST_COMMIT=629c103b1344de50521bf86881f96a1a1ee14098

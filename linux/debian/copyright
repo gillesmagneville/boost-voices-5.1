@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: boost-voices
 Upstream-Contact: Gilles MAGNEVILLE <gilles@magneville.fr>
-Source: https://github.com/gillesmagneville/boost-voices-5.1-linux
+Source: https://github.com/gillesmagneville/boost-voices-5.1
 
 Files: *
 Copyright: 2026 Gilles MAGNEVILLE

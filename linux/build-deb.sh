@@ -6,10 +6,12 @@ trap 'echo "Error: the script stopped at line $LINENO (command: $BASH_COMMAND)."
 PACKAGE_NAME="boost-voices"
 MAINTAINER="Gilles MAGNEVILLE <gilles@magneville.fr>"
 DESCRIPTION="Clearer dialogue in 5.1 film soundtracks (AI voice separation, EQ, ducking, adjustable levels)"
-URL="https://github.com/gillesmagneville/boost-voices-5.1-linux"
+URL="https://github.com/gillesmagneville/boost-voices-5.1"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The root of the repository: VERSION and the icon, shared with Windows.
+REPO_DIR="$(cd "$PROJECT_DIR/.." && pwd)"
 BUILD_DIR="${DEB_BUILD_DIR:-$HOME/deb-build/$PACKAGE_NAME}"
-VERSION_FILE="$PROJECT_DIR/VERSION"
+VERSION_FILE="$REPO_DIR/VERSION"
 # ===========================================================
 
 show_help() {
@@ -219,7 +221,7 @@ done
 cp "$PROJECT_DIR/debian/copyright" "$DOC_DIR/copyright"
 
 echo ">>> Icon, menu entry and AppStream metadata..."
-cp -r "$PROJECT_DIR/assets/icons" "$BUILD_DIR/usr/share/"
+cp -r "$REPO_DIR/assets/icons" "$BUILD_DIR/usr/share/"
 cp "$PROJECT_DIR/packaging/$PACKAGE_NAME.desktop" "$BUILD_DIR/usr/share/applications/"
 cp "$PROJECT_DIR/metainfo/$PACKAGE_NAME.metainfo.xml" "$BUILD_DIR/usr/share/metainfo/"
 

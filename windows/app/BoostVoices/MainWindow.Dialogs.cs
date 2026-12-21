@@ -19,7 +19,7 @@ namespace BoostVoices;
 public sealed partial class MainWindow
 {
     private const string AuthorName = "Gilles MAGNEVILLE";
-    private const string RepositoryUrl = "https://github.com/gillesmagneville/boost-voices-5.1-windows";
+    private const string RepositoryUrl = "https://github.com/gillesmagneville/boost-voices-5.1";
 
     private bool _dialogOpen;
 
@@ -467,7 +467,7 @@ public sealed partial class MainWindow
         panel.Children.Add(Centered(Ui.Text(_t.T("Distributed under the GNU GPL v3 license")), top: 8));
         panel.Children.Add(new HyperlinkButton
         {
-            Content = "github.com/gillesmagneville/boost-voices-5.1-windows",
+            Content = "github.com/gillesmagneville/boost-voices-5.1",
             NavigateUri = new Uri(RepositoryUrl),
             HorizontalAlignment = HorizontalAlignment.Center,
         });

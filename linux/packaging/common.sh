@@ -2,7 +2,9 @@
 #
 # Fetches the two large binary parts that are not in the repository:
 #   - the separation model bandit.onnx and its fp16 variants (published in a GitHub release of this
-#     repository by the CI "model" job, with its SHA-256);
+#     repository by the CI "model" job, with its SHA-256; while that release
+#     cannot be reached, from the same release of the former
+#     boost-voices-5.1-linux repository);
 #   - ONNX Runtime 1.23.2 with CUDA 12 (official onnxruntime-gpu wheel from
 #     PyPI, checked against the SHA-256 published by PyPI). Version 1.23 is
 #     the last one built for CUDA 12, which still supports GTX 10xx (Pascal)
@@ -10,7 +12,9 @@
 
 ORT_GPU_VERSION="${ORT_GPU_VERSION:-1.23.2}"
 MODEL_RELEASE="${MODEL_RELEASE:-model-bandit-plus-v3}"
-REPO_URL="https://github.com/gillesmagneville/boost-voices-5.1-linux"
+REPO_URL="https://github.com/gillesmagneville/boost-voices-5.1"
+# Where the model release is looked for, in this order.
+MODEL_REPOS="${MODEL_REPOS:-$REPO_URL https://github.com/gillesmagneville/boost-voices-5.1-linux}"
 CACHE_DIR="${BOOST_VOICES_CACHE:-$HOME/.cache/boost-voices-build}"
 
 # get_model DEST_FILE: the model file of the same name (bandit.onnx,
@@ -35,13 +39,19 @@ get_model() {
     local cached="$CACHE_DIR/${name%.onnx}-$MODEL_RELEASE.onnx"
     if [ ! -f "$cached" ]; then
         echo ">>> Downloading the separation model $name ($MODEL_RELEASE, 75 to 150 MB)..."
-        local base="$REPO_URL/releases/download/$MODEL_RELEASE"
-        if ! curl -fL --retry 3 -o "$cached.part" "$base/$name" \
-            || ! curl -fsSL --retry 3 -o "$cached.sha256" "$base/$name.sha256"; then
+        local repo base="" ok=false
+        for repo in $MODEL_REPOS; do
+            base="$repo/releases/download/$MODEL_RELEASE"
+            if curl -fL --retry 3 -o "$cached.part" "$base/$name" \
+                && curl -fsSL --retry 3 -o "$cached.sha256" "$base/$name.sha256"; then
+                ok=true; break
+            fi
             rm -f "$cached.part" "$cached.sha256"
-            echo "Error: the model $name could not be downloaded from $base." >&2
-            echo "Either put it in model/$name, or make it yourself: tools/convert_model.sh model" >&2
-            echo "(bandit.onnx, needs PyTorch), then python3 tools/make_fp16.py model/bandit.onnx (fp16 variants)." >&2
+        done
+        if [ "$ok" != true ]; then
+            echo "Error: the model $name could not be downloaded (release $MODEL_RELEASE of $MODEL_REPOS)." >&2
+            echo "Either put it in linux/model/$name, or make it yourself: tools/model/convert_model.sh linux/model" >&2
+            echo "(bandit.onnx, needs PyTorch), then python3 -I tools/model/make_fp16.py linux/model/bandit.onnx (fp16 variants)." >&2
             return 1
         fi
         if [ "$(cut -d' ' -f1 < "$cached.sha256")" != "$(sha256sum "$cached.part" | cut -d' ' -f1)" ]; then

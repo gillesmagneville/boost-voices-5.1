@@ -4,7 +4,7 @@ description = "Engine of Boost voices 5.1 for Windows: AI voice separation, EQ, 
 version = "1.2.1"
 edition = "2024"
 license = "GPL-3.0-only"
-repository = "https://github.com/gillesmagneville/boost-voices-5.1-windows"
+repository = "https://github.com/gillesmagneville/boost-voices-5.1"
 build = "build.rs"
 
 [dependencies]

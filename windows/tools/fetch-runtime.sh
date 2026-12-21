@@ -10,9 +10,10 @@
 #     graphics card (NVIDIA, AMD, Intel), with no CUDA to install.
 #   * ffmpeg, ffprobe and ffplay 8.1 for Windows (BtbN "gpl-shared" build,
 #     checked against the checksums.sha256 of that release), with their DLLs.
-#   * the separation model bandit.onnx, published by the CI of
-#     boost-voices-5.1-linux in its release model-bandit-plus-v3, with its
-#     SHA-256.
+#   * the separation model bandit.onnx, published by the CI of this
+#     repository in its release model-bandit-plus-v3, with its SHA-256 (while
+#     that release cannot be reached: the same release of the former
+#     boost-voices-5.1-linux repository).
 #
 # Downloads are cached in ~/.cache/boost-voices-build (BOOST_VOICES_CACHE
 # changes it). BANDIT_ONNX=/path/to/bandit.onnx uses a local model instead.
@@ -25,7 +26,7 @@ ORT_VERSION="${ORT_VERSION:-1.24.4}"
 FFMPEG_RELEASE_URL="${FFMPEG_RELEASE_URL:-https://github.com/BtbN/FFmpeg-Builds/releases/download/latest}"
 FFMPEG_ZIP="${FFMPEG_ZIP:-ffmpeg-n8.1-latest-win64-gpl-shared-8.1.zip}"
 MODEL_RELEASE="${MODEL_RELEASE:-model-bandit-plus-v3}"
-MODEL_URL="https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/$MODEL_RELEASE"
+MODEL_URLS="${MODEL_URLS:-https://github.com/gillesmagneville/boost-voices-5.1/releases/download/$MODEL_RELEASE https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/$MODEL_RELEASE}"
 CACHE_DIR="${BOOST_VOICES_CACHE:-$HOME/.cache/boost-voices-build}"
 
 die() { echo "error: $*" >&2; exit 1; }
@@ -97,10 +98,16 @@ for m in bandit.onnx bandit-fp16.onnx bandit-fp16-gru32.onnx; do
     cached="$CACHE_DIR/${m%.onnx}-$MODEL_RELEASE.onnx"
     if [ ! -f "$cached" ]; then
         echo ">>> Downloading the separation model $m ($MODEL_RELEASE, 75 to 150 MB)..."
-        if ! curl -fL --retry 3 -o "$cached.part" "$MODEL_URL/$m" \
-            || ! curl -fsSL --retry 3 -o "$cached.sha256" "$MODEL_URL/$m.sha256"; then
+        got=false
+        for url in $MODEL_URLS; do
+            if curl -fL --retry 3 -o "$cached.part" "$url/$m" \
+                && curl -fsSL --retry 3 -o "$cached.sha256" "$url/$m.sha256"; then
+                got=true; break
+            fi
             rm -f "$cached.part" "$cached.sha256"
-            [ "$m" = bandit.onnx ] && die "the model could not be downloaded from $MODEL_URL"
+        done
+        if [ "$got" != true ]; then
+            [ "$m" = bandit.onnx ] && die "the model could not be downloaded from $MODEL_URLS"
             echo "Warning: $m could not be downloaded: the engine will only compute in fp32." >&2
             continue
         fi

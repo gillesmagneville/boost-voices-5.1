@@ -40,7 +40,7 @@ Unicode true
 !define ENGINE_EXE "engine\boost-voices-engine.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BoostVoices51"
 !define APP_KEY "Software\Classes\Applications\${APP_EXE}"
-!define PROJECT_URL "https://github.com/gillesmagneville/boost-voices-5.1-windows"
+!define PROJECT_URL "https://github.com/gillesmagneville/boost-voices-5.1"
 
 Name "${PRODUCT}"
 OutFile "${OUTFILE}"

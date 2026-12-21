@@ -5,7 +5,7 @@
 //! program for each task and reads what it writes on its standard output, one
 //! JSON event per line (see `events.rs` and the commands below). The audio
 //! processing (`pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`,
-//! `ffmpeg.rs`) is the same code as in boost-voices-5.1-linux: a change there
+//! `ffmpeg.rs`) is the same code as in linux/src (Linux version): a change there
 //! must be carried over here, and the other way round.
 //!
 //! Commands:
@@ -46,7 +46,7 @@ use std::sync::OnceLock;
 pub fn version() -> &'static str {
     match option_env!("BOOST_VOICES_VERSION") {
         Some(v) if !v.is_empty() => v,
-        _ => include_str!("../../VERSION").trim(),
+        _ => include_str!("../../../VERSION").trim(),
     }
 }
 

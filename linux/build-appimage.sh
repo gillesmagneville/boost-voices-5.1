@@ -7,7 +7,9 @@ trap 'echo "Error: the script stopped at line $LINENO (command: $BASH_COMMAND)."
 # ====================== CONFIGURATION ======================
 PACKAGE_NAME="boost-voices"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERSION_FILE="$PROJECT_DIR/VERSION"
+# The root of the repository: VERSION and the icon, shared with Windows.
+REPO_DIR="$(cd "$PROJECT_DIR/.." && pwd)"
+VERSION_FILE="$REPO_DIR/VERSION"
 ARCH="$(uname -m)"
 # Working folder (outside the repository): AppDir, downloaded tools.
 BUILD_DIR="${APPIMAGE_BUILD_DIR:-$HOME/appimage-build/$PACKAGE_NAME}"
@@ -221,10 +223,10 @@ echo "$VERSION" > "$SHARE_DIR/VERSION"
 
 # === 2. Icon and metadata ===
 mkdir -p "$APPDIR/share/icons" "$APPDIR/share/metainfo"
-cp -r "$PROJECT_DIR/assets/icons/hicolor" "$APPDIR/share/icons/"
+cp -r "$REPO_DIR/assets/icons/hicolor" "$APPDIR/share/icons/"
 cp "$PROJECT_DIR/metainfo/$PACKAGE_NAME.metainfo.xml" "$APPDIR/share/metainfo/"
 cp "$PROJECT_DIR/packaging/$PACKAGE_NAME.desktop" "$BUILD_DIR/$PACKAGE_NAME.desktop"
-cp "$PROJECT_DIR/assets/icons/hicolor/256x256/apps/$PACKAGE_NAME.png" "$BUILD_DIR/$PACKAGE_NAME.png"
+cp "$REPO_DIR/assets/icons/hicolor/256x256/apps/$PACKAGE_NAME.png" "$BUILD_DIR/$PACKAGE_NAME.png"
 
 # === 3. quick-sharun: libraries, glibc, GTK 4, assembly ===
 echo ">>> Downloading quick-sharun (checksum verification)..."

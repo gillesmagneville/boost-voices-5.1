@@ -19,7 +19,7 @@ namespace BoostVoices;
 
 /// <summary>
 /// The main window: the Windows counterpart of the GTK window of
-/// boost-voices-5.1-linux, with the same tabs (Processing, Help, About), the
+/// the Linux version (linux/src/ui.rs), with the same tabs (Processing, Help, About), the
 /// same ☰ menu (Preferences), the same settings and the same texts. It never
 /// touches the sound itself: the engine (<c>engine\boost-voices-engine.exe</c>,
 /// engine/ of this repository) does all the work, in its own process.

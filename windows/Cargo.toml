@@ -1,4 +1,4 @@
-# Cargo workspace of boost-voices-5.1-windows: the engine (engine/). The
+# Cargo workspace of the Windows version: the engine (engine/). The
 # WinUI 3 window (C#) lives in app/ and is not built by Cargo.
 [workspace]
 resolver = "2"

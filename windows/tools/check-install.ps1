@@ -16,7 +16,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$version = (Get-Content (Join-Path $PSScriptRoot '..\VERSION') -Raw).Trim()
+$version = (Get-Content (Join-Path $PSScriptRoot '..\..\VERSION') -Raw).Trim()
 $dir = Join-Path $env:LOCALAPPDATA 'Programs\BoostVoices51'
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BoostVoices51'
 $appKey = 'HKCU:\Software\Classes\Applications\BoostVoices.exe'
