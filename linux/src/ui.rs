@@ -815,7 +815,8 @@ fn manual_path() -> Option<PathBuf> {
         for d in docs_dirs() {
             let p = d.join(&name);
             if p.exists() {
-                return Some(p);
+                // Shown under the button: without the "../" of the search.
+                return Some(p.canonicalize().unwrap_or(p));
             }
         }
     }
@@ -888,7 +889,12 @@ fn help_page(window: &gtk::ApplicationWindow) -> gtk::Widget {
     button.set_halign(gtk::Align::Center);
     let fallback = gtk::Label::new(None);
     fallback.set_wrap(true);
+    fallback.add_css_class("dim");
+    // Selectable (the path can be copied with the mouse) but never focused:
+    // a focused selectable label shows all its text selected.
     fallback.set_selectable(true);
+    fallback.set_focusable(false);
+    fallback.set_justify(gtk::Justification::Center);
     {
         let window = window.clone();
         let fallback = fallback.clone();

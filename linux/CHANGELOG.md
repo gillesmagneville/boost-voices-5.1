@@ -6,6 +6,14 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [1.0.0] - 2026-12-21
+
+First stable version: the whole chain (separation, voice processing, ducking, final levels, export) has been used on real films, with the fixes of versions 0.2.1 to 0.2.5.
+
+### Fixed
+
+- *Help* tab: the line giving the path of the manual, under the button, is no longer shown all selected (highlighted). It can still be selected with the mouse to copy it, and the path is shown without `../`.
+
 ## [0.2.5] - 2026-12-20
 
 ### Fixed
