@@ -6,6 +6,16 @@ All notable changes to **Boost voices 5.1** will be documented in this file.
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
 
+## [1.2.1] - 2026-12-21
+
+### Fixed
+
+- **Space in the film chooser.** In the system's file chooser, typing a Space in the search opened the first file found, so a name of several words ("la gloire de mon père") could not be searched for. The program now shows its own file chooser, where Space goes to the search. It also opens in the folder of the current film.
+
+### Added
+
+- **Tooltips on every setting and button** (except the obvious ones such as Choose…, Quit and Copy the log), in the main window, the advanced settings and the Preferences, in the 4 languages.
+
 ## [1.2.0] - 2026-12-21
 
 New minor version grouping the new features of 1.1.0 and 1.1.1, with no other change:

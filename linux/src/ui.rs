@@ -237,9 +237,20 @@ fn db_scale(min: f64, max: f64, step: f64, value: f64, unit: &'static str) -> gt
     s
 }
 
-fn row(grid: &gtk::Grid, r: i32, text: &str, w: &impl IsA<gtk::Widget>) {
-    grid.attach(&label(text), 0, r, 1, 1);
+/// A labelled row; the tooltip goes on the label and on the control.
+fn row(grid: &gtk::Grid, r: i32, text: &str, w: &impl IsA<gtk::Widget>, tip: &str) {
+    let l = label(text);
+    l.set_tooltip_text(Some(tip));
+    w.as_ref().set_tooltip_text(Some(tip));
+    grid.attach(&l, 0, r, 1, 1);
     grid.attach(w, 1, r, 1, 1);
+}
+
+/// The same tooltip on several widgets (a control and its label).
+fn tip(widgets: &[&gtk::Widget], text: &str) {
+    for w in widgets {
+        w.set_tooltip_text(Some(text));
+    }
 }
 
 fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language: Option<String>) {
@@ -307,12 +318,26 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         .build();
     let film_info = label("");
     film_info.add_css_class("dim");
-    files.attach(&label(t("Audio track:")), 0, 1, 1, 1);
+    let track_label = label(t("Audio track:"));
+    tip(
+        &[track_label.upcast_ref(), track.upcast_ref()],
+        t(
+            "The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        ),
+    );
+    files.attach(&track_label, 0, 1, 1, 1);
     files.attach(&track, 1, 1, 2, 1);
     files.attach(&film_info, 3, 1, 2, 1);
     let output = gtk::Entry::builder().hexpand(true).build();
     let out_btn = gtk::Button::with_label(t("Choose…"));
-    files.attach(&label(t("Output file:")), 0, 2, 1, 1);
+    let output_label = label(t("Output file:"));
+    tip(
+        &[output_label.upcast_ref(), output.upcast_ref()],
+        t(
+            "The film written with the processed track. You can also type another name or folder here.",
+        ),
+    );
+    files.attach(&output_label, 0, 2, 1, 1);
     files.attach(&output, 1, 2, 3, 1);
     files.attach(&out_btn, 4, 2, 1, 1);
     page.append(&files);
@@ -331,17 +356,30 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         .build();
     left.attach(&title(t("Voice (Centre channel)")), 0, 0, 2, 1);
     let ambiance = db_scale(-40.0, 0.0, 0.5, s.ambiance_db as f64, "dB");
-    row(&left, 1, t("Ambiance kept in the Centre:"), &ambiance);
+    row(
+        &left,
+        1,
+        t("Ambiance kept in the Centre:"),
+        &ambiance,
+        t(
+            "How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre.",
+        ),
+    );
     let eq = gtk::CheckButton::with_label(t("Clarity EQ on the voice:"));
     eq.set_active(s.eq_enabled);
-    eq.set_tooltip_text(Some(t("Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.")));
+    let eq_tip = t(
+        "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
+    );
+    eq.set_tooltip_text(Some(eq_tip));
     left.attach(&eq, 0, 2, 1, 1);
     let eq_strength = db_scale(0.0, 100.0, 5.0, s.eq_strength as f64, "%");
     eq_strength.set_format_value_func(|_, v| format!("{v:.0} %"));
+    eq_strength.set_tooltip_text(Some(eq_tip));
     left.attach(&eq_strength, 1, 2, 1, 1);
     let voice =
         gtk::CheckButton::with_label(t("Even voice level (normalisation, compressor, limiter)"));
     voice.set_active(s.voice_processing);
+    voice.set_tooltip_text(Some(t("Brings the voice to an even loudness (normalisation, compressor, limiter): quiet lines are raised, loud ones held back.")));
     left.attach(&voice, 0, 3, 2, 1);
     left.attach(
         &title(t(
@@ -354,11 +392,26 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     );
     let duck = gtk::CheckButton::with_label(t("Enable ducking"));
     duck.set_active(s.duck_enabled);
+    duck.set_tooltip_text(Some(t("Lowers the music and effects of the other channels (fronts and rears) while someone speaks, so that the voice stands out.")));
     left.attach(&duck, 0, 5, 2, 1);
     let duck_db = db_scale(-30.0, 0.0, 0.5, s.duck_db as f64, "dB");
-    row(&left, 6, t("Reduction during dialogue:"), &duck_db);
+    row(
+        &left,
+        6,
+        t("Reduction during dialogue:"),
+        &duck_db,
+        t("How much the fronts and rears are lowered during the dialogue. 0 dB = no lowering."),
+    );
     let duck_thr = db_scale(-60.0, -10.0, 1.0, s.duck_threshold_db as f64, "dB");
-    row(&left, 7, t("Voice detection threshold:"), &duck_thr);
+    row(
+        &left,
+        7,
+        t("Voice detection threshold:"),
+        &duck_thr,
+        t(
+            "Level of the separated voice above which it counts as speech. Lower it if quiet lines are missed; raise it if the ambiance drops while nobody speaks.",
+        ),
+    );
     // column 2: final levels
     let right = gtk::Grid::builder()
         .row_spacing(6)
@@ -375,11 +428,27 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let mut finals = Vec::new();
     for (i, name) in channel_names().iter().enumerate() {
         let sc = db_scale(-24.0, 6.0, 0.5, s.final_db[i] as f64, "dB");
-        row(&right, 1 + i as i32, &tf("{name}:", &[("name", name)]), &sc);
+        row(
+            &right,
+            1 + i as i32,
+            &tf("{name}:", &[("name", name)]),
+            &sc,
+            t(
+                "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged.",
+            ),
+        );
         finals.push(sc);
     }
     let ceiling = db_scale(-6.0, 0.0, 0.1, s.limiter_db as f64, "dBFS");
-    row(&right, 7, t("Anti-clipping ceiling:"), &ceiling);
+    row(
+        &right,
+        7,
+        t("Anti-clipping ceiling:"),
+        &ceiling,
+        t(
+            "Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips.",
+        ),
+    );
     settings_grid.attach(&left, 0, 0, 1, 1);
     settings_grid.attach(&gtk::Separator::new(gtk::Orientation::Vertical), 1, 0, 1, 1);
     settings_grid.attach(&right, 2, 0, 1, 1);
@@ -390,28 +459,49 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let codec_names: Vec<&str> = Codec::ALL.iter().map(|c| c.label()).collect();
     let codec = gtk::DropDown::from_strings(&codec_names);
     codec.set_selected(Codec::ALL.iter().position(|c| *c == s.codec).unwrap_or(0) as u32);
-    opts.append(&label(t("Format:")));
+    let codec_label = label(t("Format:"));
+    tip(
+        &[codec_label.upcast_ref(), codec.upcast_ref()],
+        t(
+            "Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file.",
+        ),
+    );
+    opts.append(&codec_label);
     opts.append(&codec);
     let quality = gtk::DropDown::from_strings(&[t("best"), t("fast (2× shorter)")]);
     quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
-    opts.append(&label(t("Separation quality:")));
+    let quality_label = label(t("Separation quality:"));
+    tip(
+        &[quality_label.upcast_ref(), quality.upcast_ref()],
+        t(
+            "Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean.",
+        ),
+    );
+    opts.append(&quality_label);
     opts.append(&quality);
     let gpu = gtk::CheckButton::with_label(t("Graphics card"));
     gpu.set_active(s.use_gpu);
+    gpu.set_tooltip_text(Some(t("Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it.")));
     opts.append(&gpu);
     let keep = gtk::CheckButton::with_label(t("Keep the original audio tracks"));
     keep.set_active(s.keep_original_audio);
+    keep.set_tooltip_text(Some(t("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one).")));
     opts.append(&keep);
     page.append(&opts);
 
     // preview row
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-    prev.append(&label(t("Excerpt from:")));
+    let pos_label = label(t("Excerpt from:"));
+    prev.append(&pos_label);
     let preview_pos = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 1.0);
     preview_pos.set_hexpand(true);
     preview_pos.set_draw_value(true);
     preview_pos.set_value_pos(gtk::PositionType::Right);
     preview_pos.set_format_value_func(|_, v| hms(v));
+    tip(
+        &[pos_label.upcast_ref(), preview_pos.upcast_ref()],
+        t("Moment of the film where the 30-second excerpt starts."),
+    );
     prev.append(&preview_pos);
     let preview_btn = gtk::Button::with_label(t("Listen to 30 s"));
     preview_btn.set_tooltip_text(Some(t(
@@ -420,6 +510,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let play_orig = gtk::Button::with_label(t("▶ Original"));
     let play_proc = gtk::Button::with_label(t("▶ Processed"));
     let stop_play = gtk::Button::with_label("■");
+    play_orig.set_tooltip_text(Some(t("Plays the original excerpt, to compare.")));
+    play_proc.set_tooltip_text(Some(t("Plays the processed excerpt.")));
+    stop_play.set_tooltip_text(Some(t("Stops playback.")));
     for b in [&preview_btn, &play_orig, &play_proc, &stop_play] {
         prev.append(b);
     }
@@ -429,14 +522,23 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
+    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file (the voice separation is done first if needed).")));
     let prepare = gtk::Button::with_label(t("Prepare"));
     prepare.set_tooltip_text(Some(t(
         "AI voice separation: the longest step, done once per film",
     )));
     let stop = gtk::Button::with_label(t("Stop"));
+    stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
+    advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder.")));
     let reset = gtk::Button::with_label(t("Reset"));
+    reset.set_tooltip_text(Some(t(
+        "Puts every setting back to its default value (the model and the work folder are kept).",
+    )));
     let results = gtk::Button::with_label(t("Show the result"));
+    results.set_tooltip_text(Some(t(
+        "Opens the folder of the file produced by the last export.",
+    )));
     let clean = gtk::Button::with_label(t("Clean up"));
     clean.set_tooltip_text(Some(t(
         "Delete this film's work files (about 5 GB for 2 hours)",
@@ -638,7 +740,8 @@ fn preferences_dialog(a: &App) {
     b.set_margin_start(20);
     b.set_margin_end(20);
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    row.append(&gtk::Label::new(Some(t("Language:"))));
+    let lang_label = gtk::Label::new(Some(t("Language:")));
+    row.append(&lang_label);
     // Language names in their own language (usual convention for language pickers).
     let names: Vec<&str> = crate::i18n::AVAILABLE
         .iter()
@@ -660,6 +763,10 @@ fn preferences_dialog(a: &App) {
             .unwrap_or(0) as u32,
     );
     dd.set_hexpand(true);
+    tip(
+        &[lang_label.upcast_ref(), dd.upcast_ref()],
+        t("Language of the interface and of the manual."),
+    );
     row.append(&dd);
     b.append(&row);
     let notice = gtk::Label::new(Some(t(
@@ -687,11 +794,16 @@ fn preferences_dialog(a: &App) {
     }
     // Interface theme, applied at once.
     let trow = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    trow.append(&gtk::Label::new(Some(t("Theme:"))));
+    let theme_label = gtk::Label::new(Some(t("Theme:")));
+    trow.append(&theme_label);
     let tdd = gtk::DropDown::from_strings(&[t("System theme"), t("Dark"), t("Light")]);
     let cur_theme = a.1.borrow().settings.theme.clone();
     tdd.set_selected(THEMES.iter().position(|x| *x == cur_theme).unwrap_or(0) as u32);
     tdd.set_hexpand(true);
+    tip(
+        &[theme_label.upcast_ref(), tdd.upcast_ref()],
+        t("Colours of the interface: those of the system, dark or light."),
+    );
     trow.append(&tdd);
     b.append(&trow);
     {
@@ -709,12 +821,19 @@ fn preferences_dialog(a: &App) {
     }
     // Number format of the model on the graphics card.
     let prow = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-    prow.append(&gtk::Label::new(Some(t("Calculation precision:"))));
+    let prec_label = gtk::Label::new(Some(t("Calculation precision:")));
+    prow.append(&prec_label);
     let plabels: Vec<&str> = Precision::ALL.iter().map(|p| p.label()).collect();
     let pdd = gtk::DropDown::from_strings(&plabels);
     let cur = a.1.borrow().settings.precision;
     pdd.set_selected(Precision::ALL.iter().position(|p| *p == cur).unwrap_or(0) as u32);
     pdd.set_hexpand(true);
+    tip(
+        &[prec_label.upcast_ref(), pdd.upcast_ref()],
+        t(
+            "Number format used by the separation model on the graphics card. Automatic picks the fastest one for this computer.",
+        ),
+    );
     prow.append(&pdd);
     b.append(&prow);
     let explain = gtk::Label::new(Some(t(
@@ -1337,6 +1456,78 @@ fn stop_player(a: &App) {
     }
 }
 
+/// A file chooser drawn by the program itself. The system one (desktop
+/// portal) opens the selected file when Space is typed in its search, which
+/// keeps searching for a name with several words from working; here a Space
+/// typed while the search has the results selected goes to the search.
+#[allow(deprecated)]
+fn file_chooser(
+    parent: &gtk::ApplicationWindow,
+    title: &str,
+    action: gtk::FileChooserAction,
+    accept: &str,
+) -> gtk::FileChooserDialog {
+    let dlg = gtk::FileChooserDialog::new(
+        Some(title),
+        Some(parent),
+        action,
+        &[
+            (t("Cancel"), gtk::ResponseType::Cancel),
+            (accept, gtk::ResponseType::Accept),
+        ],
+    );
+    dlg.set_modal(true);
+    dlg.set_default_response(gtk::ResponseType::Accept);
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let d = dlg.clone();
+    keys.connect_key_pressed(move |_, key, _, state| {
+        let mods = gtk::accelerator_get_default_mod_mask();
+        if key != gtk::gdk::Key::space || state.intersects(mods) {
+            return glib::Propagation::Proceed;
+        }
+        // Space typed in a text field: nothing to do.
+        if gtk::prelude::GtkWindowExt::focus(&d)
+            .map(|f| f.is::<gtk::Text>() || f.ancestor(gtk::Text::static_type()).is_some())
+            .unwrap_or(false)
+        {
+            return glib::Propagation::Proceed;
+        }
+        match search_entry(d.upcast_ref()) {
+            Some(e) if !e.text().is_empty() => {
+                let mut pos = e.text().chars().count() as i32;
+                e.insert_text(" ", &mut pos);
+                e.grab_focus();
+                e.set_position(-1);
+                glib::Propagation::Stop
+            }
+            _ => glib::Propagation::Proceed,
+        }
+    });
+    dlg.add_controller(keys);
+    dlg
+}
+
+/// The search field of a file chooser, when it is shown.
+fn search_entry(w: &gtk::Widget) -> Option<gtk::SearchEntry> {
+    if let Some(e) = w.downcast_ref::<gtk::SearchEntry>() {
+        if e.is_mapped() {
+            return Some(e.clone());
+        }
+    }
+    let mut c = w.first_child();
+    while let Some(child) = c {
+        if let Some(e) = search_entry(&child) {
+            return Some(e);
+        }
+        c = child.next_sibling();
+    }
+    None
+}
+
+// The file choosers use the GtkFileChooser API, deprecated since GTK 4.10
+// (see `file_chooser`).
+#[allow(deprecated)]
 fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::Button) {
     let w = &a.0;
     {
@@ -1350,45 +1541,60 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
             ] {
                 filter.add_suffix(e);
             }
-            let filters = gio::ListStore::new::<gtk::FileFilter>();
-            filters.append(&filter);
-            let dlg = gtk::FileDialog::builder()
-                .title(t("Choose the film"))
-                .filters(&filters)
-                .build();
+            let dlg = file_chooser(
+                &a.0.window,
+                t("Choose the film"),
+                gtk::FileChooserAction::Open,
+                t("Open"),
+            );
+            dlg.add_filter(&filter);
+            // Starts in the folder of the current film.
+            let cur = PathBuf::from(a.0.film.text().to_string());
+            if let Some(d) = cur.parent().filter(|d| d.is_dir()) {
+                let _ = dlg.set_current_folder(Some(&gio::File::for_path(d)));
+            }
             let a2 = a.clone();
-            dlg.open(Some(&a.0.window), None::<&gio::Cancellable>, move |r| {
-                if let Ok(f) = r {
-                    if let Some(p) = f.path() {
-                        open_film(&a2, p);
-                    }
+            dlg.connect_response(move |d, r| {
+                let path = (r == gtk::ResponseType::Accept)
+                    .then(|| d.file().and_then(|f| f.path()))
+                    .flatten();
+                d.destroy();
+                if let Some(p) = path {
+                    open_film(&a2, p);
                 }
             });
+            dlg.present();
         });
     }
     {
         let a = a.clone();
         out_btn.connect_clicked(move |_| {
-            let dlg = gtk::FileDialog::builder()
-                .title(t("Save the processed film"))
-                .build();
+            let dlg = file_chooser(
+                &a.0.window,
+                t("Save the processed film"),
+                gtk::FileChooserAction::Save,
+                t("Save"),
+            );
             let cur = PathBuf::from(a.0.output.text().to_string());
-            if let Some(n) = cur.file_name() {
-                dlg.set_initial_name(Some(&n.to_string_lossy()));
+            if let Some(d) = cur.parent().filter(|d| d.is_dir()) {
+                let _ = dlg.set_current_folder(Some(&gio::File::for_path(d)));
             }
-            if let Some(d) = cur.parent() {
-                dlg.set_initial_folder(Some(&gio::File::for_path(d)));
+            if let Some(n) = cur.file_name() {
+                dlg.set_current_name(&n.to_string_lossy());
             }
             let a2 = a.clone();
-            dlg.save(Some(&a.0.window), None::<&gio::Cancellable>, move |r| {
-                if let Ok(f) = r {
-                    if let Some(p) = f.path() {
-                        a2.0.output.set_text(&p.to_string_lossy());
-                        read_settings(&a2);
-                        refresh(&a2);
-                    }
+            dlg.connect_response(move |d, r| {
+                let path = (r == gtk::ResponseType::Accept)
+                    .then(|| d.file().and_then(|f| f.path()))
+                    .flatten();
+                d.destroy();
+                if let Some(p) = path {
+                    a2.0.output.set_text(&p.to_string_lossy());
+                    read_settings(&a2);
+                    refresh(&a2);
                 }
             });
+            dlg.present();
         });
     }
     {
@@ -1559,51 +1765,112 @@ fn advanced_dialog(a: &App) {
         .margin_end(16)
         .build();
     let mut r = 0;
-    let mut add = |text: &str, w: &gtk::Widget| {
-        g.attach(&label(text), 0, r, 1, 1);
+    let mut add = |text: &str, w: &gtk::Widget, tip_text: &str| {
+        let l = label(text);
+        tip(&[l.upcast_ref(), w], tip_text);
+        g.attach(&l, 0, r, 1, 1);
         g.attach(w, 1, r, 1, 1);
         r += 1;
     };
     let l1 = db_scale(-40.0, -10.0, 0.5, s.loudness1_lufs as f64, "LUFS");
-    add(t("Voice loudness before compression:"), l1.upcast_ref());
+    add(
+        t("Voice loudness before compression:"),
+        l1.upcast_ref(),
+        t("Voice loudness aimed at before the compressor (average over the whole film)."),
+    );
     let ct = db_scale(-60.0, 0.0, 0.5, s.comp_threshold_db as f64, "dB");
-    add(t("Compressor threshold:"), ct.upcast_ref());
+    add(
+        t("Compressor threshold:"),
+        ct.upcast_ref(),
+        t("Level above which the compressor reduces the voice."),
+    );
     let cr = db_scale(1.0, 10.0, 0.1, s.comp_ratio as f64, ": 1");
-    add(t("Compression ratio:"), cr.upcast_ref());
+    add(
+        t("Compression ratio:"),
+        cr.upcast_ref(),
+        t(
+            "How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.",
+        ),
+    );
     let ca = db_scale(1.0, 100.0, 1.0, s.comp_attack_ms as f64, "ms");
-    add(t("Attack:"), ca.upcast_ref());
+    add(
+        t("Attack:"),
+        ca.upcast_ref(),
+        t("How fast the compressor reacts when the voice gets louder."),
+    );
     let crl = db_scale(20.0, 1000.0, 10.0, s.comp_release_ms as f64, "ms");
-    add(t("Release:"), crl.upcast_ref());
+    add(
+        t("Release:"),
+        crl.upcast_ref(),
+        t("How fast the compressor lets go when the voice gets quieter."),
+    );
     let l2 = db_scale(-40.0, -10.0, 0.5, s.loudness2_lufs as f64, "LUFS");
-    add(t("Final voice loudness:"), l2.upcast_ref());
+    add(
+        t("Final voice loudness:"),
+        l2.upcast_ref(),
+        t("Voice loudness aimed at after the compressor."),
+    );
     let vl = db_scale(-12.0, 0.0, 0.5, s.voice_limit_db as f64, "dB");
-    add(t("Voice limiter threshold:"), vl.upcast_ref());
+    add(
+        t("Voice limiter threshold:"),
+        vl.upcast_ref(),
+        t(
+            "Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.",
+        ),
+    );
     let vc = db_scale(-6.0, 0.0, 0.1, s.voice_ceiling_db as f64, "dB");
-    add(t("Voice peak level:"), vc.upcast_ref());
+    add(
+        t("Voice peak level:"),
+        vc.upcast_ref(),
+        t("Highest peak of the processed voice."),
+    );
     let mp = db_scale(0.2, 5.0, 0.1, s.duck_max_pause as f64, "s");
     add(
         t("Ducking: longest pause within dialogue:"),
         mp.upcast_ref(),
+        t("Silences between lines shorter than this do not raise the ambiance again."),
     );
     let fd = db_scale(0.0, 2.0, 0.05, s.duck_fade_down as f64, "s");
-    add(t("Ducking: fade-down time:"), fd.upcast_ref());
+    add(
+        t("Ducking: fade-down time:"),
+        fd.upcast_ref(),
+        t("Time taken to lower the ambiance when speech starts."),
+    );
     let fu = db_scale(0.0, 2.0, 0.05, s.duck_fade_up as f64, "s");
-    add(t("Ducking: fade-up time:"), fu.upcast_ref());
+    add(
+        t("Ducking: fade-up time:"),
+        fu.upcast_ref(),
+        t("Time taken to raise the ambiance again after the speech."),
+    );
     let title_e = gtk::Entry::builder()
         .text(s.track_title())
         .hexpand(true)
         .build();
-    add(t("Name of the new track:"), title_e.upcast_ref());
+    add(
+        t("Name of the new track:"),
+        title_e.upcast_ref(),
+        t("Name of the new audio track, shown by players."),
+    );
     let model_e = gtk::Entry::builder()
         .text(s.model_path.to_string_lossy().as_ref())
         .hexpand(true)
         .build();
-    add(t("Model (bandit.onnx):"), model_e.upcast_ref());
+    add(
+        t("Model (bandit.onnx):"),
+        model_e.upcast_ref(),
+        t("Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it."),
+    );
     let work_e = gtk::Entry::builder()
         .text(s.work_dir.to_string_lossy().as_ref())
         .hexpand(true)
         .build();
-    add(t("Work folder:"), work_e.upcast_ref());
+    add(
+        t("Work folder:"),
+        work_e.upcast_ref(),
+        t(
+            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
+        ),
+    );
     let ok = gtk::Button::with_label(t("OK"));
     ok.add_css_class("suggested-action");
     let cancel = gtk::Button::with_label(t("Cancel"));

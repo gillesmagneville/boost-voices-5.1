@@ -515,4 +515,159 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Voice separation of the excerpt",
         "Stimmtrennung des Ausschnitts",
     ),
+    (
+        "The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        "Die zu bearbeitende Tonspur des Films. Eine 5.1-Spur wird unverändert verwendet; aus einer Stereo- oder Mono-Spur wird eine Pseudo-5.1-Spur.",
+    ),
+    (
+        "The film written with the processed track. You can also type another name or folder here.",
+        "Der Film, der mit der bearbeiteten Spur geschrieben wird. Sie können hier auch einen anderen Namen oder Ordner eingeben.",
+    ),
+    (
+        "How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre.",
+        "Wie viel Musik und Effekte im Center-Kanal unter der Stimme bleiben. Niedriger = klarere Stimme; höher = näher am ursprünglichen Center.",
+    ),
+    (
+        "Brings the voice to an even loudness (normalisation, compressor, limiter): quiet lines are raised, loud ones held back.",
+        "Bringt die Stimme auf einen gleichmäßigen Pegel (Normalisierung, Kompressor, Limiter): Leise Sätze werden angehoben, laute gebremst.",
+    ),
+    (
+        "Lowers the music and effects of the other channels (fronts and rears) while someone speaks, so that the voice stands out.",
+        "Senkt Musik und Effekte der anderen Kanäle (vorne und hinten), solange gesprochen wird, damit die Stimme hervortritt.",
+    ),
+    (
+        "How much the fronts and rears are lowered during the dialogue. 0 dB = no lowering.",
+        "Um wie viel die vorderen und hinteren Kanäle während der Dialoge abgesenkt werden. 0 dB = keine Absenkung.",
+    ),
+    (
+        "Level of the separated voice above which it counts as speech. Lower it if quiet lines are missed; raise it if the ambiance drops while nobody speaks.",
+        "Pegel der getrennten Stimme, ab dem als Sprache gilt. Senken Sie ihn, wenn leise Sätze übersehen werden; erhöhen Sie ihn, wenn die Atmosphäre absinkt, obwohl niemand spricht.",
+    ),
+    (
+        "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged.",
+        "Pegel dieses Kanals in der fertigen Spur, nach allen Effekten angewendet (Ducking, Limiter). 0 dB = unverändert.",
+    ),
+    (
+        "Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips.",
+        "Höchste erlaubte Spitze auf jedem Kanal: Ein Limiter hält den Ton darunter, damit er nie übersteuert.",
+    ),
+    (
+        "Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file.",
+        "Audioformat der neuen Spur. AC3 spielt jeder Player und Fernseher ab; E-AC3 klingt besser, aber manche älteren Geräte können es nicht lesen; FLAC ist verlustfrei, ergibt aber eine große Datei.",
+    ),
+    (
+        "Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean.",
+        "Maximal: Jeder Moment wird in 4 überlappenden Blöcken getrennt, für die sauberste Stimme. Schnell: 2 Blöcke, etwa doppelt so schnell, etwas weniger sauber.",
+    ),
+    (
+        "Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it.",
+        "Führt die Stimmtrennung auf der Grafikkarte aus (viel schneller). Ohne Haken, oder wenn die Karte nicht nutzbar ist, übernimmt der Prozessor.",
+    ),
+    (
+        "Also copies the film's original audio tracks into the output file, after the new track (which stays the default one).",
+        "Kopiert auch die ursprünglichen Tonspuren des Films in die erzeugte Datei, nach der neuen Spur (die die Standardspur bleibt).",
+    ),
+    (
+        "Moment of the film where the 30-second excerpt starts.",
+        "Stelle im Film, an der der 30-Sekunden-Ausschnitt beginnt.",
+    ),
+    (
+        "Plays the original excerpt, to compare.",
+        "Spielt den Originalausschnitt zum Vergleich ab.",
+    ),
+    (
+        "Plays the processed excerpt.",
+        "Spielt den bearbeiteten Ausschnitt ab.",
+    ),
+    ("Stops playback.", "Beendet die Wiedergabe."),
+    (
+        "Processes the whole film and writes the output file (the voice separation is done first if needed).",
+        "Bearbeitet den ganzen Film und schreibt die Ausgabedatei (die Stimmtrennung wird vorher erledigt, falls nötig).",
+    ),
+    (
+        "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
+        "Beendet die laufende Bearbeitung. Eine unterbrochene Stimmtrennung wird beim nächsten Mal dort fortgesetzt, wo sie aufgehört hat.",
+    ),
+    (
+        "Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder.",
+        "Feinere Einstellungen: Lautheit und Kompressor der Stimme, Ducking-Zeiten, Name der neuen Spur, Modell und Arbeitsordner.",
+    ),
+    (
+        "Puts every setting back to its default value (the model and the work folder are kept).",
+        "Setzt alle Einstellungen auf ihren Standardwert zurück (Modell und Arbeitsordner bleiben erhalten).",
+    ),
+    (
+        "Opens the folder of the file produced by the last export.",
+        "Öffnet den Ordner der Datei, die der letzte Export erzeugt hat.",
+    ),
+    (
+        "Language of the interface and of the manual.",
+        "Sprache der Oberfläche und des Handbuchs.",
+    ),
+    (
+        "Colours of the interface: those of the system, dark or light.",
+        "Farben der Oberfläche: die des Systems, dunkel oder hell.",
+    ),
+    (
+        "Number format used by the separation model on the graphics card. Automatic picks the fastest one for this computer.",
+        "Zahlenformat, das das Trennmodell auf der Grafikkarte verwendet. Automatisch wählt das schnellste für diesen Computer.",
+    ),
+    (
+        "Voice loudness aimed at before the compressor (average over the whole film).",
+        "Angestrebte Lautheit der Stimme vor dem Kompressor (Durchschnitt über den ganzen Film).",
+    ),
+    (
+        "Level above which the compressor reduces the voice.",
+        "Pegel, ab dem der Kompressor die Stimme absenkt.",
+    ),
+    (
+        "How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.",
+        "Stärke der Kompression über dem Schwellwert: Bei 3 : 1 ergeben 3 dB mehr am Eingang 1 dB mehr am Ausgang.",
+    ),
+    (
+        "How fast the compressor reacts when the voice gets louder.",
+        "Wie schnell der Kompressor reagiert, wenn die Stimme lauter wird.",
+    ),
+    (
+        "How fast the compressor lets go when the voice gets quieter.",
+        "Wie schnell der Kompressor loslässt, wenn die Stimme leiser wird.",
+    ),
+    (
+        "Voice loudness aimed at after the compressor.",
+        "Angestrebte Lautheit der Stimme nach dem Kompressor.",
+    ),
+    (
+        "Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.",
+        "Stimmspitzen über diesem Pegel werden vom Limiter gebremst; danach wird die Stimme angehoben, sodass ihre Spitzen den „Spitzenpegel der Stimme“ erreichen.",
+    ),
+    (
+        "Highest peak of the processed voice.",
+        "Höchste Spitze der bearbeiteten Stimme.",
+    ),
+    (
+        "Silences between lines shorter than this do not raise the ambiance again.",
+        "Pausen zwischen Sätzen, die kürzer sind, heben die Atmosphäre nicht wieder an.",
+    ),
+    (
+        "Time taken to lower the ambiance when speech starts.",
+        "Zeit, um die Atmosphäre abzusenken, wenn das Sprechen beginnt.",
+    ),
+    (
+        "Time taken to raise the ambiance again after the speech.",
+        "Zeit, um die Atmosphäre nach dem Sprechen wieder anzuheben.",
+    ),
+    (
+        "Name of the new audio track, shown by players.",
+        "Name der neuen Tonspur, von Playern angezeigt.",
+    ),
+    (
+        "Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it.",
+        "Pfad des Trennmodells (bandit.onnx). Seine fp16-Varianten müssen daneben liegen.",
+    ),
+    (
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
+        "Ordner der Arbeitsdateien (getrennte Stimme und Atmosphäre: etwa 5 GB für 2 Stunden Film).",
+    ),
+    ("Open", "Öffnen"),
+    ("Save", "Speichern"),
 ];
