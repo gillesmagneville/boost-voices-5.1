@@ -38,6 +38,10 @@ on:
 permissions:
   contents: read
 
+# The artifacts only carry files from one job to the next (the release keeps
+# the packages): they are kept one day, since they count against the
+# Actions storage quota of the account (several GB per run).
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -107,7 +111,7 @@ jobs:
           path: |
             model/*.onnx
             model/*.onnx.sha256
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
 
       - name: Publish the model release (once)
@@ -173,7 +177,7 @@ jobs:
             linux/*.deb.sha256
             linux/*.AppImage
             linux/*.AppImage.sha256
-          retention-days: 14
+          retention-days: 1
           if-no-files-found: error
 
   windows-engine:
@@ -232,7 +236,7 @@ jobs:
         with:
           name: engine-windows
           path: windows/engine-windows
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
 
   windows-app:
@@ -326,7 +330,7 @@ jobs:
         with:
           name: boost-voices-folder
           path: windows/dist/boost-voices
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
 
   windows-installer:
@@ -358,6 +362,7 @@ jobs:
           path: |
             windows/dist/boost-voices-*-setup.exe
             windows/dist/boost-voices-*-setup.exe.sha256
+          retention-days: 1
           if-no-files-found: error
 
   windows-install:
