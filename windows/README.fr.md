@@ -26,19 +26,21 @@
 
 Des voix noyées dans la musique et les bruitages, un volume de télévision qu'on monte à chaque réplique et qu'on baisse à chaque explosion : Boost voices 5.1 ajoute à votre film une **nouvelle bande son 5.1 où les dialogues se suivent sans effort**, sans toucher à l'image ni aux pistes d'origine.
 
+Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il construit une **pseudo-piste 5.1** : la voix séparée au Centre, le reste du son à l'avant, un peu d'ambiance à l'arrière.
+
 ---
 
 ## Téléchargement
 
-**Dernière version : [v1.0.0](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.0.0)** — la version Linux est un projet séparé, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
+**Dernière version : [v1.1.0](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.1.0)** — la version Linux est un projet séparé, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
 
 **Windows 10 (version 1809 ou ultérieure) et Windows 11 — 64 bits**
 
-[Télécharger `boost-voices-1.0.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.0.0/boost-voices-1.0.0-setup.exe)
+[Télécharger `boost-voices-1.1.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.1.0/boost-voices-1.1.0-setup.exe)
 
 Lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Le programme apparaît ensuite dans le menu Démarrer (*Boost voices 5.1*) et dans le menu *Ouvrir avec* des fichiers vidéo.
 
-L'installeur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur *Informations complémentaires*, puis *Exécuter quand même*. Son empreinte `.sha256` est sur la page de la version (`Get-FileHash boost-voices-1.0.0-setup.exe` dans PowerShell).
+L'installeur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur *Informations complémentaires*, puis *Exécuter quand même*. Son empreinte `.sha256` est sur la page de la version (`Get-FileHash boost-voices-1.1.0-setup.exe` dans PowerShell).
 
 Pour désinstaller : *Paramètres › Applications › Applications installées › Boost voices 5.1 › Désinstaller*.
 
@@ -66,7 +68,7 @@ L'image, les sous-titres, les chapitres et les pistes son d'origine sont copiés
 
 ## Utilisation
 
-1. **Choisissez le film**, puis la piste son 5.1 à traiter.
+1. **Choisissez le film**, puis la piste son à traiter (5.1, stéréo ou mono).
 2. **Préparer** : séparation des voix par l'IA, l'étape la plus longue (quelques dizaines de minutes pour un film de 2 h avec une carte graphique).
 3. **Écouter 30 s** à l'endroit choisi, comparez *Original* et *Traité*, réglez, réécoutez.
 4. **Exporter** : le nouveau fichier est créé à côté de l'original.

@@ -178,15 +178,21 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     }
     if !job.stream.usable() {
         bail!(tf(
-            "the chosen track has {n} channels: a 5.1 track (6 channels) is needed",
+            "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
             &[("n", &job.stream.channels)]
         ));
     }
-    let pan = if job.stream.layout.starts_with("5.1") {
-        "pan=mono|c0=FC"
-    } else {
-        "pan=mono|c0=c2"
+    // Stereo or mono: the voices are separated from the sum of the channels,
+    // and become the Centre of the 5.1 track built (see `upmix_graph`).
+    let pan = match job.stream.channels {
+        1 => "pan=mono|c0=c0",
+        2 => "pan=mono|c0=0.5*c0+0.5*c1",
+        _ if job.stream.layout.starts_with("5.1") => "pan=mono|c0=FC",
+        _ => "pan=mono|c0=c2",
     };
+    if job.stream.is_upmix() {
+        progress.log(upmix_log(job.stream.channels));
+    }
     let args = vec![
         s("-i"),
         job.input.to_string_lossy().into(),
@@ -561,9 +567,20 @@ fn raw_inputs(files: &SepFiles, range: Option<(f64, f64)>) -> Vec<String> {
     a
 }
 
+/// Settings of the Centre chain. For a stereo or mono film the ambiance is
+/// already in the front channels built from it: the Centre gets the voice
+/// alone (otherwise the whole music, raised with the voice, would sit in it).
+fn centre_settings(job: &Job) -> Settings {
+    let mut set = job.settings.clone();
+    if job.stream.is_upmix() {
+        set.ambiance_db = -120.0;
+    }
+    set
+}
+
 /// Loudness gains of the centre chain (measured on the whole film, cached).
 fn centre_gains(job: &Job, progress: &Progress) -> Result<(f64, f64)> {
-    let set = &job.settings;
+    let set = &centre_settings(job);
     if !set.voice_processing {
         return Ok((0.0, 0.0));
     }
@@ -649,7 +666,7 @@ fn render_centre(
     let mut args = raw_inputs(&files, range);
     args.extend([
         s("-filter_complex"),
-        centre_graph_with_control(&job.settings, job.sr(), gains),
+        centre_graph_with_control(&centre_settings(job), job.sr(), gains),
     ]);
     for (label, path) in [("[out]", out.to_path_buf()), ("[ctl]", control_path(out))] {
         args.extend([
@@ -734,6 +751,52 @@ fn duck_regions(job: &Job, control: &Path, frames: u64, progress: &Progress) -> 
     ))
 }
 
+fn upmix_log(channels: u32) -> &'static str {
+    if channels == 1 {
+        t(
+            "Mono track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
+        )
+    } else {
+        t(
+            "Stereo track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
+        )
+    }
+}
+
+/// Builds 6 channels (FL FR FC LFE BL BR) from a stereo or mono track and
+/// the separated voice (`[1:a]`); the mixer then puts the processed Centre
+/// in FC, as for a 5.1 film.
+/// - Front: the original channels without the voice (it goes to the Centre).
+/// - Rear: the difference of the two channels (what is not in the middle:
+///   reverberation, width) and a little of the ambiance, slightly delayed
+///   (15 / 22 ms, so that the sound stays anchored at the front) and softened
+///   above 7 kHz. Mono: the ambiance alone, with two delays so that the two
+///   rear channels differ.
+/// - LFE: the bass of the sum below 120 Hz, 10 dB lower (players add 10 dB
+///   to the LFE).
+fn upmix_graph(channels: u32, sr: u32) -> String {
+    let fmt =
+        |layout: &str| format!("aresample={sr},aformat=sample_fmts=fltp:channel_layouts={layout}");
+    let pan = if channels == 1 {
+        // c0 = film, c1 = voice
+        "pan=5.1|FL=0.707*c0-0.707*c1|FR=0.707*c0-0.707*c1|FC=0*c0|LFE=0.316*c0\
+|BL=0.35*c0-0.35*c1|BR=0.35*c0-0.35*c1"
+    } else {
+        // c0 = left, c1 = right, c2 = voice
+        "pan=5.1|FL=c0-c2|FR=c1-c2|FC=0*c0|LFE=0.158*c0+0.158*c1\
+|BL=0.6*c0-0.3*c1-0.3*c2|BR=0.6*c1-0.3*c0-0.3*c2"
+    };
+    let (d1, d2) = if channels == 1 { (20, 31) } else { (15, 22) };
+    format!(
+        "[0:a]{}[s];[1:a]{}[v];[s][v]amerge=inputs=2,{pan},channelsplit=channel_layout=5.1[fl][fr][fc][lfe][bl][br];\
+[lfe]lowpass=f=120,lowpass=f=120[lfe2];\
+[bl]adelay={d1},lowpass=f=7000[bl2];[br]adelay={d2},lowpass=f=7000[br2];\
+[fl][fr][fc][lfe2][bl2][br2]join=inputs=6:channel_layout=5.1:map=0.0-FL|1.0-FR|2.0-FC|3.0-LFE|4.0-BL|5.0-BR[up]",
+        fmt(if channels == 1 { "mono" } else { "stereo" }),
+        fmt("mono")
+    )
+}
+
 /// Mixes the original channels with the processed Centre, applies ducking,
 /// limiter and final levels, and streams the result into `writer_args`.
 fn mix(
@@ -756,17 +819,27 @@ fn mix(
     if let Some((t0, len)) = range {
         dec_args.extend([s("-ss"), format!("{t0:.3}"), s("-t"), format!("{len:.3}")]);
     }
-    dec_args.extend([
-        s("-i"),
-        job.input.to_string_lossy().into(),
-        s("-map"),
-        format!("0:a:{}", job.stream.audio_index),
-        s("-c:a"),
-        s("pcm_f32le"),
-        s("-f"),
-        s("f32le"),
-        s("pipe:1"),
-    ]);
+    dec_args.extend([s("-i"), job.input.to_string_lossy().into()]);
+    if job.stream.is_upmix() {
+        // The separated voice, over the same stretch of the film.
+        let files = SepFiles::in_dir(&job.work_dir());
+        dec_args.extend([s("-f"), s("f32le"), s("-ar"), s(MODEL_SR), s("-ac"), s("1")]);
+        if let Some((t0, len)) = range {
+            dec_args.extend([s("-ss"), format!("{t0:.3}"), s("-t"), format!("{len:.3}")]);
+        }
+        dec_args.extend([
+            s("-i"),
+            files.speech.to_string_lossy().into(),
+            s("-filter_complex"),
+            upmix_graph(job.stream.channels, job.sr())
+                .replace("[0:a]", &format!("[0:a:{}]", job.stream.audio_index)),
+            s("-map"),
+            s("[up]"),
+        ]);
+    } else {
+        dec_args.extend([s("-map"), format!("0:a:{}", job.stream.audio_index)]);
+    }
+    dec_args.extend([s("-c:a"), s("pcm_f32le"), s("-f"), s("f32le"), s("pipe:1")]);
     let mut dec = ffmpeg::spawn_reader(&dec_args)?;
     let mut enc = ffmpeg::spawn_writer(&writer_args)?;
     let drain = |c: &mut std::process::Child| {
@@ -929,8 +1002,8 @@ fn writer_for_export(job: &Job) -> Vec<String> {
         s("-ac"),
         s("6"),
     ];
-    if !job.stream.layout.is_empty() {
-        a.extend([s("-ch_layout"), job.stream.layout.clone()]);
+    if !job.stream.out_layout().is_empty() {
+        a.extend([s("-ch_layout"), job.stream.out_layout()]);
     }
     a.extend([s("-i"), s("pipe:0")]);
     a.extend([s("-map"), s("0:v?"), s("-map"), s("1:a")]);
@@ -1150,8 +1223,8 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
     )?;
     render_centre(job, &centre, Some((t0, len)), progress)?;
     let mut w = vec![s("-f"), s("f32le"), s("-ar"), s(job.sr()), s("-ac"), s("6")];
-    if !job.stream.layout.is_empty() {
-        w.extend([s("-ch_layout"), job.stream.layout.clone()]);
+    if !job.stream.out_layout().is_empty() {
+        w.extend([s("-ch_layout"), job.stream.out_layout()]);
     }
     w.extend([
         s("-i"),
@@ -1210,6 +1283,33 @@ mod tests {
         let eq = g.find("firequalizer").expect("EQ on by default");
         assert!(g[eq..].split_once(',').is_some());
         assert!(g[eq..].contains(":zero_phase=on,atrim=start=0,"));
+    }
+
+    #[test]
+    fn upmix_builds_six_channels_from_stereo_and_mono() {
+        for ch in [1, 2] {
+            let g = upmix_graph(ch, 48000);
+            assert!(g.contains("[s][v]amerge=inputs=2,pan=5.1|"));
+            assert!(g.ends_with("[up]"));
+            // The voice leaves the front channels for the Centre.
+            let front = if ch == 1 {
+                "FL=0.707*c0-0.707*c1"
+            } else {
+                "FL=c0-c2"
+            };
+            assert!(g.contains(front), "{g}");
+        }
+        let st = AudioStream {
+            audio_index: 0,
+            codec: "aac".into(),
+            channels: 2,
+            layout: "stereo".into(),
+            sample_rate: 48000,
+            language: String::new(),
+            title: String::new(),
+        };
+        assert!(st.usable() && st.is_upmix());
+        assert_eq!(st.out_layout(), "5.1");
     }
 
     #[test]

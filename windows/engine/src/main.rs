@@ -169,7 +169,7 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
     let input = o
         .film
         .clone()
-        .ok_or_else(|| anyhow!(t("Choose a film with a 5.1 track")))?;
+        .ok_or_else(|| anyhow!(t("Choose a film (5.1, stereo or mono track)")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     let stream = match o.track {
@@ -179,14 +179,15 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
             .cloned()
             .ok_or_else(|| anyhow!(tf("track {n} does not exist", &[("n", &(n + 1))])))?,
         None => info
-            .audio
-            .iter()
-            .find(|a| a.usable())
+            .best_track()
+            .and_then(|i| info.audio.get(i))
             .cloned()
-            .ok_or_else(|| anyhow!(t("no 5.1 track in this file")))?,
+            .ok_or_else(|| anyhow!(t("no 5.1, stereo or mono track in this file")))?,
     };
     if !stream.usable() {
-        bail!(t("This file has no 5.1 track (6 channels)."));
+        bail!(t(
+            "This track cannot be used: choose a 5.1, stereo or mono track."
+        ));
     }
     let settings = load_settings(o.settings.as_deref())?;
     let output = o
@@ -239,10 +240,11 @@ fn probe(o: &Options) -> Result<()> {
     let input = o
         .film
         .clone()
-        .ok_or_else(|| anyhow!(t("Choose a film with a 5.1 track")))?;
+        .ok_or_else(|| anyhow!(t("Choose a film (5.1, stereo or mono track)")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
-    let first_usable = info.audio.iter().position(|a| a.usable());
+    // The first 5.1 track, else stereo, else mono.
+    let first_usable = info.best_track();
     // Whether the separation of the first usable track is already done.
     let prepared = first_usable
         .map(|i| {
@@ -265,6 +267,12 @@ fn probe(o: &Options) -> Result<()> {
             "index": a.audio_index,
             "description": a.describe(),
             "usable": a.usable(),
+            // Shown when the track is chosen: a 5.1 track is built from it.
+            "note": match a.channels {
+                1 => t("Mono track: a pseudo 5.1 track will be built from it."),
+                2 => t("Stereo track: a pseudo 5.1 track will be built from it."),
+                _ => "",
+            },
         })).collect::<Vec<_>>(),
         "first_usable": first_usable,
         "default_output": pipeline::default_output(&input, info.has_video),

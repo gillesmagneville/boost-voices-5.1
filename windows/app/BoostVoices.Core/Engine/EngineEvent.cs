@@ -75,7 +75,8 @@ public sealed record EngineError(string Message) : EngineEvent;
 public sealed record StringsTable(string Language, IReadOnlyDictionary<string, string> Strings) : EngineEvent;
 
 /// <summary>An audio track of a film.</summary>
-public sealed record Track(int Index, string Description, bool Usable);
+/// <summary>An audio track; <c>Note</c> says when a pseudo 5.1 track is built from it (stereo, mono).</summary>
+public sealed record Track(int Index, string Description, bool Usable, string Note = "");
 
 /// <summary>What the engine found in a film (the <c>probe</c> command).</summary>
 public sealed record Probed(JsonObject Json) : EngineEvent
@@ -90,10 +91,11 @@ public sealed record Probed(JsonObject Json) : EngineEvent
             ? tracks.OfType<JsonObject>().Select(t => new Track(
                 t["index"] is JsonValue i && i.TryGetValue<int>(out var n) ? n : 0,
                 Str(t, "description") ?? "",
-                t["usable"] is JsonValue u && u.TryGetValue<bool>(out var ok) && ok)).ToList()
+                t["usable"] is JsonValue u && u.TryGetValue<bool>(out var ok) && ok,
+                Str(t, "note") ?? "")).ToList()
             : [];
 
-    /// <summary>The first 5.1 track, or -1.</summary>
+    /// <summary>The first 5.1 track, else stereo, else mono, or -1.</summary>
     public int FirstUsable => Json["first_usable"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : -1;
 }
 

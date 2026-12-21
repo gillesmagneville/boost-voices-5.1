@@ -26,19 +26,21 @@
 
 Voices drowned in music and effects, a TV volume that goes up for every line and down for every explosion: Boost voices 5.1 adds to your film a **new 5.1 soundtrack where dialogue is easy to follow**, without touching the picture or the original tracks.
 
+No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 5.1** track: the separated voice in the Centre, the rest of the sound in front, a little ambiance at the rear.
+
 ---
 
 ## Download
 
-**Latest release: [v1.0.0](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.0.0)** — the Linux version is a separate project, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
+**Latest release: [v1.1.0](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/tag/v1.1.0)** — the Linux version is a separate project, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux).
 
 **Windows 10 (version 1809 or later) and Windows 11 — 64-bit**
 
-[Download `boost-voices-1.0.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.0.0/boost-voices-1.0.0-setup.exe)
+[Download `boost-voices-1.1.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1-windows/releases/download/v1.1.0/boost-voices-1.1.0-setup.exe)
 
 Run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). The program then appears in the Start menu (*Boost voices 5.1*) and in the *Open with* menu of video files.
 
-The installer is not signed: if SmartScreen shows "Windows protected your PC", click *More info*, then *Run anyway*. Its `.sha256` fingerprint is on the release page (`Get-FileHash boost-voices-1.0.0-setup.exe` in PowerShell).
+The installer is not signed: if SmartScreen shows "Windows protected your PC", click *More info*, then *Run anyway*. Its `.sha256` fingerprint is on the release page (`Get-FileHash boost-voices-1.1.0-setup.exe` in PowerShell).
 
 To uninstall: *Settings › Apps › Installed apps › Boost voices 5.1 › Uninstall*.
 
@@ -66,7 +68,7 @@ The video, subtitles, chapters and original audio tracks are copied untouched in
 
 ## Using it
 
-1. **Choose the film**, then the 5.1 soundtrack to process.
+1. **Choose the film**, then the soundtrack to process (5.1, stereo or mono).
 2. **Prepare**: voice separation by the AI, the longest step (a few tens of minutes for a 2-hour film with a graphics card).
 3. **Listen to 30 s** at the chosen place, compare *Original* and *Processed*, adjust, listen again.
 4. **Export**: the new file is created next to the original.

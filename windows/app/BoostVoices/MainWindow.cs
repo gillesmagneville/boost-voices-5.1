@@ -308,7 +308,7 @@ public sealed partial class MainWindow : Window
         // Film, track, output file.
         var files = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto);
         Ui.Rows(files, 3);
-        _film.PlaceholderText = _t.T("Choose a film with a 5.1 track");
+        _film.PlaceholderText = _t.T("Choose a film (5.1, stereo or mono track)");
         _film.TextChanged += (_, _) => Restart(_filmTimer);
         var chooseFilm = new Button { Content = _t.T("Choose…") };
         chooseFilm.Click += async (_, _) =>
@@ -321,6 +321,15 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(chooseFilm, _t.T("Choose the film"));
         var trackRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         trackRow.Children.Add(_track);
+        // Says when a pseudo 5.1 track will be built (stereo, mono track).
+        _track.SelectionChanged += (_, _) =>
+        {
+            if (!Busy && _probe is not null && _track.SelectedIndex >= 0 && _track.SelectedIndex < _probe.Tracks.Count)
+            {
+                var chosen = _probe.Tracks[_track.SelectedIndex];
+                SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 5.1, stereo or mono track."), error: !chosen.Usable);
+            }
+        };
         trackRow.Children.Add(_duration);
         var chooseOutput = new Button { Content = _t.T("Choose…") };
         chooseOutput.Click += async (_, _) =>
@@ -609,11 +618,11 @@ public sealed partial class MainWindow : Window
         _lastDefaultOutput = probe.DefaultOutput;
         if (probe.FirstUsable < 0)
         {
-            SetStatus(_t.T("This file has no 5.1 track (6 channels)."), error: true);
+            SetStatus(_t.T("This file has no 5.1, stereo or mono track."), error: true);
         }
         else
         {
-            SetStatus(probe.Prepared ? _t.T("Separation done ✔") : "");
+            SetStatus(probe.Prepared ? _t.T("Separation done ✔") : probe.Tracks[probe.FirstUsable].Note);
         }
         UpdateButtons();
     }

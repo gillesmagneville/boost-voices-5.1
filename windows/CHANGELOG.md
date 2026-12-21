@@ -6,6 +6,12 @@ All notable changes to **Boost voices 5.1 for Windows** will be documented in th
 
 The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible. The version numbers follow those of the Linux version, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux): the same number means the same audio processing.
 
+## [1.1.0] - 2026-12-21
+
+### Added
+
+- **Pseudo 5.1 from a stereo or mono track** (old films). When a film has no 5.1 track, a stereo or mono track can be processed: the voices are separated from it and become the Centre, the front channels get the original sound without the voice, the rear channels the difference between left and right (reverberation, width) and a little ambiance, slightly delayed (15 to 30 ms) and softened above 7 kHz, and the LFE the bass below 120 Hz. Then ducking, limiter and final levels work as for a 5.1 film. The track chosen by default is the first 5.1 track, else the first stereo track, else the first mono track; the window and the log say when a pseudo 5.1 track is built.
+
 ## [1.0.0] - 2026-12-21
 
 First stable version: the whole chain (separation, voice processing, ducking, final levels, export) has been used on real films, with the fixes of versions 0.2.1 to 0.2.5. Same engine as Boost voices 5.1 for Linux 1.0.0.
