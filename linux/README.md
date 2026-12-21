@@ -26,6 +26,8 @@
 
 Voices drowned in music and effects, a TV volume that goes up for every line and down for every explosion: Boost voices 5.1 adds to your film a **new 5.1 soundtrack where dialogue is easy to follow**, without touching the picture or the original tracks.
 
+No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 5.1** track: the separated voice in the Centre, the rest of the sound in front, a little ambiance at the rear.
+
 <p align="center">
   <img src="screenshots/main-window.png" alt="Main window" width="760">
 </p>
@@ -34,25 +36,25 @@ Voices drowned in music and effects, a TV volume that goes up for every line and
 
 ## Download
 
-**Latest release: [v1.0.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v1.0.0)** — the Windows version is a separate project, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
+**Latest release: [v1.1.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v1.1.0)** — the Windows version is a separate project, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
 
 **Debian / Ubuntu — 64-bit**
 
-[Download `boost-voices_1.0.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.0.0/boost-voices_1.0.0_amd64.deb)
+[Download `boost-voices_1.1.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.1.0/boost-voices_1.1.0_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.0.0_amd64.deb
+sudo apt install ./boost-voices_1.1.0_amd64.deb
 ```
 
 The program then appears in the applications menu (*Boost voices 5.1*), and in the *Open with* menu of video files.
 
 **Any Linux distribution — AppImage**
 
-[Download `Boost-voices-1.0.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.0.0/Boost-voices-1.0.0-x86_64.AppImage) (ffmpeg included)
+[Download `Boost-voices-1.1.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.1.0/Boost-voices-1.1.0-x86_64.AppImage) (ffmpeg included)
 
 ```bash
-chmod +x Boost-voices-1.0.0-x86_64.AppImage
-./Boost-voices-1.0.0-x86_64.AppImage
+chmod +x Boost-voices-1.1.0-x86_64.AppImage
+./Boost-voices-1.1.0-x86_64.AppImage
 ```
 
 Each file has its `.sha256` fingerprint on the release page (`sha256sum -c file.sha256`).
@@ -82,7 +84,7 @@ The video, subtitles, chapters and original audio tracks are copied untouched in
 
 ## Using it
 
-1. **Choose the film**, then the 5.1 soundtrack to process.
+1. **Choose the film**, then the soundtrack to process (5.1, stereo or mono).
 2. **Prepare**: voice separation by the AI, the longest step (a few tens of minutes for a 2-hour film with a graphics card).
 3. **Listen to 30 s** at the chosen place, compare *Original* and *Processed*, adjust, listen again.
 4. **Export**: the new file is created next to the original.

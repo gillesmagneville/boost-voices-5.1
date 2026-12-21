@@ -294,7 +294,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let film = gtk::Entry::builder()
         .hexpand(true)
         .editable(false)
-        .placeholder_text(t("Choose a film with a 5.1 track"))
+        .placeholder_text(t("Choose a film (5.1, stereo or mono track)"))
         .build();
     let film_btn = gtk::Button::with_label(t("Choose…"));
     files.attach(&label(t("Film:")), 0, 0, 1, 1);
@@ -1062,7 +1062,7 @@ fn open_film(a: &App, p: PathBuf) {
             for t in &info.audio {
                 w.track_list.append(&t.describe());
             }
-            let first = info.audio.iter().position(|t| t.usable()).unwrap_or(0);
+            let first = info.best_track().unwrap_or(0);
             w.track.set_selected(first as u32);
             let out = pipeline::default_output(&p, info.has_video);
             w.output.set_text(&out.to_string_lossy());
@@ -1072,10 +1072,10 @@ fn open_film(a: &App, p: PathBuf) {
             let usable = info.audio.iter().any(|t| t.usable());
             w.film_info
                 .set_text(&tf("Duration {d}", &[("d", &hms(info.duration))]));
-            if usable {
-                set_status(a, "", false);
-            } else {
-                set_status(a, t("This file has no 5.1 track (6 channels)."), true);
+            match info.audio.get(first) {
+                Some(tr) if tr.is_upmix() => set_status(a, upmix_note(tr.channels), false),
+                _ if usable => set_status(a, "", false),
+                _ => set_status(a, t("This file has no 5.1, stereo or mono track."), true),
             }
             let mut st = a.1.borrow_mut();
             st.info = Some(info);
@@ -1086,6 +1086,15 @@ fn open_film(a: &App, p: PathBuf) {
         Err(e) => set_status(a, &format!("{e:#}"), true),
     }
     refresh(a);
+}
+
+/// Says that a 5.1 track will be built from a stereo or mono track.
+fn upmix_note(channels: u32) -> &'static str {
+    if channels == 1 {
+        t("Mono track: a pseudo 5.1 track will be built from it.")
+    } else {
+        t("Stereo track: a pseudo 5.1 track will be built from it.")
+    }
 }
 
 /// Enables / disables widgets from the current state.
@@ -1378,8 +1387,25 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     {
         let a = a.clone();
-        w.track.connect_selected_notify(move |_| {
+        w.track.connect_selected_notify(move |d| {
             a.1.borrow_mut().previews = None;
+            let chosen =
+                a.1.borrow()
+                    .info
+                    .as_ref()
+                    .and_then(|i| i.audio.get(d.selected() as usize).cloned());
+            if a.1.borrow().running.is_none() {
+                match chosen {
+                    Some(tr) if tr.is_upmix() => set_status(&a, upmix_note(tr.channels), false),
+                    Some(tr) if tr.usable() => set_status(&a, "", false),
+                    Some(_) => set_status(
+                        &a,
+                        t("This track cannot be used: choose a 5.1, stereo or mono track."),
+                        true,
+                    ),
+                    None => {}
+                }
+            }
             refresh(&a);
         });
     }

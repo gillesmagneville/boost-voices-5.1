@@ -6,6 +6,12 @@ Toutes les modifications notables de **Boost voices 5.1** sont consignées dans 
 
 Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
 
+## [1.1.0] - 2026-12-21
+
+### Ajouté
+
+- **Pseudo 5.1 à partir d'une piste stéréo ou mono** (vieux films). Quand un film n'a pas de piste 5.1, une piste stéréo ou mono peut être traitée : les voix en sont séparées et forment le Centre, les canaux avant reçoivent le son d'origine sans la voix, les canaux arrière la différence entre gauche et droite (réverbération, largeur) et un peu d'ambiance, légèrement retardées (15 à 30 ms) et adoucies au-dessus de 7 kHz, et le LFE les graves sous 120 Hz. Ensuite ducking, limiteur et niveaux finaux fonctionnent comme pour un film 5.1. La piste choisie par défaut est la première piste 5.1, sinon la première stéréo, sinon la première mono ; la fenêtre et le journal signalent quand une pseudo-piste 5.1 est construite.
+
 ## [1.0.0] - 2026-12-21
 
 Première version stable : toute la chaîne (séparation, traitement de la voix, ducking, niveaux finaux, export) a servi sur de vrais films, avec les corrections des versions 0.2.1 à 0.2.5.

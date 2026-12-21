@@ -86,8 +86,22 @@ impl AudioStream {
         }
         s
     }
+    /// 5.1 (6 channels), or stereo / mono, from which a 5.1 track is built.
     pub fn usable(&self) -> bool {
-        self.channels == 6
+        matches!(self.channels, 1 | 2 | 6)
+    }
+    /// Stereo or mono: the 5.1 track is built from it (upmix).
+    pub fn is_upmix(&self) -> bool {
+        matches!(self.channels, 1 | 2)
+    }
+    /// Channel layout of the track written: the source's for 5.1, else 5.1
+    /// (FL FR FC LFE BL BR, the order of the channels built by the upmix).
+    pub fn out_layout(&self) -> String {
+        if self.is_upmix() {
+            "5.1".into()
+        } else {
+            self.layout.clone()
+        }
     }
 }
 
@@ -96,6 +110,16 @@ pub struct MediaInfo {
     pub duration: f64,
     pub audio: Vec<AudioStream>,
     pub has_video: bool,
+}
+
+impl MediaInfo {
+    /// The track to process by default: the first 5.1 track, else the first
+    /// stereo track, else the first mono track.
+    pub fn best_track(&self) -> Option<usize> {
+        [6, 2, 1]
+            .iter()
+            .find_map(|&n| self.audio.iter().position(|a| a.channels == n))
+    }
 }
 
 #[derive(Deserialize)]

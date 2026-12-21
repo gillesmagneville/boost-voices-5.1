@@ -152,11 +152,10 @@ fn cli(args: Vec<String>) -> Result<()> {
             .cloned()
             .ok_or_else(|| anyhow!(tf("track {n} does not exist", &[("n", &(t + 1))])))?,
         None => info
-            .audio
-            .iter()
-            .find(|a| a.usable())
+            .best_track()
+            .and_then(|i| info.audio.get(i))
             .cloned()
-            .ok_or_else(|| anyhow!(t("no 5.1 track in this file")))?,
+            .ok_or_else(|| anyhow!(t("no 5.1, stereo or mono track in this file")))?,
     };
     let output = out.unwrap_or_else(|| pipeline::default_output(&input, info.has_video));
     let job = pipeline::Job {

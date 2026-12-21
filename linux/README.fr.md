@@ -26,6 +26,8 @@
 
 Des voix noyées sous la musique et les effets, un volume de télé qu'on monte à chaque réplique et qu'on baisse à chaque explosion : Boost voices 5.1 ajoute à votre film une **nouvelle piste son 5.1 où les dialogues se suivent sans effort**, sans toucher à l'image ni aux pistes d'origine.
 
+Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il construit une **pseudo-piste 5.1** : la voix séparée au Centre, le reste du son à l'avant, un peu d'ambiance à l'arrière.
+
 <p align="center">
   <img src="screenshots/main-window.fr.png" alt="Fenêtre principale" width="760">
 </p>
@@ -34,25 +36,25 @@ Des voix noyées sous la musique et les effets, un volume de télé qu'on monte 
 
 ## Téléchargement
 
-**Dernière version : [v1.0.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v1.0.0)** — la version Windows est un projet à part, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
+**Dernière version : [v1.1.0](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/tag/v1.1.0)** — la version Windows est un projet à part, [boost-voices-5.1-windows](https://github.com/gillesmagneville/boost-voices-5.1-windows).
 
 **Debian / Ubuntu — 64 bits**
 
-[Télécharger `boost-voices_1.0.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.0.0/boost-voices_1.0.0_amd64.deb)
+[Télécharger `boost-voices_1.1.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.1.0/boost-voices_1.1.0_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.0.0_amd64.deb
+sudo apt install ./boost-voices_1.1.0_amd64.deb
 ```
 
 Le programme apparaît ensuite dans le menu des applications (*Boost voices 5.1*) et dans le menu *Ouvrir avec* des fichiers vidéo.
 
 **Toute distribution Linux — AppImage**
 
-[Télécharger `Boost-voices-1.0.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.0.0/Boost-voices-1.0.0-x86_64.AppImage) (ffmpeg inclus)
+[Télécharger `Boost-voices-1.1.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/v1.1.0/Boost-voices-1.1.0-x86_64.AppImage) (ffmpeg inclus)
 
 ```bash
-chmod +x Boost-voices-1.0.0-x86_64.AppImage
-./Boost-voices-1.0.0-x86_64.AppImage
+chmod +x Boost-voices-1.1.0-x86_64.AppImage
+./Boost-voices-1.1.0-x86_64.AppImage
 ```
 
 Chaque fichier a son empreinte `.sha256` sur la page de la version (`sha256sum -c fichier.sha256`).
@@ -82,7 +84,7 @@ La vidéo, les sous-titres, les chapitres et les pistes audio d'origine sont cop
 
 ## Utilisation
 
-1. **Choisissez le film**, puis la piste son 5.1 à traiter.
+1. **Choisissez le film**, puis la piste son à traiter (5.1, stéréo ou mono).
 2. **Préparer** : la séparation des voix par l'IA, l'étape la plus longue (quelques dizaines de minutes pour un film de 2 h avec une carte graphique).
 3. **Écouter 30 s** à l'endroit choisi, comparez *Original* et *Traité*, ajustez, réécoutez.
 4. **Lancer l'export** : le nouveau fichier est créé à côté de l'original.

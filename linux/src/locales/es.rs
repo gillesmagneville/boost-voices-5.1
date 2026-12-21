@@ -1,10 +1,6 @@
 //! Spanish texts (key: the English text used in the sources).
 
 pub const STRINGS: &[(&str, &str)] = &[
-    (
-        "Choose a film with a 5.1 track",
-        "Elija una película con una pista 5.1",
-    ),
     ("Choose…", "Elegir…"),
     ("Film:", "Película:"),
     ("Audio track:", "Pista de audio:"),
@@ -74,10 +70,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Processing", "Procesamiento"),
     ("Help", "Ayuda"),
     ("About", "Acerca de"),
-    (
-        "This file has no 5.1 track (6 channels).",
-        "Este archivo no tiene ninguna pista 5.1 (6 canales).",
-    ),
     ("Separation done ✔", "Separación hecha ✔"),
     (
         "Separation ready: listen to excerpts, adjust, then start the export.",
@@ -157,10 +149,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Centre channel already extracted: reused.",
         "Canal central ya extraído: reutilizado.",
-    ),
-    (
-        "the chosen track has {n} channels: a 5.1 track (6 channels) is needed",
-        "la pista elegida tiene {n} canales: se necesita una pista 5.1 (6 canales)",
     ),
     (
         "Extracting the Centre channel",
@@ -346,10 +334,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "uso: boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la pista {n} no existe"),
-    (
-        "no 5.1 track in this file",
-        "no hay ninguna pista 5.1 en este archivo",
-    ),
     ("Work folder: {dir}", "Carpeta de trabajo: {dir}"),
     ("Excerpts: {a} and {b}", "Fragmentos: {a} y {b}"),
     ("Finished: {file}", "Terminado: {file}"),
@@ -481,4 +465,40 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("System theme", "Tema del sistema"),
     ("Dark", "Oscuro"),
     ("Light", "Claro"),
+    (
+        "This file has no 5.1, stereo or mono track.",
+        "Este archivo no tiene ninguna pista 5.1, estéreo o mono.",
+    ),
+    (
+        "Mono track: a pseudo 5.1 track will be built from it.",
+        "Pista mono: a partir de ella se creará una pista pseudo 5.1.",
+    ),
+    (
+        "Stereo track: a pseudo 5.1 track will be built from it.",
+        "Pista estéreo: a partir de ella se creará una pista pseudo 5.1.",
+    ),
+    (
+        "Choose a film (5.1, stereo or mono track)",
+        "Elija una película (pista 5.1, estéreo o mono)",
+    ),
+    (
+        "no 5.1, stereo or mono track in this file",
+        "ninguna pista 5.1, estéreo o mono en este archivo",
+    ),
+    (
+        "This track cannot be used: choose a 5.1, stereo or mono track.",
+        "Esta pista no se puede usar: elija una pista 5.1, estéreo o mono.",
+    ),
+    (
+        "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
+        "la pista elegida tiene {n} canales: se necesita una pista 5.1, estéreo o mono",
+    ),
+    (
+        "Mono track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
+        "Pista mono: a partir de ella se crea una pista pseudo 5.1 (voces en el Centro, ambiente alrededor).",
+    ),
+    (
+        "Stereo track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
+        "Pista estéreo: a partir de ella se crea una pista pseudo 5.1 (voces en el Centro, ambiente alrededor).",
+    ),
 ];
