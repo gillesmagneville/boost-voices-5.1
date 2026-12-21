@@ -31,6 +31,20 @@ No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 
   <img src="linux/screenshots/main-window.png" alt="Main window" width="760">
 </p>
 
+## Contents
+
+- [Download](#download)
+- [Why use it?](#why-use-it)
+- [What it does](#what-it-does)
+- [What makes it different?](#what-makes-it-different)
+- [Features](#features)
+- [Using it](#using-it)
+- [Repository layout](#repository-layout)
+- [Documentation](#documentation)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
 ---
 
 ## Download
@@ -57,6 +71,36 @@ The program then appears in the applications menu (Start menu on Windows) as *Bo
 
 ---
 
+## Why use it?
+
+Most films are mixed for cinemas: the dialogue sits alone in the **Centre** channel, while music and effects fill the five others, loud and wide. At home, on a TV, a soundbar or modest speakers, at a reasonable volume, the result is well known: **you turn the sound up to understand a line, then down again at the next explosion**, and subtitles end up switched on for films in your own language.
+
+The usual remedies do not really solve it:
+
+- the **"night mode" or "dialogue enhancement"** of a TV or an amplifier compresses or equalises the whole sound: the voice comes out a little, but so do the music and the effects that cover it;
+- **raising the Centre channel** in a player also raises everything mixed into it with the voice — music, effects, crowd;
+- doing it **by hand in Audacity**, channel by channel, works but takes an evening per film.
+
+Boost voices 5.1 does what a sound engineer would: it **separates the voice from everything else** with an AI model trained on film soundtracks, makes it clear and steady, lowers the other channels **only while someone speaks**, and writes the result as a new track of the film. The original sound is kept: you choose the track in your player, film by film.
+
+A typical workflow:
+
+```text
+Film.mkv (5.1, stereo or mono soundtrack)
+        │
+        ▼
+  Boost voices 5.1
+        │
+        ├──► Prepare: the AI separates the voice (once per film)
+        │
+        ├──► Listen to 30 s: Original / Processed, adjust, listen again
+        │
+        └──► Export: Film [voix+].mkv
+                   │
+                   ├── new 5.1 track, clear dialogue (first, default)
+                   └── video, original tracks, subtitles, chapters: untouched
+```
+
 ## What it does
 
 1. **The Centre channel is cleaned by AI.** The [Bandit Plus](https://github.com/ZFTurbo/Music-Source-Separation-Training) model separates speech from music and effects; the ambiance is put back at a lower level (−12 dB by default).
@@ -67,6 +111,26 @@ The program then appears in the applications menu (Start menu on Windows) as *Bo
 The video, subtitles, chapters and original audio tracks are copied untouched into a new file, `Film [voix+].mkv`, next to the original. The new track comes first, so players choose it by default.
 
 The audio processing is the same code on Linux and Windows: the same settings give the same sound.
+
+## What makes it different?
+
+- **The voice is separated, not just boosted**: music and effects are taken out of the Centre before the voice is processed, so raising the voice does not raise what covers it.
+- **Ducking only while someone speaks**: the other channels are lowered during dialogue and come back between lines; action scenes keep their power.
+- **Every level is yours**: the final level of each of the six channels is applied after all the effects, and a 30-second excerpt lets you compare before exporting the whole film.
+- **Nothing is lost**: a new track is added; the picture, the original tracks, subtitles and chapters are copied untouched.
+- **Old films too**: stereo or mono tracks become a pseudo 5.1 with the voice in the Centre.
+- **Runs on your computer**: no account, no upload, no subscription; the graphics card is used when there is one.
+- **Free software** (GPL v3), for **Linux and Windows**, in four languages.
+
+| | Boost voices 5.1 | TV / amplifier "dialogue" mode | Centre channel raised in a player | Manual Audacity chain |
+|:--|:--:|:--:|:--:|:--:|
+| Voice separated from music and effects | ✅ | ❌ | ❌ | ✅ |
+| Other channels lowered only during dialogue | ✅ | ❌ | ❌ | ✅ |
+| Level of every channel adjustable | ✅ | ❌ | ⚠️ | ✅ |
+| Result saved in the film, plays on any device | ✅ | ❌ | ❌ | ✅ |
+| Original tracks kept | ✅ | ✅ | ✅ | ⚠️ |
+| Stereo / mono films | ✅ | ✅ | ❌ | ⚠️ |
+| Time per film | minutes to tens of minutes, unattended | none | none | an evening |
 
 ## Features
 
@@ -107,6 +171,20 @@ How to build each version is explained in [linux/README.md](linux/README.md) and
 - [Changelog](CHANGELOG.md)
 - [Architecture](ARCHITECTURE.md) · [Project context](PROJECT_CONTEXT.md)
 - [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md)
+
+## Roadmap
+
+- Measure and tune the speed on graphics cards with real films (CUDA on Linux, DirectML on Windows).
+- Screenshots of the Windows window.
+- Choice of the graphics card when there are several.
+- 7.1 tracks.
+- A dialogue-focused stereo downmix option.
+
+The [CHANGELOG](CHANGELOG.md) lists what each version brought.
+
+## Contributing
+
+Contributions are welcome: bug reports, listening reports on real films, translations, documentation and code. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** before opening an Issue or a Pull Request. By taking part in this project, you agree to follow its [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, please do not open a public Issue: follow the [Security Policy](SECURITY.md).
 
 ## License
 
