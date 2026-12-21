@@ -1,0 +1,4 @@
+# Only needed to make the fp16 variants of the model (done by CI).
+onnx==1.24.0
+onnxconverter-common==1.16.0
+numpy

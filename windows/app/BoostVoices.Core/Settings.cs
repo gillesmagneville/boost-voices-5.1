@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace BoostVoices.Core;
+
+/// <summary>
+/// The settings, as the engine reads them (engine/src/settings.rs): a JSON
+/// object whose fields keep the engine's names. The window changes the fields
+/// it shows and leaves the others alone, then writes the file and gives it to
+/// the engine (<c>--settings FILE</c>). The engine gives the file and the
+/// default values with its <c>info</c> command.
+/// </summary>
+public sealed class Settings(JsonObject values, JsonObject defaults, string? file)
+{
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+
+    public JsonObject Values { get; private set; } = values;
+    public JsonObject Defaults { get; } = defaults;
+    public string? File { get; } = file;
+
+    public double Number(string name) =>
+        Values[name] is JsonValue v && v.TryGetValue<double>(out var d) ? d
+        : Defaults[name] is JsonValue dv && dv.TryGetValue<double>(out var dd) ? dd : 0;
+
+    public void SetNumber(string name, double value) => Values[name] = Math.Round(value, 3);
+
+    public bool Flag(string name) =>
+        Values[name] is JsonValue v && v.TryGetValue<bool>(out var b) ? b
+        : Defaults[name] is JsonValue dv && dv.TryGetValue<bool>(out var db) && db;
+
+    public void SetFlag(string name, bool value) => Values[name] = value;
+
+    public string Text(string name) =>
+        Values[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s
+        : Defaults[name] is JsonValue dv && dv.TryGetValue<string>(out var ds) ? ds : "";
+
+    public void SetText(string name, string value) => Values[name] = value;
+
+    /// <summary>The final level of channel <paramref name="index"/> (0 to 5), in dB.</summary>
+    public double FinalLevel(int index) =>
+        (Values["final_db"] as JsonArray ?? Defaults["final_db"] as JsonArray) is { } levels
+        && index < levels.Count && levels[index] is JsonValue v && v.TryGetValue<double>(out var d) ? d : 0;
+
+    public void SetFinalLevel(int index, double value)
+    {
+        var levels = Values["final_db"] as JsonArray ?? (JsonArray)Defaults["final_db"]!.DeepClone();
+        while (levels.Count < 6)
+        {
+            levels.Add(0.0);
+        }
+        levels[index] = Math.Round(value, 3);
+        Values["final_db"] = levels;
+    }
+
+    /// <summary>The codecs in the engine's order: "Ac3", "Eac3", "Flac".</summary>
+    public static readonly IReadOnlyList<string> Codecs = ["Ac3", "Eac3", "Flac"];
+
+    /// <summary>Back to the default values (the language and the folders are kept).</summary>
+    public void Reset()
+    {
+        var keep = new[] { "language", "model_path", "work_dir" };
+        var fresh = (JsonObject)Defaults.DeepClone();
+        foreach (var name in keep)
+        {
+            if (Values[name] is { } value)
+            {
+                fresh[name] = value.DeepClone();
+            }
+        }
+        Values = fresh;
+    }
+
+    /// <summary>Writes the settings file; false when it cannot be written.</summary>
+    public bool Save()
+    {
+        if (string.IsNullOrEmpty(File))
+        {
+            return false;
+        }
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(File)!);
+            System.IO.File.WriteAllText(File, Values.ToJsonString(Indented));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>"-3.0 dB": a value with one decimal and its unit.</summary>
+    public static string Format(double value, string unit, int decimals = 1) =>
+        value.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture) + " " + unit;
+}

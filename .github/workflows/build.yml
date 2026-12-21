@@ -1,0 +1,424 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Builds and tests Boost voices 5.1 for Linux and for Windows, and prepares
+# one draft release with every package.
+#
+#   model            (Linux)   the separation model bandit.onnx and its fp16
+#                              variants: from the cache, else from the
+#                              model-bandit-plus-v3 release (of this repository,
+#                              else of the former boost-voices-5.1-linux),
+#                              else converted here (tools/model/); published
+#                              once in this repository's model release
+#   checks           (Linux)   VERSION written the same everywhere, both
+#                              CHANGELOGs have its section, the audio modules
+#                              are identical on Linux and Windows
+#   linux            (Linux)   tests, .deb and AppImage (linux/)
+#   windows-engine   (Linux)   tests the engine, cross-compiles it for
+#                              Windows, gathers it with its runtime (windows/)
+#   windows-app      (Windows) tests the window's core library with that
+#                              engine, runs the engine on a short 5.1 film,
+#                              builds the window, puts everything in one folder
+#   windows-installer (Linux)  builds the NSIS installer from that folder
+#   windows-install  (Windows) installs, checks, starts, uninstalls
+#   release          (Linux)   on main or on a v* tag, when vVERSION is not
+#                              published yet: prepares the DRAFT release
+#                              vVERSION with the .deb, the AppImage and the
+#                              Windows installer (tools/draft-release.sh); the
+#                              maintainer reviews it, tries it, publishes it
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  WINDOWS_TARGET: x86_64-pc-windows-gnu
+  MODEL_RELEASE: model-bandit-plus-v3
+
+jobs:
+  model:
+    name: Separation model
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to publish the model release, once
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: model/*.onnx
+          key: bandit-onnx-${{ hashFiles('tools/model/*') }}
+
+      - name: Download the published model
+        id: download
+        if: steps.cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p model
+          if ! gh release download "$MODEL_RELEASE" --repo "$GITHUB_REPOSITORY" --dir model --pattern '*.onnx*' 2> /dev/null; then
+            base="https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/$MODEL_RELEASE"
+            for m in bandit.onnx bandit-fp16.onnx bandit-fp16-gru32.onnx; do
+              curl -fL --retry 3 -o "model/$m" "$base/$m"
+              curl -fsSL --retry 3 -o "model/$m.sha256" "$base/$m.sha256"
+            done
+          fi
+          cd model
+          for m in bandit.onnx bandit-fp16.onnx bandit-fp16-gru32.onnx; do sha256sum -c "$m.sha256"; done
+
+      - uses: actions/setup-python@v5
+        if: steps.cache.outputs.cache-hit != 'true' && steps.download.outcome != 'success'
+        with:
+          python-version: "3.12"
+
+      - name: Convert Bandit Plus to ONNX
+        if: steps.cache.outputs.cache-hit != 'true' && steps.download.outcome != 'success'
+        run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -r tools/model/requirements.txt
+          tools/model/convert_model.sh model
+          pip install -r tools/model/requirements-fp16.txt
+          python3 -I tools/model/make_fp16.py model/bandit.onnx
+
+      - name: Checksums
+        run: |
+          cd model
+          for m in bandit.onnx bandit-fp16.onnx bandit-fp16-gru32.onnx; do
+            sha256sum "$m" > "$m.sha256" && cat "$m.sha256"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model
+          path: |
+            model/*.onnx
+            model/*.onnx.sha256
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Publish the model release (once)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$MODEL_RELEASE" > /dev/null 2>&1; then
+            echo "Release $MODEL_RELEASE already exists."
+          else
+            gh release create "$MODEL_RELEASE" model/*.onnx model/*.onnx.sha256 \
+              --title "Separation model (Bandit Plus, ONNX)" \
+              --notes "Bandit Plus (DnR) model of [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training) (MIT license), converted to ONNX by \`tools/model/convert_model.sh\` (static shapes, simplified with onnxsim), with its fp16 variants made by \`tools/model/make_fp16.py\`. Downloaded automatically by the build scripts. The program releases already contain it: there is nothing to download here to use the program." \
+              --latest=false
+          fi
+
+  checks:
+    name: Version, notes, shared code
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every place agrees with VERSION; both CHANGELOGs have its section
+        run: |
+          tools/set-version.sh --check
+          tools/release-notes.sh "$(tr -d '[:space:]' < VERSION)" > /dev/null
+      - name: The audio processing is the same on Linux and Windows
+        run: tools/check-shared-code.sh
+
+  linux:
+    name: Linux (.deb, AppImage)
+    needs: [model, checks]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: linux
+      - name: Build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev ffmpeg patchelf binutils strace xvfb ruby
+          sudo gem install --no-document fpm
+      - run: cargo test --release --locked
+      - uses: actions/download-artifact@v4
+        with:
+          name: model
+          path: linux/model
+      - name: Debian package
+        run: ./build-deb.sh --no-version-change --yes
+      - name: AppImage (with test)
+        run: ./build-appimage.sh --test
+      - name: Checksums
+        run: sha256sum ./*.deb > "$(ls ./*.deb | head -n 1).sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            linux/*.deb
+            linux/*.deb.sha256
+            linux/*.AppImage
+            linux/*.AppImage.sha256
+          retention-days: 14
+          if-no-files-found: error
+
+  windows-engine:
+    name: Windows engine (Rust)
+    needs: [model, checks]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the MinGW-w64 compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix
+
+      # The version pinned in windows/rust-toolchain.toml, with the Windows target.
+      - name: Install the Rust toolchain
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$channel" --profile minimal --target "$WINDOWS_TARGET"
+          rustup show active-toolchain
+          cargo --version
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build for Windows
+        run: cargo build --release --locked --target "$WINDOWS_TARGET"
+
+      # It must run on a Windows that has no MinGW installed.
+      - name: Check that the engine needs no MinGW DLL
+        run: |
+          if x86_64-w64-mingw32-objdump -p "target/$WINDOWS_TARGET/release/boost-voices-engine.exe" \
+              | grep -i 'DLL Name' | grep -i -E 'libstdc\+\+|libgcc|libwinpthread'; then
+            echo "::error::boost-voices-engine.exe depends on a MinGW DLL (see above)"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: model
+          path: windows/model
+
+      - name: Gather the engine and its runtime
+        env:
+          BANDIT_ONNX: model/bandit.onnx
+        run: |
+          mkdir -p engine-windows
+          cp "target/$WINDOWS_TARGET/release/boost-voices-engine.exe" engine-windows/
+          tools/fetch-runtime.sh engine-windows
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-windows
+          path: windows/engine-windows
+          retention-days: 3
+          if-no-files-found: error
+
+  windows-app:
+    name: Windows window (C#, WinUI 3)
+    needs: windows-engine
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-windows
+          path: windows/engine-windows
+
+      - name: Test the core library with the real engine
+        shell: pwsh
+        env:
+          BOOST_VOICES_REQUIRE_ENGINE: "1"
+        run: |
+          $env:BOOST_VOICES_ENGINE = (Resolve-Path engine-windows\boost-voices-engine.exe).Path
+          dotnet run -c Release --project app/BoostVoices.Core.Tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # The whole engine on Windows: ffmpeg and its DLLs, ONNX Runtime and
+      # the model, on a 20-second generated 5.1 film (on the processor: the
+      # CI machines have no graphics card).
+      - name: Run the engine on a short 5.1 film
+        shell: pwsh
+        run: |
+          $engine = (Resolve-Path engine-windows).Path
+          & "$engine\boost-voices-engine.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force smoke | Out-Null
+          & "$engine\ffmpeg.exe" -loglevel error -y -f lavfi -i "sine=frequency=220:duration=20" -f lavfi -i "sine=frequency=440:duration=20" -f lavfi -i "anoisesrc=d=20:a=0.05" -filter_complex "[0][1][2][0][1][2]amerge=inputs=6,aformat=channel_layouts=5.1[a]" -map "[a]" -c:a ac3 -b:a 384k smoke\film.mka
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Content -Path smoke\cpu.json -Value '{"use_gpu": false}'
+          & "$engine\boost-voices-engine.exe" probe smoke\film.mka
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $out = & "$engine\boost-voices-engine.exe" preview smoke\film.mka --track 1 --start 0 --settings smoke\cpu.json
+          $code = $LASTEXITCODE
+          $out | Select-Object -Last 15
+          if ($code -ne 0) { exit $code }
+          if (-not ($out | Select-String '"event":"preview"')) { Write-Host "::error::no preview produced"; exit 1 }
+
+      - name: Build the window
+        shell: pwsh
+        run: |
+          dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o dist/boost-voices
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Add the engine and the manual
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\boost-voices\engine | Out-Null
+          Copy-Item -Recurse engine-windows\* dist\boost-voices\engine\
+          New-Item -ItemType Directory -Force dist\boost-voices\docs | Out-Null
+          Copy-Item docs\boost-voices-manual*.html dist\boost-voices\docs\
+          & dist\boost-voices\engine\boost-voices-engine.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # The window started directly: it must stay up.
+      - name: Start the window
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:TEMP 'boost-voices-app.log'
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $window = Start-Process -FilePath dist\boost-voices\BoostVoices.exe -PassThru
+          Start-Sleep -Seconds 20
+          if ($window.HasExited) { Write-Host "::error::the window stopped by itself (exit code $($window.ExitCode))"; if (Test-Path $log) { Get-Content $log }; exit 1 }
+          Stop-Process -Id $window.Id -Force
+          if ((Test-Path $log) -and (Get-Content $log -Raw).Trim()) { Get-Content $log; Write-Host "::error::the window logged an unhandled error"; exit 1 }
+
+      # Only when a step above failed: the errors Windows itself recorded.
+      - name: Show the errors recorded by Windows
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = (Get-Date).AddMinutes(-30) } -ErrorAction SilentlyContinue |
+            Select-Object -First 12 |
+            Format-List TimeCreated, ProviderName, Id, Message
+          exit 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boost-voices-folder
+          path: windows/dist/boost-voices
+          retention-days: 3
+          if-no-files-found: error
+
+  windows-installer:
+    name: Windows installer
+    needs: windows-app
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install NSIS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nsis binutils-mingw-w64-x86-64
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: boost-voices-folder
+          path: windows/dist/boost-voices
+
+      - name: Build the installer
+        run: bash ./build-installer.sh --dist dist/boost-voices
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            windows/dist/boost-voices-*-setup.exe
+            windows/dist/boost-voices-*-setup.exe.sha256
+          if-no-files-found: error
+
+  windows-install:
+    name: Windows install and uninstall
+    needs: windows-installer
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: windows/dist
+
+      - name: Install, check, uninstall
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist\boost-voices-*-setup.exe | Select-Object -First 1
+          pwsh -NoProfile -File tools\check-install.ps1 -Installer $installer.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Show the errors recorded by Windows
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = (Get-Date).AddMinutes(-30) } -ErrorAction SilentlyContinue |
+            Select-Object -First 12 |
+            Format-List TimeCreated, ProviderName, Id, Message
+          exit 0
+
+  release:
+    name: Draft release
+    needs: [linux, windows-install]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to create the release
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist
+
+      # A new version is prepared by raising VERSION (tools/set-version.sh)
+      # and writing its CHANGELOG sections, in a release/X.Y.Z pull request.
+      # Once it is merged (or its tag pushed), a DRAFT release is prepared
+      # here with the packages of both systems; publishing it creates the
+      # tag. See tools/draft-release.sh.
+      - name: Prepare the draft release of this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash ./tools/draft-release.sh "Boost voices 5.1" \
+            dist/*.deb dist/*.deb.sha256 dist/*.AppImage dist/*.AppImage.sha256 \
+            dist/boost-voices-*-setup.exe dist/boost-voices-*-setup.exe.sha256

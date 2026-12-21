@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the core library, as a plain console program (no test
+       framework to download): dotnet run (project app/BoostVoices.Core.Tests).
+       With BOOST_VOICES_ENGINE set, they also talk to the real engine. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BoostVoices.Core\BoostVoices.Core.csproj" />
+  </ItemGroup>
+
+</Project>

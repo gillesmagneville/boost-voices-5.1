@@ -1,0 +1,8 @@
+# Cargo workspace of the Windows version: the engine (engine/). The
+# WinUI 3 window (C#) lives in app/ and is not built by Cargo.
+[workspace]
+resolver = "2"
+members = ["engine"]
+
+[profile.release]
+lto = "thin"

@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// Tests of the core library of the window, as a plain console program (no
+// test framework to download). Exit code 0 when everything passes.
+//
+//   dotnet run --project app/BoostVoices.Core.Tests
+//
+// With BOOST_VOICES_ENGINE pointing to a built engine, the tests also talk to
+// it (info, strings); BOOST_VOICES_REQUIRE_ENGINE=1 makes its absence a
+// failure (CI).
+
+using System.Globalization;
+using System.Text.Json.Nodes;
+using BoostVoices.Core;
+using BoostVoices.Core.Engine;
+using BoostVoices.Core.Localization;
+
+var failures = 0;
+var count = 0;
+
+void Check(string name, bool condition, string detail = "")
+{
+    count++;
+    if (!condition)
+    {
+        failures++;
+        Console.WriteLine($"FAIL {name} {detail}");
+    }
+}
+
+// --- engine events
+Check("log", EngineEvent.Parse("{\"event\":\"log\",\"text\":\"12:00:00  ▶ step…\"}") is LogLine { Text: "12:00:00  ▶ step…" });
+Check("progress", EngineEvent.Parse("{\"event\":\"progress\",\"fraction\":0.5,\"message\":\"half\"}") is ProgressMade { Fraction: 0.5, Message: "half" });
+Check("question", EngineEvent.Parse("{\"event\":\"question\",\"text\":\"Title\\n\\nDetail\"}") is Question q && q.Text.StartsWith("Title\n", StringComparison.Ordinal));
+Check("preview", EngineEvent.Parse("{\"event\":\"preview\",\"original\":\"a.wav\",\"processed\":\"b.wav\"}") is PreviewReady { Original: "a.wav", Processed: "b.wav" });
+Check("done", EngineEvent.Parse("{\"event\":\"done\",\"output\":\"f.mkv\"}") is Done { Output: "f.mkv" });
+Check("done without output", EngineEvent.Parse("{\"event\":\"done\"}") is Done { Output: null });
+Check("error", EngineEvent.Parse("{\"event\":\"error\",\"message\":\"boom\"}") is EngineError { Message: "boom" });
+Check("not json", EngineEvent.Parse("hello") is null);
+Check("broken json", EngineEvent.Parse("{\"event\":") is null);
+Check("unknown event", EngineEvent.Parse("{\"event\":\"whatever\"}") is null);
+var probe = EngineEvent.Parse("{\"event\":\"probe\",\"duration\":60.0,\"duration_text\":\"0:01:00\",\"has_video\":true,\"tracks\":[{\"index\":0,\"description\":\"Track 1\",\"usable\":false},{\"index\":1,\"description\":\"Track 2\",\"usable\":true}],\"first_usable\":1,\"default_output\":\"x [voix+].mkv\",\"prepared\":true}") as Probed;
+Check("probe", probe is { Duration: 60, FirstUsable: 1, Prepared: true, DefaultOutput: "x [voix+].mkv" } && probe.Tracks.Count == 2 && probe.Tracks[1].Usable && !probe.Tracks[0].Usable);
+
+// --- languages
+Check("resolve explicit", Translator.Resolve("de").Language == "de");
+Check("resolve system fr", Translator.Resolve("system", new CultureInfo("fr-FR")) == ("fr", null));
+Check("resolve unsupported", Translator.Resolve("system", new CultureInfo("ja-JP")) == ("en", "ja"));
+Check("resolve unknown preference", Translator.Resolve("xx", new CultureInfo("es-ES")).Language == "es");
+var tr = new Translator("fr", new Dictionary<string, string> { ["Duration {d}"] = "Durée {d}" });
+Check("translate", tr.T("Duration {d}", ("d", "0:01:00")) == "Durée 0:01:00");
+Check("fallback text", tr.T("Prepare") == "Prepare");
+
+// --- settings
+var defaults = new JsonObject { ["ambiance_db"] = -12.0, ["eq_enabled"] = true, ["codec"] = "Ac3", ["final_db"] = new JsonArray(-3.0, -3.0, 0.0, 0.0, -3.0, -3.0), ["language"] = "system" };
+var file = Path.Combine(Path.GetTempPath(), $"boost-voices-test-{Environment.ProcessId}.json");
+var settings = new Settings(new JsonObject { ["language"] = "fr" }, defaults, file);
+Check("default number", settings.Number("ambiance_db") == -12);
+Check("default flag", settings.Flag("eq_enabled"));
+Check("final level default", settings.FinalLevel(2) == 0 && settings.FinalLevel(0) == -3);
+settings.SetFinalLevel(2, -1.5);
+settings.SetNumber("ambiance_db", -9);
+Check("set values", settings.FinalLevel(2) == -1.5 && settings.Number("ambiance_db") == -9);
+Check("save", settings.Save() && File.ReadAllText(file).Contains("\"final_db\"", StringComparison.Ordinal));
+settings.Reset();
+Check("reset keeps language", settings.Text("language") == "fr" && settings.Number("ambiance_db") == -12);
+File.Delete(file);
+
+// --- the real engine
+var enginePath = Environment.GetEnvironmentVariable(EngineCommand.EngineVariable);
+if (!string.IsNullOrEmpty(enginePath))
+{
+    var engine = new EngineRunner(EngineCommand.Default());
+    var info = engine.Run(["info"]).First<EngineInfo>();
+    Check("engine info", info is not null && info.Version.Length > 0 && info.Defaults.ContainsKey("final_db") && info.List("channels").Count == 6);
+    foreach (var language in new[] { "fr", "de", "es" })
+    {
+        var t = Translator.Load(engine, language);
+        Check($"engine strings {language}", t.Language == language && t.T("Prepare") != "Prepare");
+    }
+    var bad = engine.Run(["probe", Path.Combine(Path.GetTempPath(), "does-not-exist.mkv")]);
+    Check("engine error event", bad.ExitCode != 0 && bad.ErrorText.Length > 0);
+}
+else if (Environment.GetEnvironmentVariable("BOOST_VOICES_REQUIRE_ENGINE") == "1")
+{
+    Check("engine required", false, "BOOST_VOICES_ENGINE is not set");
+}
+
+Console.WriteLine($"{count - failures}/{count} tests passed");
+return failures == 0 ? 0 : 1;

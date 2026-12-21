@@ -1,0 +1,487 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using BoostVoices.Core;
+using BoostVoices.Core.Localization;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
+
+namespace BoostVoices;
+
+/// <summary>
+/// Messages, file dialogs, advanced settings, preferences, and the Help and
+/// About tabs. WinUI shows one dialog at a time: <see cref="_dialogOpen"/>
+/// keeps a second one from being opened over it.
+/// </summary>
+public sealed partial class MainWindow
+{
+    private const string AuthorName = "Gilles MAGNEVILLE";
+    private const string RepositoryUrl = "https://github.com/gillesmagneville/boost-voices-5.1";
+
+    private bool _dialogOpen;
+
+    // ---------------------------------------------------------- messages
+
+    /// <summary>A message with an OK button; written to the log if another dialog is already shown.</summary>
+    private async Task ShowMessageAsync(string title, string detail)
+    {
+        if (_dialogOpen || Content?.XamlRoot is null)
+        {
+            AppendLog($"{title} {detail}");
+            return;
+        }
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = title,
+            Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+            CloseButtonText = _t.T("OK"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        _dialogOpen = true;
+        try
+        {
+            await dialog.ShowAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    /// <summary>A question; true when the user confirms with <paramref name="confirm"/>.</summary>
+    private async Task<bool> ConfirmAsync(string title, string detail, string confirm, string? cancel = null)
+    {
+        if (_dialogOpen || Content?.XamlRoot is null)
+        {
+            return false;
+        }
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = title,
+            Content = new ScrollViewer
+            {
+                Content = new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+                MaxHeight = 360,
+            },
+            PrimaryButtonText = confirm,
+            CloseButtonText = cancel ?? _t.T("Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    // ------------------------------------------------------ file dialogs
+
+    private static readonly string[] FilmTypes = [".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".mka", ".ac3", ".eac3", ".dts", ".wav", ".flac"];
+
+    /// <summary>The system dialog to choose a film; null when the user cancels.</summary>
+    private async Task<string?> PickFilmAsync()
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker
+            {
+                SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.VideosLibrary,
+            };
+            // A desktop application must tell the dialog which window owns it.
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, Handle);
+            foreach (var type in FilmTypes)
+            {
+                picker.FileTypeFilter.Add(type);
+            }
+            var file = await picker.PickSingleFileAsync();
+            return file?.Path;
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The system dialog to choose where to save the processed film.</summary>
+    private async Task<string?> PickOutputAsync()
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileSavePicker
+            {
+                SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.VideosLibrary,
+                SuggestedFileName = Path.GetFileNameWithoutExtension(_output.Text.Trim()),
+            };
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, Handle);
+            picker.FileTypeChoices.Add(_t.T("Films and audio"), [".mkv"]);
+            var file = await picker.PickSaveFileAsync();
+            return file?.Path;
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Opens File Explorer on the folder of <paramref name="path"/>, with the file selected.</summary>
+    private static void ShowInExplorer(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return;
+        }
+        var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+        start.ArgumentList.Add("/select," + path);
+        try
+        {
+            Process.Start(start);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // Nothing to do: the file is there anyway.
+        }
+    }
+
+    private static bool OpenWithDefaultApp(string target)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            return true;
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------ advanced settings
+
+    /// <summary>The less common settings (same list as the Linux window).</summary>
+    private async Task OpenAdvancedSettingsAsync()
+    {
+        if (_dialogOpen)
+        {
+            return;
+        }
+        var grid = Ui.Columns(GridLength.Auto, Ui.Pixels(240), Ui.Pixels(90));
+        Ui.Rows(grid, 14);
+        var rows = new (string Label, string Setting, double Min, double Max, double Step, string Unit, string Tip)[]
+        {
+            (_t.T("Voice loudness before compression:"), "loudness1_lufs", -40, -10, 0.5, "LUFS", _t.T("Voice loudness aimed at before the compressor (average over the whole film).")),
+            (_t.T("Compressor threshold:"), "comp_threshold_db", -60, 0, 0.5, "dB", _t.T("Level above which the compressor reduces the voice.")),
+            (_t.T("Compression ratio:"), "comp_ratio", 1, 10, 0.1, ": 1", _t.T("How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.")),
+            (_t.T("Attack:"), "comp_attack_ms", 1, 100, 1, "ms", _t.T("How fast the compressor reacts when the voice gets louder.")),
+            (_t.T("Release:"), "comp_release_ms", 20, 1000, 10, "ms", _t.T("How fast the compressor lets go when the voice gets quieter.")),
+            (_t.T("Final voice loudness:"), "loudness2_lufs", -40, -10, 0.5, "LUFS", _t.T("Voice loudness aimed at after the compressor.")),
+            (_t.T("Voice limiter threshold:"), "voice_limit_db", -12, 0, 0.5, "dB", _t.T("Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.")),
+            (_t.T("Voice peak level:"), "voice_ceiling_db", -6, 0, 0.1, "dB", _t.T("Highest peak of the processed voice.")),
+            (_t.T("Ducking: longest pause within dialogue:"), "duck_max_pause", 0.2, 5, 0.1, "s", _t.T("Silences between lines shorter than this do not raise the ambiance again.")),
+            (_t.T("Ducking: fade-down time:"), "duck_fade_down", 0, 2, 0.05, "s", _t.T("Time taken to lower the ambiance when speech starts.")),
+            (_t.T("Ducking: fade-up time:"), "duck_fade_up", 0, 2, 0.05, "s", _t.T("Time taken to raise the ambiance again after the speech.")),
+        };
+        var sliders = new List<(string Setting, Slider Slider)>();
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var (label, setting, min, max, step, unit, tip) = rows[i];
+            var slider = new Slider { Minimum = min, Maximum = max, StepFrequency = step, IsThumbToolTipEnabled = false };
+            var decimals = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+            var value = Ui.Text("", dim: true, wrap: false);
+            slider.ValueChanged += (_, e) => value.Text = Settings.Format(e.NewValue, unit, decimals);
+            slider.Value = Math.Clamp(_settings.Number(setting), min, max);
+            value.Text = Settings.Format(slider.Value, unit, decimals);
+            var header = Ui.Text(label, wrap: false);
+            Tip(tip, header, slider);
+            Ui.Place(grid, header, row: i);
+            Ui.Place(grid, slider, row: i, column: 1);
+            Ui.Place(grid, value, row: i, column: 2);
+            sliders.Add((setting, slider));
+        }
+        var defaultTitle = _info?.DefaultTrackTitle ?? "";
+        var title = new TextBox { Text = _settings.Text("track_title") is { Length: > 0 } t ? t : defaultTitle };
+        var model = new TextBox { Text = _settings.Text("model_path") };
+        var work = new TextBox { Text = _settings.Text("work_dir") };
+        var r = rows.Length;
+        foreach (var (label, box, tip) in new[]
+        {
+            (_t.T("Name of the new track:"), title, _t.T("Name of the new audio track, shown by players.")),
+            (_t.T("Model (bandit.onnx):"), model, _t.T("Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it.")),
+            (_t.T("Work folder:"), work, _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).")),
+        })
+        {
+            var header = Ui.Text(label, wrap: false);
+            Tip(tip, header, box);
+            Ui.Place(grid, header, row: r);
+            Ui.Place(grid, box, row: r++, column: 1, columnSpan: 2);
+        }
+
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = _t.T("Advanced settings"),
+            Content = new ScrollViewer { Content = grid, MaxHeight = 560 },
+            PrimaryButtonText = _t.T("OK"),
+            CloseButtonText = _t.T("Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        _dialogOpen = true;
+        try
+        {
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            {
+                return;
+            }
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+        foreach (var (setting, slider) in sliders)
+        {
+            _settings.SetNumber(setting, slider.Value);
+        }
+        // The default name stays empty in the settings: it then follows the language.
+        _settings.SetText("track_title", title.Text.Trim() == defaultTitle ? "" : title.Text.Trim());
+        _settings.SetText("model_path", model.Text.Trim());
+        _settings.SetText("work_dir", work.Text.Trim());
+        _settings.Save();
+    }
+
+    // ------------------------------------------------------- preferences
+
+    /// <summary>
+    /// The language of the interface, applied at the next start, and the
+    /// calculation precision, as in the Linux window.
+    /// </summary>
+    private async Task OpenPreferencesAsync()
+    {
+        if (_dialogOpen)
+        {
+            return;
+        }
+        var current = _settings.Text("language");
+        var combo = Ui.Combo(Translator.Preferences.Select(_t.LanguageName),
+            Math.Max(0, Translator.Preferences.ToList().IndexOf(string.IsNullOrEmpty(current) ? "system" : current)),
+            Ui.Header(_t.T("Language:")));
+        Tip(_t.T("Language of the interface and of the manual."), combo);
+        var notice = Ui.Text(_t.T("Restart the application to apply this change of language."), dim: true);
+        notice.Visibility = Visibility.Collapsed;
+        combo.SelectionChanged += (_, _) =>
+        {
+            var preference = Translator.Preferences[Math.Max(0, combo.SelectedIndex)];
+            _settings.SetText("language", preference);
+            _settings.Save();
+            notice.Visibility = Visibility.Visible;
+        };
+        var panel = new StackPanel { Spacing = 14, MinWidth = 320, MaxWidth = 460 };
+        panel.Children.Add(combo);
+        panel.Children.Add(notice);
+
+        // Interface theme, applied at once (as in the Linux window).
+        var themes = new[] { "system", "dark", "light" };
+        var theme = Ui.Combo([_t.T("System theme"), _t.T("Dark"), _t.T("Light")],
+            Math.Max(0, Array.IndexOf(themes, _settings.Text("theme"))), Ui.Header(_t.T("Theme:")));
+        Tip(_t.T("Colours of the interface: those of the system, dark or light."), theme);
+        theme.SelectionChanged += (_, _) =>
+        {
+            var chosen = themes[Math.Max(0, theme.SelectedIndex)];
+            _settings.SetText("theme", chosen);
+            _settings.Save();
+            ApplyTheme(chosen);
+        };
+        panel.Children.Add(theme);
+
+        // Number format of the model on the graphics card, as in the Linux
+        // window: "Auto" runs a speed test at the first separation.
+        var ids = _info?.List("precision_ids") ?? [];
+        var labels = _info?.List("precisions") ?? [];
+        if (ids.Count > 0 && ids.Count == labels.Count)
+        {
+            var currentPrecision = _settings.Text("precision");
+            var precision = Ui.Combo(labels, Math.Max(0, ids.ToList().IndexOf(currentPrecision)),
+                Ui.Header(_t.T("Calculation precision:")));
+            Tip(_t.T("Number format used by the separation model on the graphics card. Automatic picks the fastest one for this computer."), precision);
+            precision.SelectionChanged += (_, _) =>
+            {
+                _settings.SetText("precision", ids[Math.Max(0, precision.SelectedIndex)]);
+                _settings.Save();
+            };
+            panel.Children.Add(precision);
+            panel.Children.Add(Ui.Text(_t.T("In automatic mode, the first separation on a graphics card starts with a speed test of each precision (about a minute), and the fastest one is remembered. fp16 gives the same sound (difference below −60 dB)."), dim: true));
+            var speedTest = _info?.SpeedTest;
+            var speedTestFile = _info?.SpeedTestFile;
+            if (!string.IsNullOrEmpty(speedTest) && File.Exists(speedTestFile))
+            {
+                var last = Ui.Text(speedTest);
+                var again = new Button { Content = _t.T("Test again") };
+                ToolTipService.SetToolTip(again, _t.T("The speed test will be made again at the next separation."));
+                again.Click += (_, _) =>
+                {
+                    try
+                    {
+                        File.Delete(speedTestFile!);
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
+                    last.Text = _t.T("The speed test will be made again at the next separation.");
+                    again.IsEnabled = false;
+                };
+                panel.Children.Add(last);
+                panel.Children.Add(again);
+            }
+        }
+
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = _t.T("Preferences"),
+            Content = panel,
+            CloseButtonText = _t.T("OK"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        _dialogOpen = true;
+        try
+        {
+            await dialog.ShowAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    // ---------------------------------------------------------- Help tab
+
+    private FrameworkElement BuildHelpTab()
+    {
+        var panel = new StackPanel { Spacing = 16, Padding = new Thickness(32, 24, 32, 24), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
+        panel.Children.Add(Ui.Title(_t.T("Help - Boost Voices 5.1"), "SubtitleTextBlockStyle"));
+        panel.Children.Add(Ui.Text(_t.T("Click the button below to open the full manual in your browser.")));
+        var open = Ui.AccentButton(_t.T("Open the full manual in the browser"));
+        var fallback = Ui.Text("", dim: true);
+        fallback.IsTextSelectionEnabled = true;
+        open.Click += (_, _) =>
+        {
+            var manual = ManualPath();
+            if (manual is null)
+            {
+                fallback.Text = _t.T("The detailed manual should be in {path}.", ("path", @"docs\boost-voices-manual.html"));
+                return;
+            }
+            fallback.Text = _t.T("Manual: {path}", ("path", manual));
+            try
+            {
+                Process.Start(new ProcessStartInfo(manual) { UseShellExecute = true });
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                fallback.Text = _t.T("The manual could not be opened ({err}). Open this file in your browser: {path}",
+                    ("err", e.Message), ("path", manual));
+            }
+        };
+        panel.Children.Add(open);
+        panel.Children.Add(fallback);
+        return new ScrollViewer { Content = panel };
+    }
+
+    /// <summary>The manual of the interface language (French: boost-voices-manual.html), else English, else French.</summary>
+    private string? ManualPath()
+    {
+        var docs = Path.Combine(AppContext.BaseDirectory, "docs");
+        string Name(string language) => language == "fr" ? "boost-voices-manual.html" : $"boost-voices-manual.{language}.html";
+        foreach (var language in new[] { _t.Language, "en", "fr" })
+        {
+            var path = Path.Combine(docs, Name(language));
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+        return null;
+    }
+
+    // --------------------------------------------------------- About tab
+
+    private FrameworkElement BuildAboutTab()
+    {
+        var panel = new StackPanel { Spacing = 8, Padding = new Thickness(32, 40, 32, 24), HorizontalAlignment = HorizontalAlignment.Center };
+        TextBlock Centered(TextBlock block, double top = 0)
+        {
+            block.TextAlignment = TextAlignment.Center;
+            block.HorizontalAlignment = HorizontalAlignment.Center;
+            block.Margin = new Thickness(0, top, 0, 0);
+            return block;
+        }
+
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        if (File.Exists(icon))
+        {
+            panel.Children.Add(new Image
+            {
+                Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(icon)),
+                Width = 96,
+                Height = 96,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+        }
+        panel.Children.Add(Centered(Ui.Title("Boost voices 5.1", "TitleTextBlockStyle")));
+        panel.Children.Add(Centered(Ui.Text(_t.T("Version {version}", ("version", VersionText()))), top: 6));
+        panel.Children.Add(Centered(Ui.Text(_t.T("Clearer dialogue in 5.1 film soundtracks"), dim: true), top: 16));
+        panel.Children.Add(Centered(Ui.Text(_t.T("Developed by {name}", ("name", AuthorName))), top: 20));
+
+        // "Designed with the help of {link} (Anthropic)": the link in the middle of the text.
+        var credit = Centered(new TextBlock { TextWrapping = TextWrapping.Wrap });
+        var template = _t.T("Designed with the help of {link} (Anthropic)");
+        var at = template.IndexOf("{link}", StringComparison.Ordinal);
+        if (at < 0)
+        {
+            credit.Text = template;
+        }
+        else
+        {
+            credit.Inlines.Add(new Run { Text = template[..at] });
+            var link = new Hyperlink { NavigateUri = new Uri("https://claude.ai") };
+            link.Inlines.Add(new Run { Text = "Claude.ai" });
+            credit.Inlines.Add(link);
+            credit.Inlines.Add(new Run { Text = template[(at + "{link}".Length)..] });
+        }
+        panel.Children.Add(credit);
+
+        panel.Children.Add(Centered(Ui.Text(_t.T("Distributed under the GNU GPL v3 license")), top: 8));
+        panel.Children.Add(new HyperlinkButton
+        {
+            Content = "github.com/gillesmagneville/boost-voices-5.1",
+            NavigateUri = new Uri(RepositoryUrl),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+        panel.Children.Add(Centered(Ui.Text(_t.T("Voice separation: Bandit Plus model (K. N. Watcharasupat et al.),\nweights published by Music-Source-Separation-Training (ZFTurbo).")
+            + "\nffmpeg · ONNX Runtime (DirectML) · Windows App SDK", dim: true), top: 16));
+        return new ScrollViewer { Content = panel };
+    }
+
+    /// <summary>The version of the program, without the "+commit" the build may append.</summary>
+    private static string VersionText()
+    {
+        var version = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?? typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "?";
+        var plus = version.IndexOf('+');
+        return plus > 0 ? version[..plus] : version;
+    }
+}

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  AppStream metadata for Boost voices 5.1.
+
+  The <id> must match the name of this file (boost-voices.metainfo.xml) and
+  the <launchable> the name of the installed .desktop file
+  (boost-voices.desktop).
+-->
+<component type="desktop-application">
+  <id>boost-voices</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only AND MIT AND CC-BY-SA-4.0</project_license>
+
+  <name>Boost voices 5.1</name>
+  <summary>Clearer dialogue in 5.1 film soundtracks</summary>
+  <summary xml:lang="fr">Des dialogues plus clairs dans les bandes son 5.1 des films</summary>
+  <summary xml:lang="es">Diálogos más claros en las bandas sonoras 5.1 de las películas</summary>
+  <summary xml:lang="de">Klarere Dialoge in 5.1-Filmtonspuren</summary>
+
+  <description>
+    <p>
+      Boost voices 5.1 adds to a film a new 5.1 soundtrack where dialogue is
+      easier to understand: an AI model separates the voices from the music
+      and effects of the Centre channel, the voice is equalised and
+      compressed, the other channels are lowered while someone speaks, and
+      the final level of every channel is adjustable.
+    </p>
+    <p xml:lang="fr">
+      Boost voices 5.1 ajoute à un film une nouvelle piste son 5.1 où les
+      dialogues se comprennent mieux : un modèle d'IA sépare les voix de la
+      musique et des effets du canal central, la voix est égalisée et
+      compressée, les autres canaux sont baissés pendant qu'on parle, et le
+      niveau final de chaque canal est réglable.
+    </p>
+    <p xml:lang="es">
+      Boost voices 5.1 añade a una película una nueva pista de sonido 5.1 en
+      la que los diálogos se entienden mejor: un modelo de IA separa las voces
+      de la música y los efectos del canal central, la voz se ecualiza y se
+      comprime, los demás canales bajan mientras alguien habla y el nivel
+      final de cada canal es ajustable.
+    </p>
+    <p xml:lang="de">
+      Boost voices 5.1 fügt einem Film eine neue 5.1-Tonspur hinzu, in der
+      Dialoge besser zu verstehen sind: Ein KI-Modell trennt die Stimmen von
+      Musik und Effekten des Center-Kanals, die Stimme wird entzerrt und
+      komprimiert, die anderen Kanäle werden abgesenkt, während gesprochen
+      wird, und der Endpegel jedes Kanals ist einstellbar.
+    </p>
+    <p>
+      The video, subtitles, chapters and original audio tracks are copied
+      untouched. A 30-second excerpt can be compared before exporting.
+    </p>
+    <p xml:lang="fr">
+      La vidéo, les sous-titres, les chapitres et les pistes audio d'origine
+      sont copiés tels quels. Un extrait de 30 secondes peut être comparé
+      avant l'export.
+    </p>
+    <p xml:lang="es">
+      El vídeo, los subtítulos, los capítulos y las pistas de audio originales
+      se copian sin cambios. Se puede comparar un fragmento de 30 segundos
+      antes de exportar.
+    </p>
+    <p xml:lang="de">
+      Video, Untertitel, Kapitel und die ursprünglichen Tonspuren werden
+      unverändert übernommen. Vor dem Export lässt sich ein 30-Sekunden-
+      Ausschnitt vergleichen.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">boost-voices.desktop</launchable>
+
+  <url type="homepage">https://github.com/gillesmagneville/boost-voices-5.1</url>
+  <url type="bugtracker">https://github.com/gillesmagneville/boost-voices-5.1/issues</url>
+
+  <provides>
+    <binary>boost-voices</binary>
+  </provides>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/gillesmagneville/boost-voices-5.1/main/linux/screenshots/main-window.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1"/>
+
+  <developer id="gillesmagneville">
+    <name>Gilles MAGNEVILLE</name>
+  </developer>
+
+  <releases>
+    <release version="1.3.0" date="2026-12-21"/>
+    <release version="1.2.3" date="2026-12-21"/>
+    <release version="1.2.2" date="2026-12-21"/>
+    <release version="1.2.1" date="2026-12-21"/>
+    <release version="1.2.0" date="2026-12-21"/>
+    <release version="1.1.1" date="2026-12-21"/>
+    <release version="1.1.0" date="2026-12-21"/>
+    <release version="1.0.0" date="2026-12-21"/>
+    <release version="0.2.5" date="2026-12-20"/>
+    <release version="0.2.4" date="2026-12-20"/>
+    <release version="0.2.3" date="2026-12-20"/>
+    <release version="0.2.2" date="2026-12-19"/>
+    <release version="0.2.1" date="2026-12-19"/>
+    <release version="0.2.0" date="2026-12-19"/>
+  </releases>
+</component>
