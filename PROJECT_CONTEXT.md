@@ -1,0 +1,203 @@
+# Boost voices 5.1 — Project Context
+
+🇫🇷 [Version française](PROJECT_CONTEXT.fr.md)
+
+This document is the technical reference for anyone (human or AI) taking
+over this project: what the program does, how it is built and packaged on
+Linux and Windows, and the decisions already made, with their reasons. How
+the parts fit together, file by file, is in [ARCHITECTURE.md](ARCHITECTURE.md);
+building each version is explained in [linux/README.md](linux/README.md)
+and [windows/README.md](windows/README.md).
+
+---
+
+## 1. Purpose of the software
+
+**Boost voices 5.1** makes dialogue easier to understand in the 5.1
+soundtracks of films. It takes a film (MKV, MP4…) and writes a new MKV file
+next to it, `Film [voix+].mkv`, with an extra 5.1 track (first, default)
+and the original video, audio tracks, subtitles and chapters untouched.
+
+The processing reproduces, in a single program, a chain first built by hand
+in Audacity (macros `Voix-1-export-centre`, `Voix-2-import-et-traitement`,
+`Voix-3-niveaux` and the `voix-tout.sh` script):
+
+1. the **Centre** channel is extracted and resampled to 44.1 kHz;
+2. the **Bandit Plus** model (cinematic source separation: speech / music /
+   effects) separates the voice; music + effects form the "ambiance";
+3. the **voice** goes through the clarity EQ (strength adjustable), a first
+   loudness normalisation, a compressor, a second normalisation and a
+   limiter; the ambiance is mixed back at −12 dB (adjustable);
+4. the **spoken passages** are detected on the processed voice and the
+   other channels (FL, FR, BL, BR) are lowered while someone speaks —
+   **ducking**, same algorithm and defaults as Audacity's *Auto Duck*;
+5. **every channel** goes through a peak limiter (−1 dBFS) and then gets
+   its **final level** (default: −3 dB on FL/FR/BL/BR, 0 dB on Centre and
+   LFE). The final levels are applied *after* every other effect — an
+   explicit requirement of the user;
+6. the six channels are encoded (AC3 640 kb/s by default, E-AC3, FLAC) and
+   muxed with the original streams.
+
+Stereo and mono tracks get a **pseudo 5.1** (see §6). A 30-second excerpt
+can be rendered with the current settings and played (*Original* /
+*Processed*) before exporting. The separation (the slow step) is done once
+per film and cached; everything after it is fast.
+
+The program exists for **Linux** (one Rust executable with a GTK 4 window
+and a command line, `.deb` and AppImage) and **Windows** (a Rust engine
+driven by a C# WinUI 3 window, NSIS installer). Both run the **same audio
+code** and share **one version number and one release**.
+
+---
+
+## 2. Repository and release
+
+Until 1.2.x, Linux and Windows were two repositories,
+boost-voices-5.1-linux and boost-voices-5.1-windows. They were merged into
+this one for 1.3.0 (2026-12-21), with their git history (each under its
+folder, `linux/` and `windows/`). The layout is described in
+[ARCHITECTURE.md](ARCHITECTURE.md#the-repository).
+
+- `VERSION` at the root is the version of both systems; `tools/set-version.sh`
+  writes it everywhere (both Cargo packages and locks, the READMEs, the
+  AppStream metadata, the CHANGELOGs) and `--check` verifies it.
+- One workflow (`.github/workflows/build.yml`) builds and tests both systems
+  on every pull request; on `main` (or a `v*` tag) it prepares **one draft
+  release** with the `.deb`, the AppImage and the Windows installer.
+- `tools/check-shared-code.sh` makes sure the audio modules are identical in
+  `linux/src/` and `windows/engine/src/`.
+
+---
+
+## 3. The model
+
+`tools/model/convert_model.sh` downloads the **Bandit Plus (DnR)** checkpoint
+of [Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training)
+(release v.1.0.3, code at commit 629c103b) and `tools/model/export_onnx.py`
+exports it to ONNX:
+
+- complex-number operations are rewritten with real tensors; STFT and iSTFT
+  are moved out of the model (done in Rust);
+- input `spec` (1, 1, 1025, 517, 2), output `stems` (1, 3, 1, 1025, 517, 2)
+  — **fixed sizes**, then simplified with `onnxsim` (11,715 → 3,350 nodes);
+- `tools/model/make_fp16.py` makes the fp16 variants (`bandit-fp16.onnx`,
+  `bandit-fp16-gru32.onnx`);
+- `tools/model/verify_onnx.py` compares with PyTorch (about −60 dB
+  difference; −104 dB between the dynamic and static exports).
+
+The model is published once in the `model-bandit-plus-v3` release by the CI
+and downloaded by the build scripts of both systems (fingerprint checked;
+while that release cannot be reached, from the same release of the former
+boost-voices-5.1-linux repository).
+
+---
+
+## 4. Dependencies
+
+| | Linux | Windows |
+|---|---|---|
+| Build | Rust 2024, `libgtk-4-dev` (GTK ≥ 4.12), `fpm`, `patchelf`/`binutils`/`curl` | Rust (pinned in `windows/rust-toolchain.toml`) for `x86_64-pc-windows-gnu` with MinGW-w64 *posix*; .NET SDK 10 and Windows App SDK on Windows; NSIS on Linux |
+| ONNX Runtime | 1.23.2 with CUDA 12 (`onnxruntime-gpu` wheel), shipped | 1.24.4 with DirectML (`onnxruntime-directml` wheel), shipped |
+| ffmpeg | dependency of the `.deb`; static BtbN n8.1 in the AppImage | BtbN 8.1 "gpl-shared", shipped |
+| Graphics card | NVIDIA, CUDA 12 + cuDNN 9 *not* shipped (≈3 GB): looked for in `BOOST_VOICES_CUDA_DIRS`, next to the program, `~/.local/share/boost-voices/cuda`, `~/.audacity-data/voix-centre/venv`, `~/.local/lib/python3.*`, `/usr/local/cuda/lib64`, `/usr/lib/x86_64-linux-gnu` | any DirectX 12 card, nothing to install but the driver |
+
+Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
+`directories`, `anyhow`; `gtk4` on Linux.
+
+---
+
+## 5. Coding conventions
+
+- `cargo fmt`, no warnings; `cargo test` must pass on both systems (STFT
+  round trip, limiter, translations, EQ filter length…), and the Windows
+  core tests (`dotnet run --project app/BoostVoices.Core.Tests`) with the
+  real engine.
+- Comments explain the *why*, especially for audio choices.
+- The window never does audio processing itself. On Linux it builds a `Job`
+  and runs the pipeline on a thread, reading a shared `Progress`; on Windows
+  it starts the engine and reads its JSON events.
+- Steps are logged with `begin_step` / `end_step` ("▶ label…",
+  "✔ label: h:mm:ss"); log lines carry the local time.
+- **Translations**: the English text in the source is the key (`t("Prepare")`,
+  `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` in C#); tables in
+  `locales/{fr,de,es}.rs`. Language: `--language`, else *☰ → Preferences*,
+  else the system language; English when unavailable, with a warning at
+  startup. The test `every_text_is_translated` checks completeness,
+  placeholders and unused entries. French says "tu" (like Planche-Contact),
+  German "Sie", Spanish "usted".
+- **Documentation**: `.md` files in English (`X.md`) and French (`X.fr.md`);
+  shared documents at the root, what concerns one system in its folder; the
+  manual of each system in four languages. Any user-visible change goes into
+  both CHANGELOGs and, when relevant, the manuals.
+
+---
+
+## 6. Technical decisions made
+
+### 6.1 Both systems
+
+| Decision | Why |
+|---|---|
+| Rust, no Python | Explicit request of the user: a single program, portable to Windows, without installing Python or PyTorch |
+| **One repository, one version, one release** for Linux and Windows (1.3.0) | Requested by the user (2026-12-21): the audio code is shared, the two repositories had to be kept in step by hand and their version numbers had drifted apart (Linux 1.2.3, Windows 1.2.1) |
+| The audio modules are the same files on both systems, checked by the CI | Same sound on both systems; a fix is made once, in one pull request |
+| Interface in the style of Planche-Contact (tabs *Processing* / *Help* / *About*, ☰ menu) | Requested by the user, to match the other programs of the author. The egui interface of 0.1.0 was judged too austere |
+| The language is chosen in **☰ → Preferences**, never in *About* | The user insisted: "it is not its place at all" |
+| The model is exported with **fixed sizes** and simplified with `onnxsim` | With dynamic sizes, CUDA spent most of its time in thousands of small shape operations: a film took more than 3 hours on a GTX 1050 Ti, about 3× slower than the PyTorch script. Fixed sizes: 3,350 nodes instead of 11,715 |
+| The model runs on its own thread, with channels of capacity 1 | The next block (STFT) is prepared while the graphics card computes; both channels are dropped on early exit to avoid a deadlock |
+| **Model precision chosen by a speed test** on each graphics card (fp32, fp16, fp16 with GRU in fp32), remembered in `speed-test.txt` | fp16 is much faster on recent cards but its arithmetic is very slow on Pascal cards (GTX 10xx); only a measurement on the machine tells. Same sound (difference below −60 dB) |
+| If the separation would run on the processor, ask first (dialog with reason and estimate) | Requested by the user: the CPU is about 10× slower; the CLI answers yes |
+| **The clarity EQ applies to the separated voice only**, with a strength slider (50 % by default) | Applied to the whole Centre (as in the macros), it removed the bass of the ambiance as well; with the ducking of the bass-rich other channels, the result sounded "higher-pitched". Tone tests showed no pitch change |
+| EQ = `firequalizer` with points every 1/6 octave, flat stretches reduced to their ends | `scale=loglog` did not give the intended curve; ffmpeg 8 refuses expressions of more than about a hundred entries |
+| `aformat` on both branches before `amerge` | Without it, ffmpeg failed with "Error reinitializing filters" once the EQ was on one branch only |
+| Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
+| Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
+| **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |
+| **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, the CI prepares a **draft** release that the maintainer publishes (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`, and nothing is published before the maintainer has tried it. Claude never pushes to `main`, never merges and never publishes |
+| GPL-3.0-only | Choice of the user, as for the other projects of the author |
+
+### 6.2 Linux
+
+| Decision | Why |
+|---|---|
+| GTK 4 window + command line in one executable | The window for everyday use, `--cli` for scripts; both call the same pipeline |
+| ONNX Runtime **1.23.2** | 1.24 and later need CUDA 13, which drops Pascal cards (GTX 10xx) — the user's card is a GTX 1050 Ti |
+| CUDA libraries looked for in Python environments; CUDA and cuDNN not shipped | Users of the former Audacity chain already have them (PyTorch venv); about 3 GB and NVIDIA licence terms; the README gives a one-time `pip` command |
+| Packages: `.deb` (fpm) and AppImage (quick-sharun), scripts copied from Planche-Contact | Same build system as the user's other projects; `build-deb.sh --no-version-change --yes` in the CI |
+| The version is compiled in (`BOOST_VOICES_VERSION`, else `VERSION`) | The package can carry the version being built |
+| Film chooser = in-process `GtkFileChooserDialog`, thumbnails made with ffmpeg (`thumbs.rs`), GTK 4.22 thumbnail workaround | The portal dialog opened the first file on Space in search; the GTK chooser never makes thumbnails; GTK 4.22 reads PNG thumbnails as SVG |
+
+### 6.3 Windows
+
+| Decision | Why |
+|---|---|
+| Rust engine + C# WinUI 3 window + NSIS installer | The structure of planche-contact-windows, requested by the user for all the author's Windows programs |
+| One engine process per task, JSON lines on stdout, answers on stdin | The window stays responsive; stopping = stopping the process; the CPU-fallback question goes through stdin |
+| Translations come from the engine (`strings` command) | One table for the engine and the window; the test checks the C# texts too |
+| **DirectML**, not CUDA; ONNX Runtime **1.24.4** | Works on any DirectX 12 card (NVIDIA, AMD, Intel) with only the graphics driver; the CUDA 13 limit of Linux does not concern DirectML |
+| ffmpeg "gpl-shared" build | About 200 MB for ffmpeg + ffprobe + ffplay, against about 400 MB for three static executables |
+| Per-user installation (`%LOCALAPPDATA%\Programs\BoostVoices51`), no administrator rights; *Open with* for video files | Like Planche-Contact for Windows; updates and uninstalling stay simple; *Open with* needs no COM server |
+
+---
+
+## 7. Known limitations
+
+- Linux: the AppImage runs ONNX Runtime with its own bundled glibc; CUDA
+  libraries of the system or of a venv are loaded into it.
+- Windows: the window has only been built and started by the CI (no graphics
+  card): not yet tried on a real PC with a film; DirectML speed on the
+  user's GTX 1050 Ti not yet measured; the installer is not signed
+  (SmartScreen warns on first run).
+- The separation model was trained on English cinematic audio (DnR); it
+  works on other languages but has not been evaluated systematically.
+- 7.1 tracks are not processed.
+
+## 8. Roadmap
+
+- Measure and tune the GPU speed on real films (CUDA and DirectML).
+- Try the Windows version on a real PC; screenshots of the Windows window.
+- Possibly one shared Rust crate for the audio modules, used by both
+  `linux/` and `windows/engine/`, instead of two identical copies.
+- Choice of the graphics card when there are several.
+- 7.1 tracks.
+- A dialogue-only stereo downmix option.

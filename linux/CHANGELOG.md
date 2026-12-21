@@ -1,12 +1,8 @@
-# Changelog
+# Changelog — Linux version, up to 1.2.3
 
 🇫🇷 [Version française](CHANGELOG.fr.md)
 
-All notable changes to **Boost voices 5.1** will be documented in this file.
-
-The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible.
-
-## [Unreleased]
+History of the Linux version while it was a separate project (boost-voices-5.1-linux). **Since 1.3.0, the changes of both systems are in the [CHANGELOG](../CHANGELOG.md) at the root of the repository.**
 
 ## [1.2.3] - 2026-12-21
 

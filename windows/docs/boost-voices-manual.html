@@ -64,7 +64,7 @@
     <li>chaque canal passe par un <strong>limiteur anti-saturation</strong>, puis reçoit son <strong>niveau final</strong>, réglable piste par piste.</li>
 </ul>
 <div class="note">
-<strong>Linux :</strong> la version Linux de Boost Voices 5.1 est un projet séparé, <a href="https://github.com/gillesmagneville/boost-voices-5.1-linux">boost-voices-5.1-linux</a> (paquet .deb et AppImage), avec son propre manuel.
+<strong>Linux :</strong> la version Linux de Boost Voices 5.1 est développée dans le même projet, <a href="https://github.com/gillesmagneville/boost-voices-5.1">boost-voices-5.1</a> (paquet .deb et AppImage), et publiée avec les mêmes versions ; elle a son propre manuel.
 </div>
 
 <h2>2. Fichiers pris en charge et prérequis</h2>
@@ -172,7 +172,7 @@
 <h2>6. Installation, mise à jour et désinstallation</h2>
 <table>
 <tr><th>Opération</th><th>Comment faire</th></tr>
-<tr><td>Installer</td><td>Téléchargez <code>boost-voices-X.Y.Z-setup.exe</code> sur la <a href="https://github.com/gillesmagneville/boost-voices-5.1-windows/releases">page des versions</a> et lancez-le. Aucun droit administrateur n'est demandé : le programme s'installe pour votre compte, dans <code>%LOCALAPPDATA%\Programs\BoostVoices51</code>. Il contient la fenêtre, le moteur, ffmpeg, ONNX Runtime avec DirectML et le modèle de séparation.</td></tr>
+<tr><td>Installer</td><td>Téléchargez <code>boost-voices-X.Y.Z-setup.exe</code> sur la <a href="https://github.com/gillesmagneville/boost-voices-5.1/releases">page des versions</a> et lancez-le. Aucun droit administrateur n'est demandé : le programme s'installe pour votre compte, dans <code>%LOCALAPPDATA%\Programs\BoostVoices51</code>. Il contient la fenêtre, le moteur, ffmpeg, ONNX Runtime avec DirectML et le modèle de séparation.</td></tr>
 <tr><td>Avertissement SmartScreen</td><td>L'installeur n'est pas signé : si Windows affiche « Windows a protégé votre ordinateur », cliquez sur « Informations complémentaires », puis « Exécuter quand même ».</td></tr>
 <tr><td>Lancer</td><td>Menu Démarrer › <strong>Boost voices 5.1</strong>, ou clic droit sur un film (<code>.mkv</code>, <code>.mp4</code>, <code>.m4v</code>, <code>.mov</code>, <code>.avi</code>, <code>.ts</code>, <code>.m2ts</code>, <code>.mka</code>) › « Ouvrir avec ».</td></tr>
 <tr><td>Mettre à jour</td><td>Fermez le programme, puis lancez l'installeur de la nouvelle version : il remplace l'ancienne. Les réglages sont conservés.</td></tr>
@@ -205,7 +205,7 @@ La séparation ne garde que la voix telle que le modèle la reconnaît : des cha
 <p>Ce logiciel a été conçu avec l'aide de <a href="https://claude.ai">Claude.ai</a> (Anthropic).</p>
 <p>Distribué sous licence <strong>GNU GPL v3</strong>.</p>
 <p>Séparation des voix : modèle Bandit Plus (K. N. Watcharasupat et al.), poids publiés par <a href="https://github.com/ZFTurbo/Music-Source-Separation-Training">Music-Source-Separation-Training</a> (ZFTurbo). Traitement audio : ffmpeg. Calcul du modèle : ONNX Runtime. Interface : WinUI 3 (Windows App SDK).</p>
-<p>Dépôt GitHub : <a href="https://github.com/gillesmagneville/boost-voices-5.1-windows">github.com/gillesmagneville/boost-voices-5.1-windows</a></p>
+<p>Dépôt GitHub : <a href="https://github.com/gillesmagneville/boost-voices-5.1">github.com/gillesmagneville/boost-voices-5.1</a></p>
 
 </body>
 </html>

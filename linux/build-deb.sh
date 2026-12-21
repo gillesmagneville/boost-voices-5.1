@@ -208,14 +208,14 @@ if [ "$MANUALS" -eq 0 ]; then
     echo "Warning: no manual (docs/boost-voices-manual*.html) found - the package will be built without a manual." >&2
 fi
 
-# The project documentation, in both languages (English by default, French
+# The project documentation (root of the repository), in both languages (English by default, French
 # in the .fr.md files). The code of conduct (Contributor Covenant 3.0) is
 # under CC-BY-SA-4.0, the model and ONNX Runtime under MIT, hence the license
 # expression given to fpm below.
 for doc in README.md README.fr.md CHANGELOG.md CHANGELOG.fr.md CODE_OF_CONDUCT.md CODE_OF_CONDUCT.fr.md \
            SECURITY.md SECURITY.fr.md LICENSE; do
-    if [ -f "$PROJECT_DIR/$doc" ]; then
-        cp "$PROJECT_DIR/$doc" "$DOC_DIR/"
+    if [ -f "$REPO_DIR/$doc" ]; then
+        cp "$REPO_DIR/$doc" "$DOC_DIR/"
     fi
 done
 cp "$PROJECT_DIR/debian/copyright" "$DOC_DIR/copyright"

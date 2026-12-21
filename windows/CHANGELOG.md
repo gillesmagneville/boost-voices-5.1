@@ -1,12 +1,8 @@
-# Changelog
+# Changelog — Windows version, up to 1.2.1
 
 🇫🇷 [Version française](CHANGELOG.fr.md)
 
-All notable changes to **Boost voices 5.1 for Windows** will be documented in this file.
-
-The project follows the recommendations of **Keep a Changelog** and **Semantic Versioning (SemVer)** as closely as possible. The version numbers follow those of the Linux version, [boost-voices-5.1-linux](https://github.com/gillesmagneville/boost-voices-5.1-linux): the same number means the same audio processing.
-
-## [Unreleased]
+History of the Windows version while it was a separate project (boost-voices-5.1-windows). **Since 1.3.0, the changes of both systems are in the [CHANGELOG](../CHANGELOG.md) at the root of the repository.**
 
 ## [1.2.1] - 2026-12-21
 

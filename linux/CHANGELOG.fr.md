@@ -1,12 +1,8 @@
-# Journal des modifications
+# Journal des modifications — version Linux, jusqu'à la 1.2.3
 
 🇬🇧 [English version](CHANGELOG.md)
 
-Toutes les modifications notables de **Boost voices 5.1** sont consignées dans ce fichier.
-
-Le projet suit autant que possible les recommandations de **Keep a Changelog** et du **versionnage sémantique (SemVer)**.
-
-## [Non publié]
+Historique de la version Linux lorsqu'elle était un projet à part (boost-voices-5.1-linux). **Depuis la 1.3.0, les modifications des deux systèmes sont dans le [journal](../CHANGELOG.fr.md) à la racine du dépôt.**
 
 ## [1.2.3] - 2026-12-21
 
