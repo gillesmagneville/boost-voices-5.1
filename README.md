@@ -49,23 +49,23 @@ No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 
 
 ## Download
 
-**Latest release: [v1.3.0](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.3.0)** — one release for Linux and Windows.
+**Latest release: [v1.4.0](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.4.0)** — one release for Linux and Windows.
 
 **Debian / Ubuntu — 64-bit**
 
-[Download `boost-voices_1.3.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.3.0/boost-voices_1.3.0_amd64.deb)
+[Download `boost-voices_1.4.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.4.0/boost-voices_1.4.0_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.3.0_amd64.deb
+sudo apt install ./boost-voices_1.4.0_amd64.deb
 ```
 
 **Any Linux distribution — AppImage**
 
-[Download `Boost-voices-1.3.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.3.0/Boost-voices-1.3.0-x86_64.AppImage) (ffmpeg included), then `chmod +x` it and run it.
+[Download `Boost-voices-1.4.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.4.0/Boost-voices-1.4.0-x86_64.AppImage) (ffmpeg included), then `chmod +x` it and run it.
 
 **Windows 10 (version 1809 or later) and Windows 11 — 64-bit**
 
-[Download `boost-voices-1.3.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.3.0/boost-voices-1.3.0-setup.exe) and run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). Prefer not to install anything? Take the **portable version**, `boost-voices-X.Y.Z-windows-portable.zip`: unzip it anywhere and run `BoostVoices.exe`.
+[Download `boost-voices-1.4.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.4.0/boost-voices-1.4.0-setup.exe) and run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). Prefer not to install anything? Take the **portable version**, `boost-voices-X.Y.Z-windows-portable.zip`: unzip it anywhere and run `BoostVoices.exe`.
 
 The program then appears in the applications menu (Start menu on Windows) as *Boost voices 5.1*, and in the *Open with* menu of video files. Each file has its `.sha256` fingerprint on the release page. Details for each system: [Linux](linux/README.md) · [Windows](windows/README.md).
 
