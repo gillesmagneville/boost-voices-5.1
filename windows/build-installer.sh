@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# build-installer.sh - builds the Windows installer of Boost voices 5.1, on
-# Linux (NSIS runs there too).
+# build-installer.sh - builds the Windows installer and the portable zip of
+# Boost voices 5.1, on Linux (NSIS runs there too).
 #
 # The program is made of:
 #   * BoostVoices.exe                    the window (C#, WinUI 3)
@@ -28,6 +28,8 @@
 # Result, in dist/:
 #   boost-voices-VERSION-setup.exe
 #   boost-voices-VERSION-setup.exe.sha256
+#   boost-voices-VERSION-windows-portable.zip      the same program, to unzip
+#   boost-voices-VERSION-windows-portable.zip.sha256  and run without installing
 #
 # Requirements (Ubuntu/Debian):
 #   sudo apt-get install nsis curl python3 gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix
@@ -120,9 +122,27 @@ makensis -V2 \
     "-DICON=$ROOT/app/BoostVoices/Assets/AppIcon.ico" \
     "$ROOT/installer/installer.nsi"
 
+# The portable version: the same folder in a zip, under one top folder, to
+# unzip anywhere (a USB stick too) and run BoostVoices.exe without
+# installing. Made with Python's zipfile, so that no zip tool is needed.
+PORTABLE="boost-voices-$VERSION-windows-portable.zip"
+echo "==> Building $PORTABLE"
+rm -f "$OUT_DIR/$PORTABLE"
+python3 -I - "$DIST_DIR" "$OUT_DIR/$PORTABLE" "BoostVoices51-$VERSION" << 'PY'
+import os, sys, zipfile
+src, out, top = sys.argv[1], sys.argv[2], sys.argv[3]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for d, dirs, files in os.walk(src):
+        dirs.sort()
+        for f in sorted(files):
+            p = os.path.join(d, f)
+            z.write(p, os.path.join(top, os.path.relpath(p, src)))
+PY
+
 # One .sha256 file per package, in the format "sha256sum -c" reads.
-(cd "$OUT_DIR" && sha256sum "$INSTALLER" > "$INSTALLER.sha256")
+(cd "$OUT_DIR" && sha256sum "$INSTALLER" > "$INSTALLER.sha256" \
+    && sha256sum "$PORTABLE" > "$PORTABLE.sha256")
 
 echo
 echo "Done:"
-ls -l "$OUT_DIR/$INSTALLER" "$OUT_DIR/$INSTALLER.sha256"
+ls -l "$OUT_DIR/$INSTALLER" "$OUT_DIR/$INSTALLER.sha256" "$OUT_DIR/$PORTABLE" "$OUT_DIR/$PORTABLE.sha256"

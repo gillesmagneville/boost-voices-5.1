@@ -12,13 +12,17 @@ L'installeur n'est pas signé : si SmartScreen affiche « Windows a protégé vo
 
 Pour désinstaller : *Paramètres › Applications › Applications installées › Boost voices 5.1 › Désinstaller*.
 
+### Version portable
+
+Pour l'utiliser sans l'installer, téléchargez `boost-voices-X.Y.Z-windows-portable.zip` sur la même page, décompressez-le où vous voulez (une clé USB aussi) et lancez `BoostVoices.exe` dans le dossier obtenu. C'est le même programme, sans entrée dans le menu Démarrer ni dans *Ouvrir avec* ; pour l'enlever, supprimez le dossier. Les réglages (`%APPDATA%\boost-voices`) et les fichiers de travail (`%LOCALAPPDATA%\boost-voices`) sont aux mêmes endroits que pour la version installée.
+
 ## Carte graphique
 
 La séparation passe par **DirectML** sur toute carte graphique DirectX 12 (NVIDIA, AMD, Intel), sans rien installer d'autre que le pilote graphique. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur.
 
 ## Compiler depuis les sources
 
-Le moteur se compile sous Linux (ou WSL), la fenêtre sous Windows : les outils de compilation WinUI ne fonctionnent que sous Windows. Le workflow GitHub Actions fait tout à chaque push ; son artefact *boost-voices-folder* est le programme complet, et son artefact *windows-installer* l'installeur.
+Le moteur se compile sous Linux (ou WSL), la fenêtre sous Windows : les outils de compilation WinUI ne fonctionnent que sous Windows. Le workflow GitHub Actions fait tout à chaque push ; son artefact *boost-voices-folder* est le programme complet, et son artefact *windows-installer* l'installeur et le zip portable.
 
 **Le moteur** (Ubuntu / Debian, dans ce dossier `windows/`) :
 
@@ -39,7 +43,7 @@ dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o publish
 **L'installeur** (de retour sous Linux, avec le dossier `publish`) :
 
 ```bash
-./build-installer.sh --app publish        # compile le moteur, récupère le runtime, construit dist/boost-voices-X.Y.Z-setup.exe
+./build-installer.sh --app publish        # compile le moteur, récupère le runtime, construit dist/boost-voices-X.Y.Z-setup.exe et le zip portable
 ```
 
 `tools/fetch-runtime.sh` télécharge ONNX Runtime avec DirectML, ffmpeg et le modèle, et vérifie leurs SHA-256 (cache : `~/.cache/boost-voices-build` ; `BANDIT_ONNX=/chemin/bandit.onnx` utilise un modèle local). Le modèle peut aussi être converti avec `../tools/model/convert_model.sh` (nécessite PyTorch). La version est le fichier `VERSION` à la racine du dépôt.

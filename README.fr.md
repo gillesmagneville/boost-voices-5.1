@@ -65,7 +65,7 @@ sudo apt install ./boost-voices_1.3.0_amd64.deb
 
 **Windows 10 (version 1809 ou ultérieure) et Windows 11 — 64 bits**
 
-[Télécharger `boost-voices-1.3.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.3.0/boost-voices-1.3.0-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation).
+[Télécharger `boost-voices-1.3.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.3.0/boost-voices-1.3.0-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Vous préférez ne rien installer ? Prenez la **version portable**, `boost-voices-X.Y.Z-windows-portable.zip` : décompressez-la où vous voulez et lancez `BoostVoices.exe`.
 
 Le programme apparaît ensuite dans le menu des applications (menu Démarrer sous Windows), sous le nom *Boost voices 5.1*, et dans le menu *Ouvrir avec* des fichiers vidéo. Chaque fichier a son empreinte `.sha256` sur la page de la version. Détails pour chaque système : [Linux](linux/README.fr.md) · [Windows](windows/README.fr.md).
 

@@ -8,6 +8,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Version portable pour Windows** : `boost-voices-X.Y.Z-windows-portable.zip`, publiée avec chaque version à côté de l'installeur. Décompressez-la où vous voulez (une clé USB aussi) et lancez `BoostVoices.exe` : rien à installer, rien ne reste dans le système une fois le dossier supprimé (sauf les réglages et les fichiers de travail, comme pour la version installée). Le workflow la décompresse et la lance sous Windows avant chaque publication.
+
 ## [1.3.0] - 2026-12-21
 
 ### Modifié

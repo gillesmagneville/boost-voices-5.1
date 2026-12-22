@@ -37,6 +37,8 @@ An NVIDIA graphics card is used when the CUDA 12 and cuDNN 9 libraries are insta
 
 Download \`boost-voices-${v}-setup.exe\` and run it: no administrator rights are needed; ffmpeg, ONNX Runtime with DirectML (any DirectX 12 graphics card) and the separation model are included. SmartScreen may warn that the installer is not signed: click *More info*, then *Run anyway*.
 
+No installation wanted? Download \`boost-voices-${v}-windows-portable.zip\`, unzip it anywhere and run \`BoostVoices.exe\`.
+
 Each file has its \`.sha256\` fingerprint.
 
 ## English
@@ -47,7 +49,7 @@ ${english}
 
 ## Français
 
-*Installation : sous Linux, \`sudo apt install ./boost-voices_${v}_amd64.deb\` (Ubuntu, Debian) ou l'AppImage pour toute distribution ; sous Windows, lancez \`boost-voices-${v}-setup.exe\` (sans droits administrateur ; si SmartScreen avertit : *Informations complémentaires*, puis *Exécuter quand même*).*
+*Installation : sous Linux, \`sudo apt install ./boost-voices_${v}_amd64.deb\` (Ubuntu, Debian) ou l'AppImage pour toute distribution ; sous Windows, lancez \`boost-voices-${v}-setup.exe\` (sans droits administrateur ; si SmartScreen avertit : *Informations complémentaires*, puis *Exécuter quand même*) ou décompressez la version portable \`boost-voices-${v}-windows-portable.zip\` et lancez \`BoostVoices.exe\`.*
 
 ${french}
 EOF2

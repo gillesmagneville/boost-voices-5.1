@@ -12,13 +12,17 @@ The installer is not signed: if SmartScreen shows "Windows protected your PC", c
 
 To uninstall: *Settings › Apps › Installed apps › Boost voices 5.1 › Uninstall*.
 
+### Portable version
+
+To use it without installing, download `boost-voices-X.Y.Z-windows-portable.zip` from the same page, unzip it anywhere (a USB stick too) and run `BoostVoices.exe` in the folder you get. It is the same program, without a Start menu or *Open with* entry; to remove it, delete the folder. The settings (`%APPDATA%\boost-voices`) and the work files (`%LOCALAPPDATA%\boost-voices`) are in the same places as for the installed version.
+
 ## Graphics card
 
 The separation runs through **DirectML** on any DirectX 12 graphics card (NVIDIA, AMD, Intel), with nothing to install but the graphics driver. Without a usable card, the program warns, gives an estimate of the duration and offers to continue on the processor.
 
 ## Building from source
 
-The engine is built on Linux (or WSL), the window on Windows: the WinUI build tools only run on Windows. The GitHub Actions workflow does everything on each push; its *boost-voices-folder* artifact is the complete program, and its *windows-installer* artifact the installer.
+The engine is built on Linux (or WSL), the window on Windows: the WinUI build tools only run on Windows. The GitHub Actions workflow does everything on each push; its *boost-voices-folder* artifact is the complete program, and its *windows-installer* artifact the installer and the portable zip.
 
 **The engine** (Ubuntu / Debian, in this folder `windows/`):
 
@@ -39,7 +43,7 @@ dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o publish
 **The installer** (back on Linux, with the `publish` folder):
 
 ```bash
-./build-installer.sh --app publish        # builds the engine, fetches the runtime, builds dist/boost-voices-X.Y.Z-setup.exe
+./build-installer.sh --app publish        # builds the engine, fetches the runtime, builds dist/boost-voices-X.Y.Z-setup.exe and the portable zip
 ```
 
 `tools/fetch-runtime.sh` downloads ONNX Runtime with DirectML, ffmpeg and the model, and checks their SHA-256 (cache: `~/.cache/boost-voices-build`; `BANDIT_ONNX=/path/to/bandit.onnx` uses a local model). The model can also be converted with `../tools/model/convert_model.sh` (needs PyTorch). The version is the `VERSION` file at the root of the repository.
