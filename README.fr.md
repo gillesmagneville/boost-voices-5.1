@@ -31,6 +31,20 @@ Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il 
   <img src="linux/screenshots/main-window.fr.png" alt="Fenêtre principale" width="760">
 </p>
 
+## Sommaire
+
+- [Téléchargement](#téléchargement)
+- [Pourquoi l'utiliser ?](#pourquoi-lutiliser-)
+- [Ce que fait le programme](#ce-que-fait-le-programme)
+- [Qu'est-ce qui le distingue ?](#quest-ce-qui-le-distingue-)
+- [Fonctionnalités](#fonctionnalités)
+- [Utilisation](#utilisation)
+- [Organisation du dépôt](#organisation-du-dépôt)
+- [Documentation](#documentation)
+- [Feuille de route](#feuille-de-route)
+- [Contribuer](#contribuer)
+- [Licence](#licence)
+
 ---
 
 ## Téléchargement
@@ -57,6 +71,36 @@ Le programme apparaît ensuite dans le menu des applications (menu Démarrer sou
 
 ---
 
+## Pourquoi l'utiliser ?
+
+La plupart des films sont mixés pour le cinéma : les dialogues sont seuls sur la voie **Centre**, tandis que la musique et les effets occupent les cinq autres, forts et larges. À la maison, sur une télé, une barre de son ou des enceintes modestes, à un volume raisonnable, le résultat est bien connu : **on monte le son pour comprendre une réplique, puis on le baisse à l'explosion suivante**, et l'on finit par activer les sous-titres pour des films dans sa propre langue.
+
+Les remèdes habituels ne règlent pas vraiment le problème :
+
+- le **« mode nuit » ou « amélioration des dialogues »** d'une télé ou d'un ampli compresse ou égalise tout le son : la voix ressort un peu, mais la musique et les effets qui la couvrent aussi ;
+- **monter la voie Centre** dans un lecteur monte aussi tout ce qui y est mélangé avec la voix — musique, effets, foule ;
+- le faire **à la main dans Audacity**, piste par piste, fonctionne, mais prend une soirée par film.
+
+Boost voices 5.1 fait ce que ferait un ingénieur du son : il **sépare la voix de tout le reste** avec un modèle d'IA entraîné sur des bandes son de films, la rend claire et régulière, baisse les autres pistes **seulement pendant qu'on parle**, et écrit le résultat dans une nouvelle piste du film. Le son d'origine est conservé : vous choisissez la piste dans votre lecteur, film par film.
+
+Un déroulement typique :
+
+```text
+Film.mkv (piste 5.1, stéréo ou mono)
+        │
+        ▼
+  Boost voices 5.1
+        │
+        ├──► Préparer : l'IA sépare la voix (une fois par film)
+        │
+        ├──► Écouter 30 s : Original / Traité, ajuster, réécouter
+        │
+        └──► Exporter : Film [voix+].mkv
+                   │
+                   ├── nouvelle piste 5.1, dialogues clairs (en premier, par défaut)
+                   └── vidéo, pistes d'origine, sous-titres, chapitres : intacts
+```
+
 ## Ce que fait le programme
 
 1. **Le canal Centre est nettoyé par l'IA.** Le modèle [Bandit Plus](https://github.com/ZFTurbo/Music-Source-Separation-Training) sépare les voix de la musique et des effets ; l'ambiance est remise à un niveau plus bas (−12 dB par défaut).
@@ -67,6 +111,26 @@ Le programme apparaît ensuite dans le menu des applications (menu Démarrer sou
 La vidéo, les sous-titres, les chapitres et les pistes audio d'origine sont copiés tels quels dans un nouveau fichier, `Film [voix+].mkv`, à côté de l'original. La nouvelle piste est en premier : les lecteurs la choisissent d'office.
 
 Le traitement audio est le même code sous Linux et sous Windows : les mêmes réglages donnent le même son.
+
+## Qu'est-ce qui le distingue ?
+
+- **La voix est séparée, pas seulement amplifiée** : la musique et les effets sont retirés du Centre avant le traitement de la voix ; monter la voix ne monte donc pas ce qui la couvre.
+- **Ducking seulement pendant qu'on parle** : les autres pistes baissent pendant les dialogues et reviennent entre les répliques ; les scènes d'action gardent leur puissance.
+- **Chaque niveau vous appartient** : le niveau final de chacune des six pistes s'applique après tous les effets, et un extrait de 30 secondes permet de comparer avant d'exporter le film entier.
+- **Rien n'est perdu** : une nouvelle piste est ajoutée ; l'image, les pistes d'origine, les sous-titres et les chapitres sont copiés tels quels.
+- **Les vieux films aussi** : les pistes stéréo ou mono deviennent une pseudo-5.1 avec la voix au Centre.
+- **Tout se passe sur votre ordinateur** : ni compte, ni envoi de fichiers, ni abonnement ; la carte graphique est utilisée s'il y en a une.
+- **Logiciel libre** (GPL v3), pour **Linux et Windows**, en quatre langues.
+
+| | Boost voices 5.1 | Mode « dialogues » d'une télé / d'un ampli | Voie Centre montée dans un lecteur | Chaîne manuelle dans Audacity |
+|:--|:--:|:--:|:--:|:--:|
+| Voix séparée de la musique et des effets | ✅ | ❌ | ❌ | ✅ |
+| Autres pistes baissées seulement pendant les dialogues | ✅ | ❌ | ❌ | ✅ |
+| Niveau de chaque piste réglable | ✅ | ❌ | ⚠️ | ✅ |
+| Résultat enregistré dans le film, lisible partout | ✅ | ❌ | ❌ | ✅ |
+| Pistes d'origine conservées | ✅ | ✅ | ✅ | ⚠️ |
+| Films stéréo / mono | ✅ | ✅ | ❌ | ⚠️ |
+| Temps par film | de quelques minutes à quelques dizaines, sans surveillance | aucun | aucun | une soirée |
 
 ## Fonctionnalités
 
@@ -107,6 +171,20 @@ La compilation de chaque version est expliquée dans [linux/README.fr.md](linux/
 - [Journal des modifications](CHANGELOG.fr.md)
 - [Architecture](ARCHITECTURE.fr.md) · [Contexte du projet](PROJECT_CONTEXT.fr.md)
 - [Contribuer](CONTRIBUTING.fr.md) · [Code de conduite](CODE_OF_CONDUCT.fr.md) · [Politique de sécurité](SECURITY.fr.md)
+
+## Feuille de route
+
+- Mesurer et ajuster la vitesse sur carte graphique avec de vrais films (CUDA sous Linux, DirectML sous Windows).
+- Captures d'écran de la fenêtre Windows.
+- Choix de la carte graphique quand il y en a plusieurs.
+- Pistes 7.1.
+- Une option de réduction stéréo centrée sur les dialogues.
+
+Le [journal des modifications](CHANGELOG.fr.md) liste ce que chaque version a apporté.
+
+## Contribuer
+
+Les contributions sont les bienvenues : signalements de bugs, retours d'écoute sur de vrais films, traductions, documentation et code. Lisez **[CONTRIBUTING.fr.md](CONTRIBUTING.fr.md)** avant d'ouvrir une Issue ou une Pull Request. En participant à ce projet, vous acceptez d'en respecter le [code de conduite](CODE_OF_CONDUCT.fr.md). Pour signaler un problème de sécurité, n'ouvrez pas d'Issue publique : suivez la [politique de sécurité](SECURITY.fr.md).
 
 ## Licence
 
