@@ -74,9 +74,16 @@ public sealed record EngineError(string Message) : EngineEvent;
 
 public sealed record StringsTable(string Language, IReadOnlyDictionary<string, string> Strings) : EngineEvent;
 
-/// <summary>An audio track of a film.</summary>
 /// <summary>An audio track; <c>Note</c> says when a pseudo 5.1 track is built from it (stereo, mono).</summary>
-public sealed record Track(int Index, string Description, bool Usable, string Note = "");
+public sealed record Track(int Index, string Description, bool Usable, string Note = "")
+{
+    /// <summary>
+    /// In the order of <see cref="Settings.Codecs"/>, what to ask before an
+    /// export at the bit rate of this track when it is too high for the
+    /// codec; null when there is nothing to ask.
+    /// </summary>
+    public IReadOnlyList<string?> BitrateQuestions { get; init; } = [];
+}
 
 /// <summary>What the engine found in a film (the <c>probe</c> command).</summary>
 public sealed record Probed(JsonObject Json) : EngineEvent
@@ -92,7 +99,12 @@ public sealed record Probed(JsonObject Json) : EngineEvent
                 t["index"] is JsonValue i && i.TryGetValue<int>(out var n) ? n : 0,
                 Str(t, "description") ?? "",
                 t["usable"] is JsonValue u && u.TryGetValue<bool>(out var ok) && ok,
-                Str(t, "note") ?? "")).ToList()
+                Str(t, "note") ?? "")
+            {
+                BitrateQuestions = t["bitrate_questions"] is JsonArray questions
+                    ? questions.Select(q => q is JsonValue v && v.TryGetValue<string>(out var text) ? text : null).ToList()
+                    : [],
+            }).ToList()
             : [];
 
     /// <summary>The first 5.1 track, else stereo, else mono, or -1.</summary>

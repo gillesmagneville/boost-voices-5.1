@@ -8,6 +8,19 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Bit rate of the new track**: a new setting next to the format, for AC3 and E-AC3. Three choices: **same as the original track**, **640 kb/s** or **448 kb/s**. On the Linux command line: `--bitrate source|640|448`. The log shows the bit rate written.
+
+### Changed
+
+- By default, the new track now takes the **bit rate of the processed track** instead of always 640 kb/s in AC3 (1024 kb/s in E-AC3), with a minimum of 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window offers 640 or 448 kb/s for this film at the start of the export; on the command line, the highest one of the format is used. When the film does not state it, the bit rate is the same as before.
+- In AC3 and E-AC3, the new track is always written at **48 kHz**, even if the original track is at 44.1 kHz.
+
+### Fixed
+
+- **New track placed far behind the picture in the file.** With infrequent (forced) subtitles, attached fonts or an embedded cover, ffmpeg wrote the picture without waiting for the new track: up to 15 minutes apart in a 15-minute test film. A player that reads the file in order may then load forever, while the original track plays. These elements are now read separately and the gap stays at 0.2 s.
+
 ## [1.4.1] - 2026-12-23
 
 ### Changed

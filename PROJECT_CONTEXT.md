@@ -35,7 +35,8 @@ in Audacity (macros `Voix-1-export-centre`, `Voix-2-import-et-traitement`,
    its **final level** (default: −3 dB on FL/FR/BL/BR, 0 dB on Centre and
    LFE). The final levels are applied *after* every other effect — an
    explicit requirement of the user;
-6. the six channels are encoded (AC3 640 kb/s by default, E-AC3, FLAC) and
+6. the six channels are encoded (AC3 by default, E-AC3, FLAC; bit rate of the
+   processed track by default, or 640 or 448 kb/s) and
    muxed with the original streams.
 
 Stereo and mono tracks get a **pseudo 5.1** (see §6). A 30-second excerpt

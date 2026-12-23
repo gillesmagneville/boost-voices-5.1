@@ -132,6 +132,14 @@ fn cli(args: Vec<String>) -> Result<()> {
                     c => bail!(tf("unknown codec: {c}", &[("c", &c)])),
                 }
             }
+            "--bitrate" => {
+                set.bitrate = match val()?.as_str() {
+                    "source" => settings::Bitrate::Source,
+                    "640" => settings::Bitrate::K640,
+                    "448" => settings::Bitrate::K448,
+                    v => bail!(tf("unknown argument: {arg}", &[("arg", &v)])),
+                }
+            }
             "--preview" => preview = Some(val()?.parse()?),
             "--language" => {
                 val()?;
@@ -140,7 +148,7 @@ fn cli(args: Vec<String>) -> Result<()> {
             _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
         }
     }
-    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]")))?;
+    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     for a in &info.audio {

@@ -119,6 +119,8 @@ struct Options {
     out: Option<PathBuf>,
     start: f64,
     settings: Option<PathBuf>,
+    /// Replaces the setting for this run (answer to `bitrate_questions`).
+    bitrate: Option<settings::Bitrate>,
 }
 
 fn parse_options(args: &[String]) -> Result<Options> {
@@ -134,6 +136,14 @@ fn parse_options(args: &[String]) -> Result<Options> {
             "--track" => o.track = Some(val()?.parse::<usize>()?.saturating_sub(1)),
             "--out" => o.out = Some(PathBuf::from(val()?)),
             "--start" => o.start = val()?.parse()?,
+            "--bitrate" => {
+                o.bitrate = Some(match val()?.as_str() {
+                    "source" => settings::Bitrate::Source,
+                    "640" => settings::Bitrate::K640,
+                    "448" => settings::Bitrate::K448,
+                    v => bail!(tf("unknown argument: {arg}", &[("arg", &v)])),
+                })
+            }
             "--settings" => o.settings = Some(PathBuf::from(val()?)),
             "--language" => {
                 val()?;
@@ -189,7 +199,10 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
             "This track cannot be used: choose a 5.1, stereo or mono track."
         ));
     }
-    let settings = load_settings(o.settings.as_deref())?;
+    let mut settings = load_settings(o.settings.as_deref())?;
+    if let Some(b) = o.bitrate {
+        settings.bitrate = b;
+    }
     let output = o
         .out
         .clone()
@@ -215,6 +228,7 @@ fn info() -> Result<()> {
         "defaults": defaults,
         "channels": settings::channel_names(),
         "codecs": settings::Codec::ALL.iter().map(|c| c.label()).collect::<Vec<_>>(),
+        "bitrates": settings::Bitrate::ALL.iter().map(|b| b.label()).collect::<Vec<_>>(),
         "default_track_title": t("5.1 boosted voices"),
         "model_found": current.model_path.exists(),
         // Calculation precision (☰ → Preferences): ids as saved in the
@@ -273,6 +287,12 @@ fn probe(o: &Options) -> Result<()> {
                 2 => t("Stereo track: a pseudo 5.1 track will be built from it."),
                 _ => "",
             },
+            // By codec, what to ask before an export at the bit rate of the
+            // track when it is too high (null: nothing to ask).
+            "bitrate_questions": settings::Codec::ALL.iter().map(|&codec| {
+                settings::Settings { codec, bitrate: settings::Bitrate::Source, ..Default::default() }
+                    .bitrate_question(a)
+            }).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
         "first_usable": first_usable,
         "default_output": pipeline::default_output(&input, info.has_video),

@@ -104,7 +104,8 @@
 <tr><td><strong>Umbral de detección de la voz</strong></td><td>Nivel a partir del cual la voz separada se considera una réplica (−60 a −10 dB, por defecto <strong>−36 dB</strong>). Más bajo, el ducking se activa más a menudo.</td></tr>
 <tr><td><strong>Nivel final de cada canal</strong></td><td>Seis controles (Delantero izquierdo, Delantero derecho, Central, LFE, Trasero izquierdo, Trasero derecho), de −24 a +6 dB, aplicados <strong>después de todos los efectos</strong> (separación, ducking, limitador…). Por defecto: −3 dB para los delanteros y traseros, 0 dB para el central y el LFE. Si un canal supera entonces 0 dBFS, un limitador de seguridad (−0,1 dBFS) evita la saturación.</td></tr>
 <tr><td><strong>Techo anti-saturación</strong></td><td>Nivel máximo de cada canal antes del nivel final (−6 a 0 dBFS, por defecto <strong>−1 dBFS</strong>). El LFE tiene una liberación más lenta para no deformar los graves.</td></tr>
-<tr><td><strong>Formato</strong></td><td><strong>AC3 640 kb/s</strong> (por defecto, lo leen todos los reproductores y amplificadores), <strong>E-AC3 1024 kb/s</strong> (mejor calidad) o <strong>FLAC</strong> (sin pérdidas, archivo más grande).</td></tr>
+<tr><td><strong>Formato</strong></td><td><strong>AC3</strong> (por defecto, lo leen todos los reproductores y amplificadores), <strong>E-AC3</strong> (mejor calidad) o <strong>FLAC</strong> (sin pérdidas, archivo más grande).</td></tr>
+<tr><td><strong>Tasa de bits</strong></td><td><strong>igual que la pista original</strong> (por defecto): la de la pista procesada, redondeada a la tasa normalizada más próxima, con un mínimo de 384 kb/s. Si supera lo que permite el formato (640 kb/s en AC3, 1024 kb/s en E-AC3; es el caso de una pista DTS o TrueHD), una ventana pide al empezar la exportación elegir entre 640 y 448 kb/s para esta película. Si la película no la indica, se usa el máximo del formato. O bien <strong>640 kb/s</strong> o <strong>448 kb/s</strong>, que conviene probar si un reproductor no lee la nueva pista. No se aplica a FLAC.</td></tr>
 <tr><td><strong>Calidad de separación</strong></td><td><strong>máxima</strong> (cada instante se analiza 4 veces, como en la herramienta original) o <strong>rápida</strong> (2 veces: la mitad de tiempo, apenas menos limpia).</td></tr>
 <tr><td><strong>Tarjeta gráfica</strong></td><td>Usa la tarjeta gráfica para la separación. Activado por defecto. Si no se puede usar, una ventana lo indica (§5).</td></tr>
 <tr><td><strong>Conservar las pistas de audio originales</strong></td><td>Copia también las pistas de audio de la película, después de la nueva (no predeterminadas). Activado por defecto.</td></tr>
@@ -178,7 +179,7 @@
 
 <h2>6. Interfaz de línea de comandos (CLI)</h2>
 <pre><code>boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEGUNDOS] [--language en|fr|de|es]
              [--model bandit.onnx] [--work CARPETA]</code></pre>
 <table>
@@ -188,6 +189,7 @@
 <tr><td><code>--ambiance</code></td><td>Ambiente conservado en el central, en dB (por defecto −12).</td></tr>
 <tr><td><code>--overlap</code></td><td>4 = calidad máxima (por defecto), 2 = rápida.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (por defecto), eac3 o flac.</td></tr>
+<tr><td><code>--bitrate</code></td><td>source (por defecto: igual que la pista procesada), 640 o 448 (kb/s).</td></tr>
 <tr><td><code>--cpu</code></td><td>No usa la tarjeta gráfica.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (por defecto: prueba de velocidad en la tarjeta gráfica), fp32, fp16 o fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Solo genera un fragmento de 30 s a partir de S segundos (dos archivos WAV: original y procesado).</td></tr>

@@ -135,7 +135,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 ## Features
 
 - **Everything is adjustable** in the window, and a **30-second excerpt** can be compared (*Original* / *Processed*) before exporting the whole film.
-- **AC3 640 kb/s** (plays everywhere), **E-AC3** or **FLAC** output.
+- **AC3** (plays everywhere), **E-AC3** or **FLAC** output, at the bit rate of the original track by default, or at 640 or 448 kb/s.
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor.
 - **The separation is done once per film** and resumes where it stopped if interrupted; the settings can then be changed and the film exported again in a few minutes.
 - **Clear log**: time of each line, duration of each step, copy button.

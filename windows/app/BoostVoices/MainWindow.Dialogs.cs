@@ -85,6 +85,45 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Asks for the bit rate of the new track (the first line of
+    /// <paramref name="question"/> is the title): "640", "448", or null when
+    /// the user cancels.
+    /// </summary>
+    private async Task<string?> AskBitrateAsync(string question)
+    {
+        if (_dialogOpen || Content?.XamlRoot is null)
+        {
+            return null;
+        }
+        var parts = question.Split('\n', 2);
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = parts[0].Trim(),
+            Content = new TextBlock { Text = parts.Length > 1 ? parts[1].Trim() : "", TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = "640 kb/s",
+            SecondaryButtonText = "448 kb/s",
+            CloseButtonText = _t.T("Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync() switch
+            {
+                ContentDialogResult.Primary => "640",
+                ContentDialogResult.Secondary => "448",
+                _ => null,
+            };
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
     // ------------------------------------------------------ file dialogs
 
     private static readonly string[] FilmTypes = [".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".mka", ".ac3", ".eac3", ".dts", ".wav", ".flac"];

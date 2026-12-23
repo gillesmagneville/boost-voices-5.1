@@ -1,4 +1,5 @@
-use crate::i18n::t;
+use crate::ffmpeg::AudioStream;
+use crate::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -51,6 +52,8 @@ pub struct Settings {
     pub final_db: [f32; 6],
 
     pub codec: Codec,
+    /// Bit rate of the new track (AC3 and E-AC3).
+    pub bitrate: Bitrate,
     pub keep_original_audio: bool,
     /// Empty = the translated default name.
     pub track_title: String,
@@ -134,22 +137,123 @@ impl Codec {
     pub const ALL: [Codec; 3] = [Codec::Ac3, Codec::Eac3, Codec::Flac];
     pub fn label(self) -> &'static str {
         match self {
-            Codec::Ac3 => t("AC3 640 kb/s (plays everywhere)"),
-            Codec::Eac3 => t("E-AC3 1024 kb/s (better quality)"),
+            Codec::Ac3 => t("AC3 (plays everywhere)"),
+            Codec::Eac3 => t("E-AC3 (better quality)"),
             Codec::Flac => t("FLAC (lossless, large file)"),
         }
     }
-    pub fn args(self) -> Vec<String> {
-        let v: &[&str] = match self {
-            Codec::Ac3 => &["-c:a:0", "ac3", "-b:a:0", "640k"],
-            Codec::Eac3 => &["-c:a:0", "eac3", "-b:a:0", "1024k"],
-            Codec::Flac => &["-c:a:0", "flac", "-sample_fmt:a:0", "s32"],
-        };
-        v.iter().map(|s| s.to_string()).collect()
+    /// Name, the same in every language.
+    pub fn short(self) -> &'static str {
+        match self {
+            Codec::Ac3 => "AC3",
+            Codec::Eac3 => "E-AC3",
+            Codec::Flac => "FLAC",
+        }
+    }
+    /// Highest bit rate used, in kb/s; None for a lossless codec.
+    fn max_kbps(self) -> Option<u32> {
+        match self {
+            // The limit of the AC3 format.
+            Codec::Ac3 => Some(640),
+            Codec::Eac3 => Some(1024),
+            Codec::Flac => None,
+        }
     }
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Bitrate {
+    /// That of the processed track, within what the codec allows.
+    Source,
+    K640,
+    K448,
+}
+
+impl Bitrate {
+    pub const ALL: [Bitrate; 3] = [Bitrate::Source, Bitrate::K640, Bitrate::K448];
+    pub fn label(self) -> &'static str {
+        match self {
+            Bitrate::Source => t("same as the original track"),
+            Bitrate::K640 => "640 kb/s",
+            Bitrate::K448 => "448 kb/s",
+        }
+    }
+}
+
+/// Bit rates that can be written for 5.1, in kb/s. Below 384, 5.1 sound
+/// suffers too much; it is also the floor for the 5.1 built from a stereo
+/// or mono track, whose own bit rate is made for one or two channels.
+const KBPS: [u32; 7] = [384, 448, 512, 576, 640, 768, 1024];
+
 impl Settings {
+    /// Bit rate of the new track in kb/s, None for a lossless codec.
+    /// `source_bps` is that of the processed track, 0 when the film does not
+    /// tell: the highest one is then used.
+    pub fn kbps(&self, source_bps: u64) -> Option<u32> {
+        let max = self.codec.max_kbps()?;
+        Some(match self.bitrate {
+            Bitrate::K640 => 640,
+            Bitrate::K448 => 448,
+            Bitrate::Source if source_bps == 0 => max,
+            Bitrate::Source => KBPS
+                .into_iter()
+                .filter(|&k| k <= max)
+                .min_by_key(|&k| (k as u64 * 1000).abs_diff(source_bps))
+                .unwrap_or(max),
+        })
+    }
+    /// What to ask before the export (title, blank line, text) when the new
+    /// track should take the bit rate of the processed one and the codec
+    /// cannot: the user then chooses 640 or 448 kb/s.
+    pub fn bitrate_question(&self, stream: &AudioStream) -> Option<String> {
+        let max = self.codec.max_kbps()?;
+        let too_high = if stream.bit_rate == 0 {
+            // Not told by the film: the lossless codecs are always above.
+            ["truehd", "mlp", "dts", "flac", "alac"].contains(&stream.codec.as_str())
+                || stream.codec.starts_with("pcm_")
+        } else {
+            // A little margin: a bit rate measured on the film can be
+            // slightly above the nominal one.
+            stream.bit_rate > max as u64 * 1010
+        };
+        if self.bitrate != Bitrate::Source || !too_high {
+            return None;
+        }
+        let mut track = stream.codec.to_uppercase();
+        if stream.bit_rate > 0 {
+            track += &format!(" {} kb/s", (stream.bit_rate + 500) / 1000);
+        }
+        Some(tf(
+            "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
+            &[
+                ("codec", &self.codec.short()),
+                ("track", &track),
+                ("max", &max),
+            ],
+        ))
+    }
+    /// ffmpeg options that encode the new track.
+    pub fn codec_args(&self, source_bps: u64) -> Vec<String> {
+        let mut a: Vec<String> = match self.codec {
+            Codec::Ac3 => vec!["-c:a:0", "ac3"],
+            Codec::Eac3 => vec!["-c:a:0", "eac3"],
+            Codec::Flac => vec!["-c:a:0", "flac", "-sample_fmt:a:0", "s32"],
+        }
+        .into_iter()
+        .map(String::from)
+        .collect();
+        if let Some(k) = self.kbps(source_bps) {
+            a.extend(["-b:a:0".into(), format!("{k}k")]);
+        }
+        a
+    }
+    /// Format really written, for the log: "AC3 448 kb/s", "FLAC".
+    pub fn format_name(&self, source_bps: u64) -> String {
+        match self.kbps(source_bps) {
+            Some(k) => format!("{} {k} kb/s", self.codec.short()),
+            None => self.codec.short().into(),
+        }
+    }
     /// Title of the new audio track.
     pub fn track_title(&self) -> String {
         if self.track_title.trim().is_empty() {
@@ -199,6 +303,7 @@ impl Default for Settings {
             limiter_db: -1.0,
             final_db: [-3.0, -3.0, 0.0, 0.0, -3.0, -3.0],
             codec: Codec::Ac3,
+            bitrate: Bitrate::Source,
             keep_original_audio: true,
             track_title: String::new(),
             language: "system".into(),
@@ -273,5 +378,80 @@ impl Settings {
                 let _ = std::fs::write(p, b);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bitrate_follows_the_processed_track() {
+        let mut s = Settings::default();
+        assert_eq!((s.codec, s.bitrate), (Codec::Ac3, Bitrate::Source));
+        for (bps, kbps) in [
+            (384_000, 384),
+            (448_000, 448),
+            (447_968, 448),
+            (640_000, 640),
+            // DTS, TrueHD: the most AC3 allows.
+            (1_509_000, 640),
+            (4_000_000, 640),
+            // Stereo AAC: enough for the 5.1 track built from it.
+            (128_000, 384),
+            // Not told by the film.
+            (0, 640),
+        ] {
+            assert_eq!(s.kbps(bps), Some(kbps), "{bps}");
+        }
+        assert_eq!(s.codec_args(448_000), ["-c:a:0", "ac3", "-b:a:0", "448k"]);
+        assert_eq!(s.format_name(448_000), "AC3 448 kb/s");
+        s.codec = Codec::Eac3;
+        assert_eq!(s.kbps(768_000), Some(768));
+        assert_eq!(s.kbps(1_509_000), Some(1024));
+        assert_eq!(s.kbps(0), Some(1024));
+        s.bitrate = Bitrate::K448;
+        assert_eq!(s.kbps(1_509_000), Some(448));
+        s.bitrate = Bitrate::K640;
+        assert_eq!(s.kbps(448_000), Some(640));
+        s.codec = Codec::Flac;
+        assert_eq!(s.kbps(448_000), None);
+        assert!(!s.codec_args(448_000).contains(&"-b:a:0".to_string()));
+    }
+
+    #[test]
+    fn asks_only_when_the_bitrate_is_too_high() {
+        let track = |codec: &str, bit_rate| AudioStream {
+            audio_index: 0,
+            codec: codec.into(),
+            channels: 6,
+            layout: "5.1(side)".into(),
+            sample_rate: 48000,
+            bit_rate,
+            language: String::new(),
+            title: String::new(),
+        };
+        let mut s = Settings::default();
+        assert!(s.bitrate_question(&track("ac3", 448_000)).is_none());
+        assert!(s.bitrate_question(&track("ac3", 640_000)).is_none());
+        // Unknown but lossy (AAC in Matroska): nothing to ask.
+        assert!(s.bitrate_question(&track("aac", 0)).is_none());
+        let q = s.bitrate_question(&track("dts", 1_509_000)).unwrap();
+        assert!(q.contains("DTS 1509 kb/s") && q.contains("\n\n"), "{q}");
+        assert!(s.bitrate_question(&track("truehd", 0)).is_some());
+        s.bitrate = Bitrate::K448;
+        assert!(s.bitrate_question(&track("dts", 1_509_000)).is_none());
+        s.bitrate = Bitrate::Source;
+        s.codec = Codec::Eac3;
+        assert!(s.bitrate_question(&track("eac3", 768_000)).is_none());
+        assert!(s.bitrate_question(&track("dts", 1_509_000)).is_some());
+        s.codec = Codec::Flac;
+        assert!(s.bitrate_question(&track("dts", 1_509_000)).is_none());
+    }
+
+    #[test]
+    fn settings_of_an_older_version_get_the_default_bitrate() {
+        let s: Settings = serde_json::from_str(r#"{"codec":"Ac3"}"#).unwrap();
+        assert_eq!(s.bitrate, Bitrate::Source);
     }
 }

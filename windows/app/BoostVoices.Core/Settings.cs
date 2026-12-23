@@ -58,6 +58,9 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// <summary>The codecs in the engine's order: "Ac3", "Eac3", "Flac".</summary>
     public static readonly IReadOnlyList<string> Codecs = ["Ac3", "Eac3", "Flac"];
 
+    /// <summary>The bit rates in the engine's order: "Source", "K640", "K448".</summary>
+    public static readonly IReadOnlyList<string> Bitrates = ["Source", "K640", "K448"];
+
     /// <summary>Back to the default values (the language and the folders are kept).</summary>
     public void Reset()
     {
