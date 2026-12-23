@@ -1818,12 +1818,28 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         let a = a.clone();
         w.clean.connect_clicked(move |_| {
             if let Some(j) = job(&a) {
-                match pipeline::clean(&j) {
-                    Ok(()) => set_status(&a, t("Work files deleted."), false),
-                    Err(e) => set_status(&a, &format!("{e:#}"), true),
-                }
+                let result = pipeline::clean(&j);
                 a.1.borrow_mut().previews = None;
                 refresh(&a);
+                match result {
+                    Ok(()) => {
+                        let film = j.input.file_stem().unwrap_or_default().to_string_lossy();
+                        let text = tf(
+                            "The work files of the film “{film}” have been cleaned up.",
+                            &[("film", &film)],
+                        );
+                        set_status(&a, &text, false);
+                        // The status line alone is easy to miss: say it in a dialog too.
+                        gtk::AlertDialog::builder()
+                            .modal(true)
+                            .message(t("Clean-up complete"))
+                            .detail(text)
+                            .buttons([t("OK")])
+                            .build()
+                            .show(Some(&a.0.window));
+                    }
+                    Err(e) => set_status(&a, &format!("{e:#}"), true),
+                }
             }
         });
     }

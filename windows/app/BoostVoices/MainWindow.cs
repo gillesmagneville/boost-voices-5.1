@@ -771,11 +771,16 @@ public sealed partial class MainWindow : Window
                 SetStatus(_runCommand switch
                 {
                     "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),
-                    "clean" => _t.T("Work files deleted."),
+                    "clean" => CleanedText(),
                     "prepare" => _t.T("Separation ready: listen to excerpts, adjust, then start the export."),
                     _ => _t.T("Separation done ✔"),
                 });
                 _progress.Value = 100;
+                if (_runCommand == "clean")
+                {
+                    // The status line alone is easy to miss: say it in a dialog too.
+                    await ShowMessageAsync(_t.T("Clean-up complete"), CleanedText());
+                }
                 break;
             case EngineError error:
                 AppendLog($"{_t.T("ERROR:")} {error.Message}");
@@ -789,6 +794,10 @@ public sealed partial class MainWindow : Window
                 break;
         }
     }
+
+    /// <summary>Confirms the clean-up, naming the film of the form.</summary>
+    private string CleanedText() => _t.T("The work files of the film “{film}” have been cleaned up.",
+        ("film", Path.GetFileNameWithoutExtension(_film.Text.Trim())));
 
     private void OnTaskEnded(EngineRun run, int exitCode)
     {
