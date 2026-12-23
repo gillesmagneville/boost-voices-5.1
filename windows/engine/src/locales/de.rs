@@ -193,9 +193,10 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Default settings restored.",
         "Standardeinstellungen wiederhergestellt.",
     ),
+    ("Clean-up complete", "Aufräumen abgeschlossen"),
     (
-        "Work files deleted.",
-        "Arbeitsdateien gelöscht.",
+        "The work files of the film “{film}” have been cleaned up.",
+        "Die Arbeitsdateien des Films „{film}“ wurden gelöscht.",
     ),
     (
         "Advanced settings",

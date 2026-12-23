@@ -82,7 +82,11 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Save the processed film", "Enregistrer le film traité"),
     ("Stopping…", "Arrêt en cours…"),
     ("Default settings restored.", "Réglages d'origine rétablis."),
-    ("Work files deleted.", "Fichiers de travail supprimés."),
+    ("Clean-up complete", "Nettoyage terminé"),
+    (
+        "The work files of the film “{film}” have been cleaned up.",
+        "Les fichiers de travail du film « {film} » ont bien été nettoyés.",
+    ),
     ("Advanced settings", "Réglages avancés"),
     (
         "Voice loudness before compression:",
