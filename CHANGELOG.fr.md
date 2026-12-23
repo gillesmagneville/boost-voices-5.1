@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [1.4.1] - 2026-12-23
+
 ### Modifié
 
 - **Nettoyer** confirme désormais ce qui a été fait : un message indique que les fichiers de travail du film, cité par son nom, ont bien été nettoyés. Jusqu'ici, seule la petite ligne d'état affichait « Fichiers de travail supprimés. », sans le nom du film.

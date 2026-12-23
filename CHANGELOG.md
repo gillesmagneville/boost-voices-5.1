@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-23
+
 ### Changed
 
 - **Clean up** now confirms what it did: a message says that the work files of the film, named in it, have been cleaned up. Until now only the small status line said "Work files deleted.", without the name of the film.
