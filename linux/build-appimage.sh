@@ -27,7 +27,11 @@ QUICK_SHARUN_SHA256="${QUICK_SHARUN_SHA256:-4a99974f361fd3fb6367c8b6b054d8ee97b0
 # (https://github.com/BtbN/FFmpeg-Builds), checked against the checksum list
 # published with it. It only needs glibc 2.28 or later.
 FFMPEG_BUILD="${FFMPEG_BUILD:-ffmpeg-n8.1-latest-linux64-gpl-8.1}"
-FFMPEG_BASE="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest"
+FFMPEG_BASE="${FFMPEG_BASE:-https://github.com/BtbN/FFmpeg-Builds/releases/download/latest}"
+# When BtbN's files cannot be downloaded (their "latest" release is sometimes
+# missing), the same ffmpeg 8.1 is taken from our AppImage 1.4.1.
+FFMPEG_FALLBACK_URL="https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.4.1/Boost-voices-1.4.1-x86_64.AppImage"
+FFMPEG_FALLBACK_SHA256="db9345db109784079964392fd8f670bd94312f41b0d57abaeb41636d0af5c7b2"
 # ===========================================================
 
 show_help() {
@@ -198,9 +202,16 @@ get_ort "$SHARE_DIR/lib"
 echo ">>> ffmpeg ($FFMPEG_BUILD)..."
 mkdir -p "$CACHE_DIR"
 FF_ARCHIVE="$CACHE_DIR/$FFMPEG_BUILD.tar.xz"
+FF_SOURCE=btbn
 if [ ! -f "$FF_ARCHIVE" ]; then
-    curl -fsSL --retry 3 -o "$FF_ARCHIVE.part" "$FFMPEG_BASE/$FFMPEG_BUILD.tar.xz"
-    expected="$(curl -fsSL --retry 3 "$FFMPEG_BASE/checksums.sha256" | awk -v n="$FFMPEG_BUILD.tar.xz" '$2 == n { print $1 }')"
+    if ! curl -fsSL --retry 3 -o "$FF_ARCHIVE.part" "$FFMPEG_BASE/$FFMPEG_BUILD.tar.xz" \
+        || ! curl -fsSL --retry 3 -o "$FF_ARCHIVE.sums" "$FFMPEG_BASE/checksums.sha256"; then
+        rm -f "$FF_ARCHIVE.part"
+        FF_SOURCE=fallback
+    fi
+fi
+if [ "$FF_SOURCE" = btbn ] && [ ! -f "$FF_ARCHIVE" ]; then
+    expected="$(awk -v n="$FFMPEG_BUILD.tar.xz" '$2 == n { print $1 }' "$FF_ARCHIVE.sums")"
     if [ -z "$expected" ] || [ "$expected" != "$(sha256sum "$FF_ARCHIVE.part" | cut -d' ' -f1)" ]; then
         rm -f "$FF_ARCHIVE.part"
         echo "Error: the checksum of the downloaded ffmpeg does not match the one published by BtbN."
@@ -208,10 +219,29 @@ if [ ! -f "$FF_ARCHIVE" ]; then
     fi
     mv "$FF_ARCHIVE.part" "$FF_ARCHIVE"
 fi
-tar -xJf "$FF_ARCHIVE" -C "$BUILD_DIR/tmp"
-cp "$BUILD_DIR/tmp/$FFMPEG_BUILD"/bin/{ffmpeg,ffprobe,ffplay} "$SHARE_DIR/bin/"
-cp "$BUILD_DIR/tmp/$FFMPEG_BUILD/LICENSE.txt" "$SHARE_DIR/bin/FFMPEG-LICENSE.txt" 2> /dev/null || true
-rm -rf "$BUILD_DIR/tmp/$FFMPEG_BUILD"
+if [ "$FF_SOURCE" = btbn ]; then
+    tar -xJf "$FF_ARCHIVE" -C "$BUILD_DIR/tmp"
+    cp "$BUILD_DIR/tmp/$FFMPEG_BUILD"/bin/{ffmpeg,ffprobe,ffplay} "$SHARE_DIR/bin/"
+    cp "$BUILD_DIR/tmp/$FFMPEG_BUILD/LICENSE.txt" "$SHARE_DIR/bin/FFMPEG-LICENSE.txt" 2> /dev/null || true
+    rm -rf "$BUILD_DIR/tmp/$FFMPEG_BUILD"
+else
+    echo "    BtbN's build cannot be downloaded: taking the ffmpeg of $(basename "$FFMPEG_FALLBACK_URL")."
+    FF_OLD="$CACHE_DIR/$(basename "$FFMPEG_FALLBACK_URL")"
+    if [ ! -f "$FF_OLD" ]; then
+        curl -fsSL --retry 3 -o "$FF_OLD.part" "$FFMPEG_FALLBACK_URL"
+        if [ "$(sha256sum "$FF_OLD.part" | cut -d' ' -f1)" != "$FFMPEG_FALLBACK_SHA256" ]; then
+            rm -f "$FF_OLD.part"
+            echo "Error: the checksum of $(basename "$FFMPEG_FALLBACK_URL") is not the expected one."
+            exit 1
+        fi
+        mv "$FF_OLD.part" "$FF_OLD"
+    fi
+    chmod +x "$FF_OLD"
+    mkdir -p "$BUILD_DIR/tmp/old"
+    (cd "$BUILD_DIR/tmp/old" && "$FF_OLD" --appimage-extract > /dev/null)
+    cp "$BUILD_DIR"/tmp/old/AppDir/share/boost-voices/bin/{ffmpeg,ffprobe,ffplay,FFMPEG-LICENSE.txt} "$SHARE_DIR/bin/"
+    rm -rf "$BUILD_DIR/tmp/old"
+fi
 
 cp "$PROJECT_DIR"/docs/boost-voices-manual*.html "$SHARE_DIR/docs/"
 for extra in LICENSE CODE_OF_CONDUCT.md CODE_OF_CONDUCT.fr.md; do
