@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [1.5.0] - 2026-12-24
+
 ### Ajouté
 
 - **Débit de la nouvelle piste** : nouveau réglage à côté du format, en AC3 et en E-AC3. Trois choix : **identique à la piste d'origine**, **640 kb/s** ou **448 kb/s**. En ligne de commande sous Linux : `--bitrate source|640|448`. Le journal indique le débit écrit.
@@ -19,7 +21,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Corrigé
 
-- **Nouvelle piste placée très loin derrière l'image dans le fichier.** Avec des sous-titres peu fréquents (forcés), des polices jointes ou une affiche intégrée, ffmpeg écrivait l'image sans attendre la nouvelle piste : jusqu'à 15 minutes d'écart sur un film d'essai de 15 minutes. Un lecteur qui lit le fichier dans l'ordre peut alors charger sans fin, alors que la piste d'origine se lit. Ces éléments sont maintenant lus à part et l'écart reste de 0,2 s.
+- **Nouvelle piste placée très loin derrière l'image dans le fichier.** Avec des sous-titres peu fréquents (forcés), des polices jointes ou une affiche intégrée, ffmpeg écrivait l'image sans attendre la nouvelle piste : jusqu'à 15 minutes d'écart sur un film d'essai de 15 minutes. Cela peut gêner les lecteurs qui lisent le fichier dans l'ordre. Le chargement sans fin de certains films constaté sur le Freebox Player Pop est encore à l'étude : il n'est pas confirmé que cette correction le résolve. Ces éléments sont maintenant lus à part et l'écart reste de 0,2 s.
 
 ## [1.4.1] - 2026-12-23
 
