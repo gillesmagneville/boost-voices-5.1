@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-24
+
 ### Added
 
 - **Bit rate of the new track**: a new setting next to the format, for AC3 and E-AC3. Three choices: **same as the original track**, **640 kb/s** or **448 kb/s**. On the Linux command line: `--bitrate source|640|448`. The log shows the bit rate written.
@@ -19,7 +21,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Fixed
 
-- **New track placed far behind the picture in the file.** With infrequent (forced) subtitles, attached fonts or an embedded cover, ffmpeg wrote the picture without waiting for the new track: up to 15 minutes apart in a 15-minute test film. A player that reads the file in order may then load forever, while the original track plays. These elements are now read separately and the gap stays at 0.2 s.
+- **New track placed far behind the picture in the file.** With infrequent (forced) subtitles, attached fonts or an embedded cover, ffmpeg wrote the picture without waiting for the new track: up to 15 minutes apart in a 15-minute test film. This can hinder players that read the file in order. The endless loading of some films seen on the Freebox Player Pop is still being investigated: this fix is not confirmed to solve it. These elements are now read separately and the gap stays at 0.2 s.
 
 ## [1.4.1] - 2026-12-23
 
