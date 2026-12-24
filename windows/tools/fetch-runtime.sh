@@ -9,7 +9,9 @@
 #     SHA-256 published by PyPI. DirectML runs the model on any DirectX 12
 #     graphics card (NVIDIA, AMD, Intel), with no CUDA to install.
 #   * ffmpeg, ffprobe and ffplay 8.1 for Windows (BtbN "gpl-shared" build,
-#     checked against the checksums.sha256 of that release), with their DLLs.
+#     checked against the checksums.sha256 of that release), with their DLLs;
+#     when it cannot be downloaded (BtbN's "latest" release is sometimes
+#     missing), the same files from our portable version 1.4.1.
 #   * the separation model bandit.onnx, published by the CI of this
 #     repository in its release model-bandit-plus-v3, with its SHA-256 (while
 #     that release cannot be reached: the same release of the former
@@ -25,6 +27,8 @@ set -euo pipefail
 ORT_VERSION="${ORT_VERSION:-1.24.4}"
 FFMPEG_RELEASE_URL="${FFMPEG_RELEASE_URL:-https://github.com/BtbN/FFmpeg-Builds/releases/download/latest}"
 FFMPEG_ZIP="${FFMPEG_ZIP:-ffmpeg-n8.1-latest-win64-gpl-shared-8.1.zip}"
+FFMPEG_FALLBACK_URL="https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.4.1/boost-voices-1.4.1-windows-portable.zip"
+FFMPEG_FALLBACK_SHA256="8636b8ea1976604fa05b04bd18c75b55d53a801e20c1602295f00330f047038c"
 MODEL_RELEASE="${MODEL_RELEASE:-model-bandit-plus-v3}"
 MODEL_URLS="${MODEL_URLS:-https://github.com/gillesmagneville/boost-voices-5.1/releases/download/$MODEL_RELEASE https://github.com/gillesmagneville/boost-voices-5.1-linux/releases/download/$MODEL_RELEASE}"
 CACHE_DIR="${BOOST_VOICES_CACHE:-$HOME/.cache/boost-voices-build}"
@@ -65,16 +69,39 @@ cp "$ort_dir/onnxruntime/capi/onnxruntime_providers_shared.dll" "$DEST/" 2>/dev/
 ff_dir="$CACHE_DIR/${FFMPEG_ZIP%.zip}"
 if [ ! -d "$ff_dir" ]; then
     echo ">>> Downloading ffmpeg for Windows ($FFMPEG_ZIP)..."
-    curl -fsSL --retry 3 -o "$CACHE_DIR/ffmpeg-checksums.sha256" "$FFMPEG_RELEASE_URL/checksums.sha256"
+    if curl -fsSL --retry 3 -o "$CACHE_DIR/ffmpeg-checksums.sha256" "$FFMPEG_RELEASE_URL/checksums.sha256" \
+        && curl -fL --retry 3 -o "$CACHE_DIR/ffmpeg.zip" "$FFMPEG_RELEASE_URL/$FFMPEG_ZIP"; then
+        ff_source=btbn
+    else
+        rm -f "$CACHE_DIR/ffmpeg.zip"
+        ff_source=fallback
+    fi
+fi
+if [ ! -d "$ff_dir" ] && [ "$ff_source" = btbn ]; then
     expected="$(grep " $FFMPEG_ZIP\$" "$CACHE_DIR/ffmpeg-checksums.sha256" | cut -d' ' -f1)"
     [ -n "$expected" ] || die "$FFMPEG_ZIP is not listed in $FFMPEG_RELEASE_URL/checksums.sha256"
-    curl -fL --retry 3 -o "$CACHE_DIR/ffmpeg.zip" "$FFMPEG_RELEASE_URL/$FFMPEG_ZIP"
     [ "$(sha "$CACHE_DIR/ffmpeg.zip")" = "$expected" ] || { rm -f "$CACHE_DIR/ffmpeg.zip"; die "the checksum of $FFMPEG_ZIP does not match"; }
     rm -rf "$ff_dir.tmp"; mkdir -p "$ff_dir.tmp"
     unzip_to "$CACHE_DIR/ffmpeg.zip" "$ff_dir.tmp"
     rm -f "$CACHE_DIR/ffmpeg.zip"
     mv "$ff_dir.tmp"/* "$ff_dir"
     rmdir "$ff_dir.tmp"
+elif [ ! -d "$ff_dir" ]; then
+    # Not kept under the name of BtbN's build: the next run tries it again.
+    ff_dir="$CACHE_DIR/ffmpeg-from-1.4.1"
+    if [ ! -d "$ff_dir" ]; then
+        echo ">>> BtbN's build cannot be downloaded: taking the ffmpeg of $(basename "$FFMPEG_FALLBACK_URL")..."
+        curl -fL --retry 3 -o "$CACHE_DIR/portable.zip" "$FFMPEG_FALLBACK_URL"
+        [ "$(sha "$CACHE_DIR/portable.zip")" = "$FFMPEG_FALLBACK_SHA256" ] || { rm -f "$CACHE_DIR/portable.zip"; die "the checksum of $(basename "$FFMPEG_FALLBACK_URL") is not the expected one"; }
+        rm -rf "$ff_dir.tmp" "$ff_dir.zip.tmp"; mkdir -p "$ff_dir.tmp/bin"
+        unzip_to "$CACHE_DIR/portable.zip" "$ff_dir.zip.tmp"
+        rm -f "$CACHE_DIR/portable.zip"
+        old="$ff_dir.zip.tmp/BoostVoices51-1.4.1/engine"
+        cp "$old"/{ffmpeg,ffprobe,ffplay}.exe "$old"/av*.dll "$old"/sw*.dll "$ff_dir.tmp/bin/"
+        cp "$old/licenses/ffmpeg-LICENSE.txt" "$ff_dir.tmp/LICENSE.txt"
+        rm -rf "$ff_dir.zip.tmp"
+        mv "$ff_dir.tmp" "$ff_dir"
+    fi
 fi
 for exe in ffmpeg.exe ffprobe.exe ffplay.exe; do
     [ -f "$ff_dir/bin/$exe" ] || die "$exe missing from $FFMPEG_ZIP"
