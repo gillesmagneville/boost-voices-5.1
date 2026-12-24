@@ -63,7 +63,7 @@ folder, `linux/` and `windows/`). The layout is described in
   writes it everywhere (both Cargo packages and locks, the READMEs, the
   AppStream metadata, the CHANGELOGs) and `--check` verifies it.
 - One workflow (`.github/workflows/build.yml`) builds and tests both systems
-  on every pull request; on `main` (or a `v*` tag) it prepares **one draft
+  on every pull request; on `main` it prepares **one draft
   release** with the `.deb`, the AppImage and the Windows installer.
 - `tools/check-shared-code.sh` makes sure the audio modules are identical in
   `linux/src/` and `windows/engine/src/`.

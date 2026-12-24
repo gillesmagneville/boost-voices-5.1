@@ -60,8 +60,8 @@ The maintainer works as for Planche-Contact:
 1. On a `release/X.Y.Z` branch, set the version everywhere it is written: `tools/set-version.sh X.Y.Z`. It also turns the `[Unreleased]` (`[Non publié]`) section into the section of the release, dated today, and opens a new empty one above it.
 2. Check the notes that will be published, `tools/release-notes.sh X.Y.Z` (it fails if a section is missing or empty), and `tools/set-version.sh --check`.
 3. Open the pull request `release: X.Y.Z`; the maintainer merges it.
-4. On `main`, the workflow builds and tests everything, then prepares one **draft** release `vX.Y.Z` with the `.deb`, the AppImage, the Windows installer, their `.sha256` and the notes (English, then French). Pushing the tag yourself (`git tag vX.Y.Z && git push origin vX.Y.Z`) does the same.
-5. The maintainer reviews the draft on the Releases page, tries it, then **publishes** it: this creates the tag `vX.Y.Z` on the commit that was built.
+4. On `main`, the workflow builds and tests everything, then prepares one **draft** release `vX.Y.Z` with the `.deb`, the AppImage, the Windows installer, their `.sha256` and the notes (English, then French).
+5. The maintainer reviews the draft on the Releases page, tries it, then **publishes** it: this creates the tag `vX.Y.Z` on the commit that was built, and starts no new build. Do not push the tag yourself.
 
 As long as the draft is not published, each new push to `main` replaces it with the latest build. A published release is never changed by the workflow. The workflow fails if `VERSION`, `linux/Cargo.toml`, `linux/Cargo.lock`, `windows/engine/Cargo.toml`, `windows/Cargo.lock`, the READMEs and the AppStream metadata disagree, or if a CHANGELOG lacks the section of `VERSION`.
 

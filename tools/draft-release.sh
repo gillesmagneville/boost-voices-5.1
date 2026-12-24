@@ -2,21 +2,20 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # draft-release.sh - prepares the DRAFT release vVERSION with the given
-# files; run by the CI on a push to main or of a v* tag. The maintainer
-# reviews the draft on the Releases page, tries the program, then publishes
-# it: publishing creates the tag (when it was not pushed) and makes the
-# release public. Nothing is ever published from here.
+# files; run by the CI on a push to main. The maintainer reviews the draft on
+# the Releases page, tries the program, then publishes it: publishing creates
+# the tag and makes the release public. Nothing is ever published from here.
 #
 #   - a published release vVERSION already exists: nothing is changed;
 #   - a draft vVERSION exists: it is replaced (new files, notes and commit),
 #     so the draft always matches the latest build of main;
 #   - otherwise: a new draft is created.
 #
-# On a tag push, the tag must equal vVERSION. The notes come from
-# tools/release-notes.sh, which fails if a CHANGELOG section is missing.
+# The notes come from tools/release-notes.sh, which fails if a CHANGELOG
+# section is missing.
 #
 # Usage: tools/draft-release.sh "TITLE" FILE...
-# Needs: GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF_TYPE, GITHUB_REF_NAME
+# Needs: GH_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA
 
 set -euo pipefail
 [ $# -ge 2 ] || { echo "usage: $0 TITLE FILE..." >&2; exit 2; }
@@ -24,11 +23,6 @@ title="$1"; shift
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 version="$(tr -d '[:space:]' < "$root/VERSION")"
 tag="v$version"
-
-if [ "${GITHUB_REF_TYPE:-}" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
-    echo "error: the tag $GITHUB_REF_NAME does not match VERSION ($version)" >&2
-    exit 1
-fi
 
 bash "$root/tools/release-notes.sh" "$version" > release-notes.md
 
@@ -47,11 +41,6 @@ if [ -n "$existing" ]; then
     gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id" > /dev/null
 fi
 
-if [ "${GITHUB_REF_TYPE:-}" = tag ]; then
-    gh release create "$tag" "$@" --draft --verify-tag \
-        --title "$title $tag" --notes-file release-notes.md
-else
-    gh release create "$tag" "$@" --draft --target "$GITHUB_SHA" \
-        --title "$title $tag" --notes-file release-notes.md
-fi
+gh release create "$tag" "$@" --draft --target "$GITHUB_SHA" \
+    --title "$title $tag" --notes-file release-notes.md
 echo "Draft release $tag ready: review it on the Releases page, then publish it."
