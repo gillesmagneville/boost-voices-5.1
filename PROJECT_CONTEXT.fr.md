@@ -69,7 +69,7 @@ son dossier, `linux/` et `windows/`). L'organisation est décrite dans
   verrous, les README, les métadonnées AppStream, les CHANGELOG) et
   `--check` le vérifie.
 - Un seul workflow (`.github/workflows/build.yml`) compile et teste les deux
-  systèmes à chaque pull request ; sur `main` (ou un tag `v*`), il prépare
+  systèmes à chaque pull request ; sur `main`, il prépare
   **une seule version brouillon** avec le `.deb`, l'AppImage et l'installeur
   Windows.
 - `tools/check-shared-code.sh` vérifie que les modules audio sont identiques

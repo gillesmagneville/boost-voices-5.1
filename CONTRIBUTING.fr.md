@@ -60,8 +60,8 @@ Le mainteneur travaille comme pour Planche-Contact :
 1. Sur une branche `release/X.Y.Z`, mettez la version partout où elle est écrite : `tools/set-version.sh X.Y.Z`. Le script transforme aussi la section `[Non publié]` (`[Unreleased]`) en section de la version, datée du jour, et en ouvre une nouvelle, vide, au-dessus.
 2. Vérifiez les notes qui seront publiées, `tools/release-notes.sh X.Y.Z` (il échoue si une section manque ou est vide), et `tools/set-version.sh --check`.
 3. Ouvrez la pull request `release: X.Y.Z` ; le mainteneur la fusionne.
-4. Sur `main`, le workflow compile et teste tout, puis prépare une seule version **brouillon** `vX.Y.Z` avec le `.deb`, l'AppImage, l'installeur Windows, leurs `.sha256` et les notes (anglais, puis français). Pousser le tag vous-même (`git tag vX.Y.Z && git push origin vX.Y.Z`) fait la même chose.
-5. Le mainteneur relit le brouillon sur la page Releases, l'essaie, puis le **publie** : cela crée le tag `vX.Y.Z` sur le commit construit.
+4. Sur `main`, le workflow compile et teste tout, puis prépare une seule version **brouillon** `vX.Y.Z` avec le `.deb`, l'AppImage, l'installeur Windows, leurs `.sha256` et les notes (anglais, puis français).
+5. Le mainteneur relit le brouillon sur la page Releases, l'essaie, puis le **publie** : cela crée le tag `vX.Y.Z` sur le commit construit, sans relancer de compilation. Ne poussez pas le tag vous-même.
 
 Tant que le brouillon n'est pas publié, chaque nouveau push sur `main` le remplace par la dernière construction. Une version publiée n'est jamais modifiée par le workflow. Le workflow échoue si `VERSION`, `linux/Cargo.toml`, `linux/Cargo.lock`, `windows/engine/Cargo.toml`, `windows/Cargo.lock`, les README et les métadonnées AppStream ne concordent pas, ou si un CHANGELOG n'a pas la section de `VERSION`.
 

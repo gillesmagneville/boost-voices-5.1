@@ -22,8 +22,8 @@
 #                              from that folder
 #   windows-install  (Windows) installs, checks, starts, uninstalls; unzips
 #                              and starts the portable version
-#   release          (Linux)   on main or on a v* tag, when vVERSION is not
-#                              published yet: prepares the DRAFT release
+#   release          (Linux)   on main, when vVERSION is not published
+#                              yet: prepares the DRAFT release
 #                              vVERSION with the .deb, the AppImage, the
 #                              Windows installer and the portable zip
 #                              (tools/draft-release.sh); the maintainer
@@ -31,10 +31,11 @@
 
 name: Build
 
+# No run on tags: publishing the draft creates the tag vVERSION, on a commit
+# of main that was already built.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -426,7 +427,7 @@ jobs:
   release:
     name: Draft release
     needs: [linux, windows-install]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write # to create the release
@@ -444,7 +445,7 @@ jobs:
 
       # A new version is prepared by raising VERSION (tools/set-version.sh)
       # and writing its CHANGELOG sections, in a release/X.Y.Z pull request.
-      # Once it is merged (or its tag pushed), a DRAFT release is prepared
+      # Once it is merged, a DRAFT release is prepared
       # here with the packages of both systems; publishing it creates the
       # tag. See tools/draft-release.sh.
       - name: Prepare the draft release of this version
