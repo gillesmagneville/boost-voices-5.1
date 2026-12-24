@@ -287,12 +287,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Arrière droite",
     ),
     (
-        "AC3 640 kb/s (plays everywhere)",
-        "AC3 640 kb/s (lu partout)",
+        "AC3 (plays everywhere)",
+        "AC3 (lu partout)",
     ),
     (
-        "E-AC3 1024 kb/s (better quality)",
-        "E-AC3 1024 kb/s (meilleure qualité)",
+        "E-AC3 (better quality)",
+        "E-AC3 (meilleure qualité)",
     ),
     (
         "FLAC (lossless, large file)",
@@ -977,5 +977,21 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
         "Dossier des fichiers de travail (voix et ambiance séparées : environ 5 Go pour 2 heures de film).",
+    ),
+    (
+        "Bit rate:",
+        "Débit :",
+    ),
+    (
+        "same as the original track",
+        "identique à la piste d'origine",
+    ),
+    (
+        "Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s.",
+        "Débit de la nouvelle piste, en AC3 et en E-AC3. Identique à la piste d'origine : celui de la piste que tu traites, mais au moins 384 kb/s. S'il dépasse ce que permet le format (640 kb/s en AC3, 1024 kb/s en E-AC3), une fenêtre te demande de choisir. Si un lecteur ne lit pas la nouvelle piste, essaie 448 kb/s.",
+    ),
+    (
+        "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
+        "Débit trop élevé pour le format {codec}\n\nLa piste à traiter ({track}) dépasse ce que permet le format {codec} ({max} kb/s). Choisis le débit de la nouvelle piste pour ce film : 640 kb/s sonne un peu mieux, 448 kb/s est lu par davantage de lecteurs.",
     ),
 ];

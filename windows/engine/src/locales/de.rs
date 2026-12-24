@@ -287,12 +287,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Hinten rechts",
     ),
     (
-        "AC3 640 kb/s (plays everywhere)",
-        "AC3 640 kb/s (überall abspielbar)",
+        "AC3 (plays everywhere)",
+        "AC3 (überall abspielbar)",
     ),
     (
-        "E-AC3 1024 kb/s (better quality)",
-        "E-AC3 1024 kb/s (bessere Qualität)",
+        "E-AC3 (better quality)",
+        "E-AC3 (bessere Qualität)",
     ),
     (
         "FLAC (lossless, large file)",
@@ -977,5 +977,21 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
         "Ordner der Arbeitsdateien (getrennte Stimme und Atmosphäre: etwa 5 GB für 2 Stunden Film).",
+    ),
+    (
+        "Bit rate:",
+        "Bitrate:",
+    ),
+    (
+        "same as the original track",
+        "wie die Originalspur",
+    ),
+    (
+        "Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s.",
+        "Bitrate der neuen Spur, bei AC3 und E-AC3. Wie die Originalspur: die der bearbeiteten Spur, aber mindestens 384 kb/s. Liegt sie über dem, was das Format zulässt (640 kb/s bei AC3, 1024 kb/s bei E-AC3), fragt ein Fenster nach Ihrer Wahl. Wenn ein Player die neue Spur nicht abspielt, versuchen Sie 448 kb/s.",
+    ),
+    (
+        "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
+        "Bitrate zu hoch für {codec}\n\nDie zu bearbeitende Spur ({track}) liegt über dem, was {codec} zulässt ({max} kb/s). Wählen Sie die Bitrate der neuen Spur für diesen Film: 640 kb/s klingt etwas besser, 448 kb/s wird von mehr Playern abgespielt.",
     ),
 ];

@@ -62,6 +62,8 @@ pub struct AudioStream {
     pub channels: u32,
     pub layout: String,
     pub sample_rate: u32,
+    /// In bits per second, 0 when the film does not tell.
+    pub bit_rate: u64,
     pub language: String,
     pub title: String,
 }
@@ -110,6 +112,8 @@ pub struct MediaInfo {
     pub duration: f64,
     pub audio: Vec<AudioStream>,
     pub has_video: bool,
+    /// Subtitles, attached files (fonts) or a cover picture.
+    pub has_extras: bool,
 }
 
 impl MediaInfo {
@@ -135,6 +139,7 @@ struct ProbeStream {
     channels: Option<u32>,
     channel_layout: Option<String>,
     sample_rate: Option<String>,
+    bit_rate: Option<String>,
     duration: Option<String>,
     #[serde(default)]
     tags: std::collections::HashMap<String, String>,
@@ -174,6 +179,7 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
             Some("video") if s.disposition.get("attached_pic").copied().unwrap_or(0) == 0 => {
                 info.has_video = true
             }
+            Some("video" | "subtitle" | "attachment") => info.has_extras = true,
             Some("audio") => {
                 let tag = |k: &str| {
                     s.tags
@@ -192,6 +198,19 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
                         .as_deref()
                         .and_then(|x| x.parse().ok())
                         .unwrap_or(48000),
+                    // Matroska keeps it in a tag, when it was made by
+                    // mkvmerge ("BPS", "BPS-eng").
+                    bit_rate: s
+                        .bit_rate
+                        .as_deref()
+                        .or_else(|| {
+                            s.tags
+                                .iter()
+                                .find(|(k, _)| k.to_ascii_uppercase().starts_with("BPS"))
+                                .map(|(_, v)| v.as_str())
+                        })
+                        .and_then(|x| x.trim().parse().ok())
+                        .unwrap_or(0),
                     language: tag("language"),
                     title: tag("title"),
                 });

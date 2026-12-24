@@ -4,7 +4,7 @@ use crate::dsp::{DuckDetector, Ducker, Limiter, db};
 use crate::ffmpeg::{self, AudioStream, MediaInfo, s};
 use crate::i18n::{t, tf};
 use crate::separate::{self, MODEL_SR, SepFiles};
-use crate::settings::{Precision, Settings};
+use crate::settings::{Codec, Precision, Settings};
 use anyhow::{Context, Result, anyhow, bail};
 use std::collections::VecDeque;
 use std::fs::{self, File};
@@ -1143,15 +1143,27 @@ fn writer_for_export(job: &Job) -> Vec<String> {
         a.extend([s("-ch_layout"), job.stream.out_layout()]);
     }
     a.extend([s("-i"), s("pipe:0")]);
-    a.extend([s("-map"), s("0:v?"), s("-map"), s("1:a")]);
+    // Subtitles, attached files and the cover are read from a second opening
+    // of the film. Read from the first one, they make ffmpeg wait for their
+    // next packet (minutes away for forced subtitles, never for a font or a
+    // cover): it then writes the picture without waiting for the new track,
+    // which ends up minutes further in the file, and players that read it in
+    // order (TV boxes) load forever.
+    let extras = job.info.has_extras;
+    if extras {
+        a.extend([s("-i"), job.input.to_string_lossy().into()]);
+    }
+    a.extend([s("-map"), s("0:V?"), s("-map"), s("1:a")]);
     if set.keep_original_audio {
         a.extend([s("-map"), s("0:a")]);
     }
+    if extras {
+        // The cover is a video stream that is not in `V`.
+        for m in ["2:v?", "-2:V?", "2:s?", "2:t?"] {
+            a.extend([s("-map"), s(m)]);
+        }
+    }
     a.extend([
-        s("-map"),
-        s("0:s?"),
-        s("-map"),
-        s("0:t?"),
         s("-map_metadata"),
         s("0"),
         s("-map_chapters"),
@@ -1159,7 +1171,11 @@ fn writer_for_export(job: &Job) -> Vec<String> {
         s("-c"),
         s("copy"),
     ]);
-    a.extend(set.codec.args());
+    a.extend(set.codec_args(job.stream.bit_rate));
+    if set.codec != Codec::Flac && job.sr() != 48000 {
+        // The rate of films, which every player and amplifier reads.
+        a.extend([s("-ar:a:0"), s("48000")]);
+    }
     a.extend([s("-metadata:s:a:0"), format!("title={}", set.track_title())]);
     if !job.stream.language.is_empty() {
         a.extend([
@@ -1287,7 +1303,7 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     let args = writer_for_export(&job2);
     let label = tf(
         "Mixing and encoding ({codec})",
-        &[("codec", &job.settings.codec.label())],
+        &[("codec", &job.settings.format_name(job.stream.bit_rate))],
     );
     progress.begin_step(&label);
     let r = mix(
@@ -1453,6 +1469,7 @@ mod tests {
             channels: 2,
             layout: "stereo".into(),
             sample_rate: 48000,
+            bit_rate: 128_000,
             language: String::new(),
             title: String::new(),
         };

@@ -8,6 +8,19 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Débit de la nouvelle piste** : nouveau réglage à côté du format, en AC3 et en E-AC3. Trois choix : **identique à la piste d'origine**, **640 kb/s** ou **448 kb/s**. En ligne de commande sous Linux : `--bitrate source|640|448`. Le journal indique le débit écrit.
+
+### Modifié
+
+- Par défaut, la nouvelle piste prend désormais le **débit de la piste traitée** au lieu de toujours 640 kb/s en AC3 (1024 kb/s en E-AC3), avec un minimum de 384 kb/s. Si ce débit dépasse ce que permet le format (640 kb/s en AC3, 1024 kb/s en E-AC3), une fenêtre propose au début de l'export 640 ou 448 kb/s pour ce film ; en ligne de commande, le maximum du format est pris. Si le film ne l'indique pas, le débit reste celui d'avant.
+- En AC3 et en E-AC3, la nouvelle piste est toujours écrite à **48 kHz**, même si la piste d'origine est à 44,1 kHz.
+
+### Corrigé
+
+- **Nouvelle piste placée très loin derrière l'image dans le fichier.** Avec des sous-titres peu fréquents (forcés), des polices jointes ou une affiche intégrée, ffmpeg écrivait l'image sans attendre la nouvelle piste : jusqu'à 15 minutes d'écart sur un film d'essai de 15 minutes. Un lecteur qui lit le fichier dans l'ordre peut alors charger sans fin, alors que la piste d'origine se lit. Ces éléments sont maintenant lus à part et l'écart reste de 0,2 s.
+
 ## [1.4.1] - 2026-12-23
 
 ### Modifié

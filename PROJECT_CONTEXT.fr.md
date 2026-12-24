@@ -39,7 +39,8 @@ la main dans Audacity (macros `Voix-1-export-centre`,
    **niveau final** (par défaut : −3 dB sur FL/FR/BL/BR, 0 dB sur le Centre
    et le LFE). Les niveaux finaux s'appliquent *après* tous les autres
    effets — exigence explicite de l'utilisateur ;
-6. les six pistes sont encodées (AC3 640 kb/s par défaut, E-AC3, FLAC) et
+6. les six pistes sont encodées (AC3 par défaut, E-AC3, FLAC ; débit de la
+   piste traitée par défaut, ou 640 ou 448 kb/s) et
    multiplexées avec les flux d'origine.
 
 Les pistes stéréo et mono reçoivent une **pseudo-5.1** (voir §6). Un extrait

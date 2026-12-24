@@ -42,6 +42,9 @@ Check("unknown event", EngineEvent.Parse("{\"event\":\"whatever\"}") is null);
 var probe = EngineEvent.Parse("{\"event\":\"probe\",\"duration\":60.0,\"duration_text\":\"0:01:00\",\"has_video\":true,\"tracks\":[{\"index\":0,\"description\":\"Track 1\",\"usable\":false},{\"index\":1,\"description\":\"Track 2\",\"usable\":true}],\"first_usable\":1,\"default_output\":\"x [voix+].mkv\",\"prepared\":true}") as Probed;
 Check("probe", probe is { Duration: 60, FirstUsable: 1, Prepared: true, DefaultOutput: "x [voix+].mkv" } && probe.Tracks.Count == 2 && probe.Tracks[1].Usable && !probe.Tracks[0].Usable);
 
+var asked = EngineEvent.Parse("{\"event\":\"probe\",\"tracks\":[{\"index\":0,\"description\":\"DTS\",\"usable\":true,\"bitrate_questions\":[\"Too high\",null,null]}]}") as Probed;
+Check("bitrate questions", asked?.Tracks[0].BitrateQuestions is ["Too high", null, null] && probe!.Tracks[0].BitrateQuestions.Count == 0);
+
 // --- languages
 Check("resolve explicit", Translator.Resolve("de").Language == "de");
 Check("resolve system fr", Translator.Resolve("system", new CultureInfo("fr-FR")) == ("fr", null));

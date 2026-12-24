@@ -3,7 +3,7 @@
 use crate::ffmpeg::{self, MediaInfo};
 use crate::i18n::{t, tf};
 use crate::pipeline::{self, Job, Progress};
-use crate::settings::{Codec, Precision, Settings, channel_names};
+use crate::settings::{Bitrate, Codec, Precision, Settings, channel_names};
 use crate::{ensure_ort, hms, version};
 use anyhow::Result;
 use gtk::prelude::*;
@@ -69,6 +69,7 @@ struct W {
     finals: Vec<gtk::Scale>,
     ceiling: gtk::Scale,
     codec: gtk::DropDown,
+    bitrate: gtk::DropDown,
     quality: gtk::DropDown,
     gpu: gtk::CheckButton,
     keep: gtk::CheckButton,
@@ -468,6 +469,20 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     );
     opts.append(&codec_label);
     opts.append(&codec);
+    let bitrate_names: Vec<&str> = Bitrate::ALL.iter().map(|b| b.label()).collect();
+    let bitrate = gtk::DropDown::from_strings(&bitrate_names);
+    bitrate.set_selected(bitrate_index(s.bitrate));
+    let bitrate_label = label(t("Bit rate:"));
+    tip(
+        &[bitrate_label.upcast_ref(), bitrate.upcast_ref()],
+        t(
+            "Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s.",
+        ),
+    );
+    opts.append(&bitrate_label);
+    opts.append(&bitrate);
+    page.append(&opts);
+    let opts = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let quality = gtk::DropDown::from_strings(&[t("best"), t("fast (2× shorter)")]);
     quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
     let quality_label = label(t("Separation quality:"));
@@ -656,6 +671,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         finals,
         ceiling,
         codec,
+        bitrate,
         quality,
         gpu,
         keep,
@@ -1104,6 +1120,14 @@ fn set_status(a: &App, msg: &str, error: bool) {
     }
 }
 
+fn codec_index(c: Codec) -> usize {
+    Codec::ALL.iter().position(|x| *x == c).unwrap_or(0)
+}
+
+fn bitrate_index(b: Bitrate) -> u32 {
+    Bitrate::ALL.iter().position(|x| *x == b).unwrap_or(0) as u32
+}
+
 fn read_settings(a: &App) {
     let w = &a.0;
     let mut st = a.1.borrow_mut();
@@ -1123,6 +1147,7 @@ fn read_settings(a: &App) {
     }
     s.limiter_db = w.ceiling.value() as f32;
     s.codec = Codec::ALL[(w.codec.selected() as usize).min(Codec::ALL.len() - 1)];
+    s.bitrate = Bitrate::ALL[(w.bitrate.selected() as usize).min(Bitrate::ALL.len() - 1)];
     s.overlap = if w.quality.selected() == 0 { 4 } else { 2 };
     s.use_gpu = w.gpu.is_active();
     s.keep_original_audio = w.keep.is_active();
@@ -1150,6 +1175,7 @@ fn load_settings_into_widgets(a: &App, s: &Settings) {
     w.ceiling.set_value(s.limiter_db as f64);
     w.codec
         .set_selected(Codec::ALL.iter().position(|c| *c == s.codec).unwrap_or(0) as u32);
+    w.bitrate.set_selected(bitrate_index(s.bitrate));
     w.quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
     w.gpu.set_active(s.use_gpu);
     w.keep.set_active(s.keep_original_audio);
@@ -1237,6 +1263,9 @@ fn refresh(a: &App) {
     for i in &w.inputs {
         i.set_sensitive(!busy);
     }
+    // FLAC is lossless: it has no bit rate to choose.
+    w.bitrate
+        .set_sensitive(!busy && w.codec.selected() as usize != codec_index(Codec::Flac));
     w.start.set_sensitive(!busy && has_job);
     w.prepare.set_sensitive(!busy && has_job && !sep_done);
     w.prepare.set_label(if sep_done {
@@ -1258,8 +1287,47 @@ fn refresh(a: &App) {
     w.results.set_sensitive(out_exists);
 }
 
-fn start(a: &App, task: Task) {
+/// Starts the export, after asking for the bit rate when that of the track
+/// to process is too high for the format. The answer is for this film only:
+/// the setting does not change.
+fn start_export(a: &App) {
     let Some(job) = job(a) else { return };
+    let Some(q) = job.settings.bitrate_question(&job.stream) else {
+        return start(a, Task::Export);
+    };
+    let (head, detail) = q.split_once("\n\n").unwrap_or((&q, ""));
+    let dlg = gtk::AlertDialog::builder()
+        .modal(true)
+        .message(head)
+        .detail(detail)
+        .buttons([t("Cancel"), Bitrate::K448.label(), Bitrate::K640.label()])
+        .cancel_button(0)
+        .default_button(2)
+        .build();
+    let a2 = a.clone();
+    dlg.choose(Some(&a.0.window), None::<&gio::Cancellable>, move |r| {
+        let chosen = match r {
+            Ok(1) => Bitrate::K448,
+            Ok(2) => Bitrate::K640,
+            _ => return,
+        };
+        start_with(&a2, Task::Export, Some(chosen));
+    });
+}
+
+fn start(a: &App, task: Task) {
+    start_with(a, task, None);
+}
+
+/// `bitrate`: replaces the setting for this run.
+fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
+    if a.1.borrow().running.is_some() {
+        return;
+    }
+    let Some(mut job) = job(a) else { return };
+    if let Some(b) = bitrate {
+        job.settings.bitrate = b;
+    }
     stop_player(a);
     {
         let mut st = a.1.borrow_mut();
@@ -1726,6 +1794,10 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     {
         let a = a.clone();
+        w.codec.connect_selected_notify(move |_| refresh(&a));
+    }
+    {
+        let a = a.clone();
         w.track.connect_selected_notify(move |d| {
             a.1.borrow_mut().previews = None;
             let chosen =
@@ -1755,7 +1827,10 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     ] {
         let a = a.clone();
         let t = b.1;
-        b.0.connect_clicked(move |_| start(&a, t));
+        b.0.connect_clicked(move |_| match t {
+            Task::Export => start_export(&a),
+            _ => start(&a, t),
+        });
     }
     {
         let a = a.clone();

@@ -135,7 +135,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 ## Fonctionnalités
 
 - **Tout se règle** dans la fenêtre, et un **extrait de 30 secondes** se compare (*Original* / *Traité*) avant d'exporter le film entier.
-- Sortie en **AC3 640 kb/s** (lu partout), **E-AC3** ou **FLAC**.
+- Sortie en **AC3** (lu partout), **E-AC3** ou **FLAC**, au débit de la piste d'origine par défaut, ou à 640 ou 448 kb/s.
 - **Carte graphique** : sous Linux, les cartes NVIDIA avec CUDA 12 (GTX 10xx et plus récentes) ; sous Windows, toute carte DirectX 12 (NVIDIA, AMD, Intel) grâce à DirectML, sans rien installer d'autre que le pilote. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur.
 - **La séparation ne se fait qu'une fois par film** et reprend là où elle s'est arrêtée ; ensuite, on peut changer les réglages et réexporter le film en quelques minutes.
 - **Journal clair** : heure de chaque ligne, durée de chaque étape, bouton pour le copier.

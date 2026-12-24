@@ -104,7 +104,8 @@
 <tr><td><strong>Schwelle der Spracherkennung</strong></td><td>Pegel, ab dem die getrennte Stimme als Dialogzeile gilt (−60 bis −10 dB, Standard <strong>−36 dB</strong>). Niedrigere Werte lösen das Ducking häufiger aus.</td></tr>
 <tr><td><strong>Endpegel jedes Kanals</strong></td><td>Sechs Regler (Vorne links, Vorne rechts, Center, LFE, Hinten links, Hinten rechts) von −24 bis +6 dB, angewendet <strong>nach allen Effekten</strong> (Trennung, Ducking, Limiter…). Standard: −3 dB für Front und Rear, 0 dB für Center und LFE. Überschreitet ein Kanal dann 0 dBFS, verhindert ein Sicherheits-Limiter (−0,1 dBFS) Übersteuerung.</td></tr>
 <tr><td><strong>Übersteuerungsgrenze</strong></td><td>Höchstpegel jedes Kanals vor dem Endpegel (−6 bis 0 dBFS, Standard <strong>−1 dBFS</strong>). Der LFE hat eine langsamere Rückstellzeit, um den Bass nicht zu verzerren.</td></tr>
-<tr><td><strong>Format</strong></td><td><strong>AC3 640 kb/s</strong> (Standard, von allen Abspielgeräten und Verstärkern gelesen), <strong>E-AC3 1024 kb/s</strong> (bessere Qualität) oder <strong>FLAC</strong> (verlustfrei, größere Datei).</td></tr>
+<tr><td><strong>Format</strong></td><td><strong>AC3</strong> (Standard, von allen Abspielgeräten und Verstärkern gelesen), <strong>E-AC3</strong> (bessere Qualität) oder <strong>FLAC</strong> (verlustfrei, größere Datei).</td></tr>
+<tr><td><strong>Bitrate</strong></td><td><strong>wie die Originalspur</strong> (Standard): die der bearbeiteten Spur, auf die nächste Standard-Bitrate gerundet, mindestens 384 kb/s. Liegt sie über dem, was das Format zulässt (640 kb/s bei AC3, 1024 kb/s bei E-AC3; so bei einer DTS- oder TrueHD-Spur), fragt ein Fenster zu Beginn des Exports, ob für diesen Film 640 oder 448 kb/s verwendet werden. Ist sie im Film nicht angegeben, wird das Maximum des Formats verwendet. Oder <strong>640 kb/s</strong> oder <strong>448 kb/s</strong>, einen Versuch wert, wenn ein Player die neue Spur nicht abspielt. Gilt nicht für FLAC.</td></tr>
 <tr><td><strong>Trennqualität</strong></td><td><strong>maximal</strong> (jeder Moment wird 4-mal analysiert, wie beim ursprünglichen Werkzeug) oder <strong>schnell</strong> (2-mal: halb so lang, kaum weniger sauber).</td></tr>
 <tr><td><strong>Grafikkarte</strong></td><td>Verwendet die Grafikkarte für die Trennung. Standardmäßig aktiv. Kann sie nicht verwendet werden, meldet ein Fenster dies (§5).</td></tr>
 <tr><td><strong>Originale Tonspuren behalten</strong></td><td>Kopiert auch die Tonspuren des Films, nach der neuen (nicht als Standard). Standardmäßig aktiv.</td></tr>
@@ -178,7 +179,7 @@
 
 <h2>6. Kommandozeile (CLI)</h2>
 <pre><code>boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEKUNDEN] [--language en|fr|de|es]
              [--model bandit.onnx] [--work ORDNER]</code></pre>
 <table>
@@ -188,6 +189,7 @@
 <tr><td><code>--ambiance</code></td><td>Im Center behaltene Atmosphäre in dB (Standard −12).</td></tr>
 <tr><td><code>--overlap</code></td><td>4 = maximale Qualität (Standard), 2 = schnell.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (Standard), eac3 oder flac.</td></tr>
+<tr><td><code>--bitrate</code></td><td>source (Standard: wie die bearbeitete Spur), 640 oder 448 (kb/s).</td></tr>
 <tr><td><code>--cpu</code></td><td>Verwendet die Grafikkarte nicht.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (Standard: Geschwindigkeitstest auf der Grafikkarte), fp32, fp16 oder fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Erzeugt nur einen 30-Sekunden-Ausschnitt ab S Sekunden (zwei WAV-Dateien: Original und bearbeitet).</td></tr>

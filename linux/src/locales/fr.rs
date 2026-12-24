@@ -115,14 +115,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("LFE (bass)", "LFE (basses)"),
     ("Rear left", "Arrière gauche"),
     ("Rear right", "Arrière droite"),
-    (
-        "AC3 640 kb/s (plays everywhere)",
-        "AC3 640 kb/s (lu partout)",
-    ),
-    (
-        "E-AC3 1024 kb/s (better quality)",
-        "E-AC3 1024 kb/s (meilleure qualité)",
-    ),
+    ("AC3 (plays everywhere)", "AC3 (lu partout)"),
+    ("E-AC3 (better quality)", "E-AC3 (meilleure qualité)"),
     (
         "FLAC (lossless, large file)",
         "FLAC (sans perte, gros fichier)",
@@ -321,8 +315,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "codec inconnu : {c}"),
     ("unknown argument: {arg}", "argument inconnu : {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]",
-        "usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]",
+        "usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la piste {n} n'existe pas"),
     ("Work folder: {dir}", "Dossier de travail : {dir}"),
@@ -665,4 +659,17 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Open", "Ouvrir"),
     ("Save", "Enregistrer"),
+    ("Bit rate:", "Débit :"),
+    (
+        "same as the original track",
+        "identique à la piste d'origine",
+    ),
+    (
+        "Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s.",
+        "Débit de la nouvelle piste, en AC3 et en E-AC3. Identique à la piste d'origine : celui de la piste que tu traites, mais au moins 384 kb/s. S'il dépasse ce que permet le format (640 kb/s en AC3, 1024 kb/s en E-AC3), une fenêtre te demande de choisir. Si un lecteur ne lit pas la nouvelle piste, essaie 448 kb/s.",
+    ),
+    (
+        "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
+        "Débit trop élevé pour le format {codec}\n\nLa piste à traiter ({track}) dépasse ce que permet le format {codec} ({max} kb/s). Choisis le débit de la nouvelle piste pour ce film : 640 kb/s sonne un peu mieux, 448 kb/s est lu par davantage de lecteurs.",
+    ),
 ];

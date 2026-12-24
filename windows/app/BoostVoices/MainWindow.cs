@@ -70,6 +70,7 @@ public sealed partial class MainWindow : Window
     private readonly CheckBox _voiceProcessing = new();
     private readonly CheckBox _duck = new();
     private readonly ComboBox _codec;
+    private readonly ComboBox _bitrate;
     private readonly ComboBox _quality;
     private readonly CheckBox _gpu = new();
     private readonly CheckBox _keepOriginal = new();
@@ -135,6 +136,10 @@ public sealed partial class MainWindow : Window
         SetUpWindowFrame();
 
         _codec = Ui.Combo(CodecLabels(), Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec"))));
+        _bitrate = Ui.Combo(BitrateLabels(), Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate"))));
+        // FLAC is lossless: it has no bit rate to choose.
+        _bitrate.IsEnabled = !IsFlac;
+        _codec.SelectionChanged += (_, _) => _bitrate.IsEnabled = !IsFlac;
         _quality = Ui.Combo([_t.T("best"), _t.T("fast (2× shorter)")], _settings.Number("overlap") >= 4 ? 0 : 1);
         _export = Ui.AccentButton(_t.T("Start the export"));
         _logTimer = NewTimer(150, ShowLog);
@@ -158,6 +163,14 @@ public sealed partial class MainWindow : Window
         var labels = _info?.List("codecs") ?? [];
         return labels.Count == Settings.Codecs.Count ? labels : Settings.Codecs;
     }
+
+    private IEnumerable<string> BitrateLabels()
+    {
+        var labels = _info?.List("bitrates") ?? [];
+        return labels.Count == Settings.Bitrates.Count ? labels : Settings.Bitrates;
+    }
+
+    private bool IsFlac => _codec.SelectedIndex == Settings.Codecs.ToList().IndexOf("Flac");
 
     private DispatcherQueueTimer NewTimer(int milliseconds, Action tick)
     {
@@ -400,12 +413,18 @@ public sealed partial class MainWindow : Window
         Ui.Place(columns, right, row: 0, column: 2);
         form.Children.Add(columns);
 
-        // Format, separation quality, graphics card, original tracks.
+        // Format and bit rate, then separation quality, graphics card, original tracks.
+        var format = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         var options = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         var codecLabel = Ui.Text(_t.T("Format:"), wrap: false);
         Tip(_t.T("Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file."), codecLabel, _codec);
-        options.Children.Add(codecLabel);
-        options.Children.Add(_codec);
+        format.Children.Add(codecLabel);
+        format.Children.Add(_codec);
+        var bitrateLabel = Ui.Text(_t.T("Bit rate:"), wrap: false);
+        Tip(_t.T("Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s."), bitrateLabel, _bitrate);
+        format.Children.Add(bitrateLabel);
+        format.Children.Add(_bitrate);
+        form.Children.Add(format);
         var qualityLabel = Ui.Text(_t.T("Separation quality:"), wrap: false);
         Tip(_t.T("Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean."), qualityLabel, _quality);
         options.Children.Add(qualityLabel);
@@ -447,7 +466,7 @@ public sealed partial class MainWindow : Window
         // Buttons.
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        _export.Click += (_, _) => StartTask("export");
+        _export.Click += async (_, _) => await StartExportAsync();
         Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed)."), _export);
         _prepare.Content = _t.T("Prepare");
         ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film"));
@@ -584,6 +603,7 @@ public sealed partial class MainWindow : Window
         _gpu.IsChecked = _settings.Flag("use_gpu");
         _keepOriginal.IsChecked = _settings.Flag("keep_original_audio");
         _codec.SelectedIndex = Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec")));
+        _bitrate.SelectedIndex = Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate")));
         _quality.SelectedIndex = _settings.Number("overlap") >= 4 ? 0 : 1;
     }
 
@@ -600,6 +620,7 @@ public sealed partial class MainWindow : Window
         _settings.SetFlag("use_gpu", _gpu.IsChecked == true);
         _settings.SetFlag("keep_original_audio", _keepOriginal.IsChecked == true);
         _settings.SetText("codec", Settings.Codecs[Math.Max(0, _codec.SelectedIndex)]);
+        _settings.SetText("bitrate", Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)]);
         _settings.SetNumber("overlap", _quality.SelectedIndex == 1 ? 2 : 4);
         _settings.Save();
     }
@@ -689,11 +710,32 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Starts the export, after asking for the bit rate when that of the track
+    /// to process is too high for the format. The answer is for this film
+    /// only: the setting does not change.
+    /// </summary>
+    private async Task StartExportAsync()
+    {
+        string? bitrate = null;
+        if (Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)] == "Source"
+            && _probe?.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.BitrateQuestions
+                .ElementAtOrDefault(_codec.SelectedIndex) is { } question)
+        {
+            bitrate = await AskBitrateAsync(question);
+            if (bitrate is null)
+            {
+                return;
+            }
+        }
+        StartTask("export", bitrate);
+    }
+
+    /// <summary>
     /// Starts the engine for <paramref name="command"/> (prepare, preview,
     /// export, clean) on the film and track of the form, with the current
     /// settings.
     /// </summary>
-    private void StartTask(string command)
+    private void StartTask(string command, string? bitrate = null)
     {
         if (Busy || _probe is null)
         {
@@ -709,6 +751,10 @@ public sealed partial class MainWindow : Window
         if (_settings.File is { } file && File.Exists(file))
         {
             arguments.AddRange(["--settings", file]);
+        }
+        if (bitrate is not null)
+        {
+            arguments.AddRange(["--bitrate", bitrate]);
         }
         if (command == "export" && _output.Text.Trim() is { Length: > 0 } output)
         {
