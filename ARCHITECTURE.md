@@ -23,7 +23,7 @@ windows/              the Windows program: Rust engine + C# WinUI 3 window
   app/                  BoostVoices (window), BoostVoices.Core (+ .Tests)
   installer/            installer.nsi (NSIS)
   docs/                 the manual of the Windows version (fr, en, de, es)
-  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-lock.ps1, check-logs.ps1
+  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-layout.ps1, check-lock.ps1, check-logs.ps1
   build-installer.sh
 assets/icons/         the icon (SVG + PNG 16…512), shared
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
@@ -44,7 +44,7 @@ The audio processing is the same Rust code on both systems:
 | `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing |
 | `report.rs` | What the log says at the start of each task: the film, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there |
 | `dsp.rs` | Auto Duck and the look-ahead peak limiter |
-| `ffmpeg.rs` | Finding ffmpeg / ffprobe / ffplay (bundled first, then `PATH`), probing the film, running ffmpeg with progress |
+| `ffmpeg.rs` | Finding ffmpeg / ffprobe / ffplay (bundled first, then `PATH`), probing the film, finding where an excerpt can be cut without re-encoding (`cut_before`), running ffmpeg with progress |
 
 These files are **identical** in `linux/src/` and `windows/engine/src/`;
 `tools/check-shared-code.sh` (run by the CI) fails as soon as they differ.
@@ -59,7 +59,7 @@ line (`--cli`), both calling the same pipeline.
 | File | Role |
 |---|---|
 | `main.rs` | Entry point: language, `--cli`, `--version`, film given as argument; `resource_dirs()` (next to the program, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) and `ort_library()` |
-| `ui.rs` | The window: *Processing*, *Help*, *About* tabs, ☰ menu → *Preferences* (language), advanced settings, excerpt player, log, CPU-fallback dialog |
+| `ui.rs` | The window: *Processing*, *Help*, *About* tabs, ☰ menu → *Preferences* (language), advanced settings, excerpt player, log, CPU-fallback dialog. The settings are in three columns; `fit_width` moves the third one below the others when the window is too narrow for the language and the font |
 | `logs.rs` | The logs the user chose to save, one text file each in `~/.local/state/boost-voices/logs` (outside the work folder) |
 | `thumbs.rs` | Missing thumbnails of the film chooser, made with ffmpeg (and the GTK 4.22 workaround) |
 
@@ -80,7 +80,7 @@ question for a dialog). The `.deb` installs to `/usr/lib/boost-voices/`
  BoostVoices.exe                       the window (C#, WinUI 3)
       │  starts, as often as needed:
       │    engine\boost-voices-engine.exe info | strings | probe FILM
-      │    engine\boost-voices-engine.exe prepare | preview | export FILM --track N --settings FILE
+      │    engine\boost-voices-engine.exe prepare | preview | export-excerpt | export FILM --track N --settings FILE
       │    engine\boost-voices-engine.exe clean FILM
       │  reads its standard output (one JSON object per line),
       │  answers its questions on its standard input ("yes" / "no" / "cancel")
@@ -114,7 +114,7 @@ Two separate programs, on purpose, as in Planche-Contact for Windows:
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, look-ahead limiter | identical |
 | `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing | identical |
 | `report.rs` | What the log says at the start of each task: the film, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there | identical |
-| `ffmpeg.rs` | Finding and running ffmpeg / ffprobe | identical |
+| `ffmpeg.rs` | Finding and running ffmpeg / ffprobe, cutting excerpts (`cut_before`) | identical |
 | `settings.rs` | `Settings` (every adjustable value), `%APPDATA%\boost-voices\config\settings.json` | identical, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Translations: English text is the key; `fr.rs`, `de.rs`, `es.rs` | identical, plus `table()`; the test also scans `app\*.cs` |
 
@@ -127,13 +127,20 @@ and by `build-installer.sh`).
 | Command | Writes |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "default_track_title", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {english: translation}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
 | `prepare FILM --track N` | events, then `{"event":"done"}` |
-| `preview FILM --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files) |
+| `preview FILM --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files); the length is the setting `excerpt_seconds` |
+| `export-excerpt FILM --track N --start S [--out FILE]` | events, then `{"event":"done","output"}`: `<film>-voice-test-<length>` in the folder of `--out` |
 | `export FILM --track N [--out FILE]` | events, then `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
+| `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}`: the films that still have work files |
+| `clean-work-files --dir FOLDER…` | `{"event":"done"}`; only folders listed by `work-files` are deleted |
+
+Once `prepare` or `export` has begun on a film, the engine uses the settings
+it began with (`run.json`, given as `locked_settings` by `probe`), whatever
+`--settings` says, until its work files are cleaned up.
 
 Every task command also takes `--settings FILE` (the window saves its
 settings there first) and `--language L`. While a task runs:
@@ -154,7 +161,7 @@ task at the next block. If stdin is closed, the answer is `no`.
 |---|---|
 | `BoostVoices.Core` | No WinUI: `LogStore` (the logs the user chose to save, in the `logs_folder` given by `info`; same files as `linux/src/logs.rs`), `EngineRunner` (starts the engine, reads its events, answers), `EngineEvent` (typed events), `Translator` (loads the `strings` table, `T("english", ("name", value))`), `Settings` (the engine's JSON settings, edited by field name) |
 | `BoostVoices.Core.Tests` | Console tests of the core, also run against the real engine (`BOOST_VOICES_ENGINE`) |
-| `BoostVoices` | The WinUI 3 window, built in code (no XAML pages): `MainWindow.cs` (tabs, settings, buttons, log, excerpt player through `engine\ffplay.exe`), `MainWindow.Dialogs.cs` (messages, file pickers, advanced settings, Preferences, Help, About), `LogsWindow.cs` (the saved logs), `App.xaml.cs` (start, crash log `%TEMP%\boost-voices-app.log`) |
+| `BoostVoices` | The WinUI 3 window, built in code (no XAML pages): `MainWindow.cs` (tabs, settings, buttons, log, excerpt player through `engine\ffplay.exe`; `Arrange` and `LimitFormHeight` adapt the three columns of settings to the size of the window), `MainWindow.Dialogs.cs` (messages, file pickers, advanced settings, Preferences, Help, About), `LogsWindow.cs` (the saved logs), `App.xaml.cs` (start, crash log `%TEMP%\boost-voices-app.log`) |
 
 The window is *unpackaged* and *self-contained*: `dotnet publish` gives a
 folder with the .NET and Windows App SDK runtimes, and

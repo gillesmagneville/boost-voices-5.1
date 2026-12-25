@@ -366,6 +366,26 @@ jobs:
           pwsh -NoProfile -File tools\check-logs.ps1 -App dist\boost-voices\BoostVoices.exe -Film smoke\film.mka -Screenshots screenshots
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Every setting is visible without scrolling on a 1920 x 1080 screen.
+      - name: Check the layout of the main window
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          powershell -NoProfile -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force"
+          pwsh -NoProfile -File tools\check-layout.ps1 -App dist\boost-voices\BoostVoices.exe -Screenshots screenshots
+          $code = $LASTEXITCODE
+          # TEMPORARY: a few screenshots in the log.
+          Add-Type -AssemblyName System.Drawing
+          foreach ($n in 'layout-fr', 'layout-de', 'layout-fr-narrow', 'layout-fr-failure') {
+            $f = "screenshots\$n.png"
+            if (Test-Path $f) {
+              $i = [System.Drawing.Image]::FromFile((Resolve-Path $f)); $i.Save("$PWD\$n.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+              Write-Host "IMG $n $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$n.jpg")))"
+            }
+          }
+          $global:LASTEXITCODE = $code
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

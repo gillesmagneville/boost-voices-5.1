@@ -23,7 +23,7 @@ windows/              le programme Windows : moteur Rust + fenêtre C# WinUI 3
   app/                  BoostVoices (fenêtre), BoostVoices.Core (+ .Tests)
   installer/            installer.nsi (NSIS)
   docs/                 le manuel de la version Windows (fr, en, de, es)
-  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-lock.ps1, check-logs.ps1
+  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-layout.ps1, check-lock.ps1, check-logs.ps1
   build-installer.sh
 assets/icons/         l'icône (SVG + PNG 16…512), commune
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
@@ -44,7 +44,7 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité |
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
-| `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, lancement d'ffmpeg avec progression |
+| `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
 
 Ces fichiers sont **identiques** dans `linux/src/` et
 `windows/engine/src/` ; `tools/check-shared-code.sh` (lancé par le CI) échoue
@@ -60,7 +60,7 @@ ligne de commande (`--cli`), qui appellent le même traitement.
 | Fichier | Rôle |
 |---|---|
 | `main.rs` | Point d'entrée : langue, `--cli`, `--version`, film passé en argument ; `resource_dirs()` (à côté du programme, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) et `ort_library()` |
-| `ui.rs` | La fenêtre : onglets *Traitement*, *Aide*, *À propos*, menu ☰ → *Préférences* (langue), réglages avancés, lecteur d'extrait, journal, dialogue de repli sur le processeur |
+| `ui.rs` | La fenêtre : onglets *Traitement*, *Aide*, *À propos*, menu ☰ → *Préférences* (langue), réglages avancés, lecteur d'extrait, journal, dialogue de repli sur le processeur. Les réglages sont en trois colonnes ; `fit_width` place la troisième sous les autres quand la fenêtre est trop étroite pour la langue et la police |
 | `logs.rs` | Les journaux que l'utilisateur a choisi d'enregistrer, un fichier texte chacun dans `~/.local/state/boost-voices/logs` (hors du dossier de travail) |
 | `thumbs.rs` | Vignettes manquantes du sélecteur de film, faites avec ffmpeg (et le contournement de GTK 4.22) |
 
@@ -82,7 +82,7 @@ plus ffmpeg.
  BoostVoices.exe                       la fenêtre (C#, WinUI 3)
       │  lance, autant de fois que nécessaire :
       │    engine\boost-voices-engine.exe info | strings | probe FILM
-      │    engine\boost-voices-engine.exe prepare | preview | export FILM --track N --settings FICHIER
+      │    engine\boost-voices-engine.exe prepare | preview | export-excerpt | export FILM --track N --settings FICHIER
       │    engine\boost-voices-engine.exe clean FILM
       │  lit sa sortie standard (un objet JSON par ligne),
       │  répond à ses questions sur son entrée standard (« yes » / « no » / « cancel »)
@@ -117,7 +117,7 @@ Windows :
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, limiteur à anticipation | identiques |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture | identique |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité | identique |
-| `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe | identique |
+| `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe, couper les extraits (`cut_before`) | identique |
 | `settings.rs` | `Settings` (toutes les valeurs réglables), `%APPDATA%\boost-voices\config\settings.json` | identique, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Traductions : le texte anglais est la clé ; `fr.rs`, `de.rs`, `es.rs` | identique, plus `table()` ; le test parcourt aussi `app\*.cs` |
 
@@ -131,13 +131,20 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | Commande | Écrit |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "default_track_title", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {anglais: traduction}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
 | `prepare FILM --track N` | des événements, puis `{"event":"done"}` |
-| `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) |
+| `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
+| `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
 | `export FILM --track N [--out FICHIER]` | des événements, puis `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
+| `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}` : les films qui ont encore des fichiers de travail |
+| `clean-work-files --dir DOSSIER…` | `{"event":"done"}` ; seuls les dossiers donnés par `work-files` sont supprimés |
+
+Dès que `prepare` ou `export` a commencé sur un film, le moteur utilise les
+réglages du début (`run.json`, donnés par `probe` dans `locked_settings`),
+quoi que dise `--settings`, jusqu'au nettoyage de ses fichiers de travail.
 
 Chaque commande de tâche accepte aussi `--settings FICHIER` (la fenêtre y
 enregistre d'abord ses réglages) et `--language L`. Pendant une tâche :
@@ -158,7 +165,7 @@ la tâche au bloc suivant. Si stdin est fermé, la réponse est `no`.
 |---|---|
 | `BoostVoices.Core` | Sans WinUI : `LogStore` (les journaux que l'utilisateur a choisi d'enregistrer, dans le `logs_folder` donné par `info` ; mêmes fichiers que `linux/src/logs.rs`), `EngineRunner` (lance le moteur, lit ses événements, répond), `EngineEvent` (événements typés), `Translator` (charge la table `strings`, `T("anglais", ("nom", valeur))`), `Settings` (les réglages JSON du moteur, modifiés par nom de champ) |
 | `BoostVoices.Core.Tests` | Tests console du cœur, exécutés aussi avec le vrai moteur (`BOOST_VOICES_ENGINE`) |
-| `BoostVoices` | La fenêtre WinUI 3, construite en code (pas de pages XAML) : `MainWindow.cs` (onglets, réglages, boutons, journal, lecture des extraits par `engine\ffplay.exe`), `MainWindow.Dialogs.cs` (messages, choix de fichiers, réglages avancés, Préférences, Aide, À propos), `LogsWindow.cs` (les journaux enregistrés), `App.xaml.cs` (démarrage, journal d'erreurs `%TEMP%\boost-voices-app.log`) |
+| `BoostVoices` | La fenêtre WinUI 3, construite en code (pas de pages XAML) : `MainWindow.cs` (onglets, réglages, boutons, journal, lecture des extraits par `engine\ffplay.exe` ; `Arrange` et `LimitFormHeight` adaptent les trois colonnes de réglages à la taille de la fenêtre), `MainWindow.Dialogs.cs` (messages, choix de fichiers, réglages avancés, Préférences, Aide, À propos), `LogsWindow.cs` (les journaux enregistrés), `App.xaml.cs` (démarrage, journal d'erreurs `%TEMP%\boost-voices-app.log`) |
 
 La fenêtre est *non empaquetée* et *autonome* : `dotnet publish` produit un
 dossier avec les runtimes .NET et Windows App SDK, et
