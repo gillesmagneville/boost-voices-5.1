@@ -94,7 +94,8 @@ public sealed partial class MainWindow : Window
     // The parts of the Processing tab that Arrange moves with the width of the window.
     private readonly Grid _files = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, Ui.Star(), GridLength.Auto);
     private readonly Grid _columns = Ui.Columns(Ui.Star(), GridLength.Auto, Ui.Star(), GridLength.Auto, Ui.Star());
-    private readonly StackPanel _thirdColumn = new();
+    private readonly Grid _thirdColumn = Ui.Columns(Ui.Star(), Ui.Pixels(0));
+    private readonly StackPanel _keptAndSeparation = new() { Spacing = 6 };
     private readonly Border _secondSeparator = Separator();
     private readonly Grid _excerptArea = Ui.Columns(Ui.Star(), GridLength.Auto);
     private readonly StackPanel _excerptButtons = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -565,7 +566,10 @@ public sealed partial class MainWindow : Window
         Tip(_t.T("Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s."), bitrateLabel, _bitrate);
         Ui.Place(newTrack, bitrateLabel, row: 3);
         Ui.Place(newTrack, WithTip(_bitrate), row: 3, column: 1);
-        _thirdColumn.Children.Add(newTrack);
+        Ui.Rows(_thirdColumn, 2);
+        _thirdColumn.RowSpacing = 6;
+        _thirdColumn.ColumnSpacing = 0;
+        Ui.Place(_thirdColumn, newTrack, row: 0);
 
         // The voice separation, placed last.
         var separation = Ui.Columns(GridLength.Auto, Ui.Star());
@@ -600,8 +604,9 @@ public sealed partial class MainWindow : Window
         otherSubtitles.Children.Add(WithTip(_keepSubtitles));
         otherSubtitles.Children.Add(_subtitlesNote);
         kept.Children.Add(otherSubtitles);
-        _thirdColumn.Children.Add(kept);
-        _thirdColumn.Children.Add(separation);
+        _keptAndSeparation.Children.Add(kept);
+        _keptAndSeparation.Children.Add(separation);
+        Ui.Place(_thirdColumn, _keptAndSeparation, row: 1);
 
         // The excerpt: where and how long, then what to do with it.
         var excerpt = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, GridLength.Auto);
@@ -802,8 +807,11 @@ public sealed partial class MainWindow : Window
         Grid.SetRow(_thirdColumn, wide ? 0 : 1);
         Grid.SetColumn(_thirdColumn, wide ? 4 : 0);
         Grid.SetColumnSpan(_thirdColumn, wide ? 1 : 5);
-        _thirdColumn.Orientation = wide ? Orientation.Vertical : Orientation.Horizontal;
-        _thirdColumn.Spacing = wide ? 6 : 24;
+        // Below, its two parts share the width: they never go past the window.
+        _thirdColumn.ColumnDefinitions[1].Width = wide ? Ui.Pixels(0) : Ui.Star();
+        _thirdColumn.ColumnSpacing = wide ? 0 : 24;
+        Grid.SetRow(_keptAndSeparation, wide ? 1 : 0);
+        Grid.SetColumn(_keptAndSeparation, wide ? 0 : 1);
         _secondSeparator.Visibility = Ui.ShownIf(wide);
         _columns.ColumnDefinitions[4].Width = wide ? Ui.Star(_thirdColumnShare) : Ui.Pixels(0);
 
