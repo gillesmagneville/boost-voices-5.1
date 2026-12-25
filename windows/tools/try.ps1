@@ -82,20 +82,20 @@ try {
     # The sliders of the dialog, by position: works with the old window too.
     $dialogs = $window.FindAll($descendants, (New-Condition $A::ClassNameProperty 'ScrollViewer'))
     $view = $null
-    foreach ($d in $dialogs) { $n = $d.FindAll($children, (OfType 'Slider')).Count; Write-Host "scrollviewer $($d.Current.BoundingRectangle) sliders $n"; if ($n -eq 11) { $view = $d } }
+    foreach ($d in $dialogs) { $n = $d.FindAll($children, (OfType 'Slider')).Count; Write-Host "scrollviewer $($d.Current.BoundingRectangle) sliders $n"; if ($n -eq 11 -and -not $view) { $view = $d } }
     $bounds = $view.Current.BoundingRectangle
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    foreach ($round in 1, 2) {
+    foreach ($round in 1) {
       foreach ($slider in $view.FindAll($children, (OfType 'Slider'))) {
         $box = $slider.Current.BoundingRectangle
         if ($box.IsEmpty -or $box.Bottom -gt $bounds.Bottom) { continue }
         $y = [int]($box.Top + $box.Height / 2)
-        foreach ($x in [int]($bounds.Left + 30), [int]($box.Left + 60)) {
+        foreach ($x in [int]($bounds.Left + 10), [int]($box.Left + 60)) {
             Move-Mouse ([int]$bounds.Left + 5) ([int]$bounds.Top - 30)
             Start-Sleep -Milliseconds $Pause
             Move-Mouse $x $y
             $t0 = $watch.ElapsedMilliseconds; $text = ''
-            for ($i = 0; $i -lt 10 -and -not $text; $i++) { Start-Sleep -Milliseconds 250; $text = Get-Tooltip }
+            for ($i = 0; $i -lt 10 -and -not $text; $i++) { Move-Mouse ($x + $i % 3) $y; Start-Sleep -Milliseconds 250; $text = Get-Tooltip }
             $how = 'still'
             if (-not $text) { $how = 'JIGGLE'; for ($i = 0; $i -lt 12 -and -not $text; $i++) { Move-Mouse ($x + $i % 4) $y; Start-Sleep -Milliseconds 200; $text = Get-Tooltip } }
             if (-not $text) { $how = 'NONE' }

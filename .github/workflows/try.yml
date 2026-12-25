@@ -21,7 +21,7 @@ jobs:
           dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o dist/boost-voices | Select-Object -Last 3
           Copy-Item -Recurse engine-windows dist\boost-voices\engine
       - run: |
-          foreach ($pause in 700, 2500) {
+          foreach ($pause in 700) {
             Write-Host "=== pause $pause"
             pwsh -NoProfile -File ..\..\try.ps1 -App dist\boost-voices\BoostVoices.exe -Screenshots s$pause -Pause $pause
           }

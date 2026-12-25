@@ -109,9 +109,14 @@ try {
         foreach ($place in @(@('label', [int]($bounds.Left + 30)), @('control', [int]($box.Left + $box.Width / 2)))) {
             Move-Mouse ([int]$bounds.Left + 5) ([int]$bounds.Top - 40)
             Start-Sleep -Milliseconds 700
-            Move-Mouse $place[1] $y
+            # A few small moves, like a hand on the mouse: Windows sometimes
+            # drops a single simulated one.
             $text = ''
-            for ($i = 0; $i -lt 16 -and -not $text; $i++) { Start-Sleep -Milliseconds 250; $text = Get-Tooltip }
+            for ($i = 0; $i -lt 24 -and -not $text; $i++) {
+                Move-Mouse ($place[1] + $i % 3) $y
+                Start-Sleep -Milliseconds 250
+                $text = Get-Tooltip
+            }
             Write-Host "$($setting[1]) [$($place[0])]: $text"
             if (-not $text) { $problems += "$($setting[1]): no tooltip over the $($place[0])" }
             if ($place[0] -eq 'control') { Save-Screen ('tooltip-{0:00}' -f $number) }
