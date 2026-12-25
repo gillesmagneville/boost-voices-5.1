@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [1.6.1] - 2026-12-25
+
 ### Modifié
 
 - **ffmpeg sans libdvdcss** : le ffmpeg fourni avec l'AppImage et avec la version Windows ne contient plus cette bibliothèque, qui déchiffre les DVD protégés et dont le programme ne se servait pas. Le son et les formats lus ne changent pas. Le paquet `.deb` utilise toujours le ffmpeg du système.
