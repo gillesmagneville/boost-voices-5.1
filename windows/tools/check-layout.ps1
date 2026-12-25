@@ -51,12 +51,30 @@ function Get-Form($window) {
 function Test-Scrolls($form) {
     $form.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).Current.VerticallyScrollable
 }
-# The third column is right of the sliders, or below them.
-function Test-ThreeColumns($form) {
-    $sliders = @($form.FindAll($descendants, (OfType 'Slider')) | ForEach-Object { $_.Current.BoundingRectangle })
-    $combos = @($form.FindAll($descendants, (OfType 'ComboBox')) | ForEach-Object { $_.Current.BoundingRectangle })
-    # The quality of the separation, the last one.
-    $combos[-1].Left -gt ($sliders | Measure-Object -Property Right -Maximum).Maximum
+# Where the elements of a kind are on the screen. Those scrolled out of sight
+# have no place: they are left out.
+function Get-Places($form, [string] $type) {
+    $form.FindAll($descendants, (OfType $type)) | ForEach-Object { $_.Current.BoundingRectangle } |
+        Where-Object { -not $_.IsEmpty -and $_.Width -gt 0 -and $_.Height -gt 0 }
+}
+# The third column ends with the quality of the separation, the last list of the
+# form: right of every slider ('right'), or under them ('below').
+function Get-ThirdColumn($form) {
+    if (Test-Scrolls $form) {
+        $scroll = $form.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        $scroll.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
+        Start-Sleep -Seconds 1
+    }
+    $last = @($form.FindAll($descendants, (OfType 'ComboBox')))[-1].Current.BoundingRectangle
+    $sliders = @(Get-Places $form 'Slider')
+    $area = $form.Current.BoundingRectangle
+    Write-Host "quality list: $last; sliders in sight: $($sliders.Count); form: $area"
+    if ($last.IsEmpty -or $last.Width -le 0) { return 'out of sight' }
+    if ($last.Right -gt $area.Right) { return 'cut' }
+    if (-not $sliders) { return 'below' }
+    if ($last.Left -gt ($sliders | Measure-Object -Property Right -Maximum).Maximum) { return 'right' }
+    if ($last.Top -ge ($sliders | Measure-Object -Property Bottom -Maximum).Maximum) { return 'below' }
+    'over the sliders'
 }
 
 # The texts the window shows: labels, buttons and boxes of the settings, every
@@ -101,7 +119,7 @@ foreach ($language in 'en', 'fr', 'de', 'es') {
         Start-Sleep -Seconds 2
         Save-Screen "layout-$language"
         Check "${language}: every setting is visible without scrolling" (-not (Test-Scrolls $form))
-        Check "${language}: three columns" (Test-ThreeColumns $form)
+        Check "${language}: three columns" ((Get-ThirdColumn $form) -eq 'right')
         Check "${language}: the channels are named in this language" ($null -ne $form.FindFirst($descendants, (New-Condition $A::NameProperty $frontLeft[$language])))
         if ($language -ne 'en') {
             $table = (& $engine strings --language $language | ConvertFrom-Json -AsHashtable).strings
@@ -116,12 +134,12 @@ foreach ($language in 'en', 'fr', 'de', 'es') {
         $transform = $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
         $transform.Resize(1000, 700)
         Start-Sleep -Seconds 1
-        Save-Screen "layout-$language-narrow"
-        Check "${language}: the third column is below in a narrow window" (-not (Test-ThreeColumns $form))
         Check "${language}: the settings scroll in a low window" (Test-Scrolls $form)
+        Check "${language}: the third column is below in a narrow window" ((Get-ThirdColumn $form) -eq 'below')
+        Save-Screen "layout-$language-narrow"
         $transform.Resize(1360, 900)
         Start-Sleep -Seconds 1
-        Check "${language}: three columns again" (Test-ThreeColumns $form)
+        Check "${language}: three columns again" ((Get-ThirdColumn $form) -eq 'right')
     }
     catch {
         Save-Screen "layout-$language-failure"
