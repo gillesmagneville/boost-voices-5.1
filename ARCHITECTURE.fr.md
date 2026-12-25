@@ -128,14 +128,20 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | Commande | Écrit |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "default_track_title", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {anglais: traduction}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
 | `prepare FILM --track N` | des événements, puis `{"event":"done"}` |
 | `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
 | `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
 | `export FILM --track N [--out FICHIER]` | des événements, puis `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
+| `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}` : les films qui ont encore des fichiers de travail |
+| `clean-work-files --dir DOSSIER…` | `{"event":"done"}` ; seuls les dossiers donnés par `work-files` sont supprimés |
+
+Dès que `prepare` ou `export` a commencé sur un film, le moteur utilise les
+réglages du début (`run.json`, donnés par `probe` dans `locked_settings`),
+quoi que dise `--settings`, jusqu'au nettoyage de ses fichiers de travail.
 
 Chaque commande de tâche accepte aussi `--settings FICHIER` (la fenêtre y
 enregistre d'abord ses réglages) et `--language L`. Pendant une tâche :
