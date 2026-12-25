@@ -9,6 +9,7 @@ mod settings;
 mod stft;
 mod thumbs;
 mod ui;
+mod work;
 
 /// Version from the VERSION file (bumped by build-deb.sh).
 /// Version: the VERSION file, or BOOST_VOICES_VERSION at build time (the

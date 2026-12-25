@@ -23,7 +23,7 @@ windows/              the Windows program: Rust engine + C# WinUI 3 window
   app/                  BoostVoices (window), BoostVoices.Core (+ .Tests)
   installer/            installer.nsi (NSIS)
   docs/                 the manual of the Windows version (fr, en, de, es)
-  tools/                fetch-runtime.sh, check-install.ps1
+  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-lock.ps1
   build-installer.sh
 assets/icons/         the icon (SVG + PNG 16…512), shared
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
@@ -41,6 +41,7 @@ The audio processing is the same Rust code on both systems:
 | `pipeline.rs` | The whole processing (`Job`): extraction, separation call, Centre graph (`centre_graph`, `eq_filter`), loudness (cached in `sonie.txt`), ducking, pseudo 5.1 for stereo/mono (`upmix_graph`), final levels, export, excerpt |
 | `separate.rs` | ONNX Runtime: CUDA (Linux) or DirectML (Windows), opening the model on the graphics card or the processor (`Device` with the reason), block timing, the separation loop (model on its own thread, next block prepared meanwhile) |
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalised, centred), identical to `torch.stft` / `torch.istft` |
+| `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing |
 | `dsp.rs` | Auto Duck and the look-ahead peak limiter |
 | `ffmpeg.rs` | Finding ffmpeg / ffprobe / ffplay (bundled first, then `PATH`), probing the film, running ffmpeg with progress |
 
@@ -109,6 +110,7 @@ Two separate programs, on purpose, as in Planche-Contact for Windows:
 | `pipeline.rs` | The whole processing (`Job`): extraction, separation, Centre graph, loudness, ducking, final levels, export, excerpt | `src/pipeline.rs` (identical) |
 | `separate.rs` | ONNX Runtime: DirectML (Windows) or CUDA (Linux), block timing, separation loop | `src/separate.rs` (identical) |
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, look-ahead limiter | identical |
+| `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing | identical |
 | `ffmpeg.rs` | Finding and running ffmpeg / ffprobe | identical |
 | `settings.rs` | `Settings` (every adjustable value), `%APPDATA%\boost-voices\config\settings.json` | identical, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Translations: English text is the key; `fr.rs`, `de.rs`, `es.rs` | identical, plus `table()`; the test also scans `app\*.cs` |
@@ -122,13 +124,19 @@ and by `build-installer.sh`).
 | Command | Writes |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "default_track_title", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {english: translation}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
 | `prepare FILM --track N` | events, then `{"event":"done"}` |
 | `preview FILM --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files) |
 | `export FILM --track N [--out FILE]` | events, then `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
+| `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}`: the films that still have work files |
+| `clean-work-files --dir FOLDER…` | `{"event":"done"}`; only folders listed by `work-files` are deleted |
+
+Once `prepare` or `export` has begun on a film, the engine uses the settings
+it began with (`run.json`, given as `locked_settings` by `probe`), whatever
+`--settings` says, until its work files are cleaned up.
 
 Every task command also takes `--settings FILE` (the window saves its
 settings there first) and `--language L`. While a task runs:
@@ -178,7 +186,7 @@ shortcut and the *Settings › Apps* entry.
 
 | When you change… | …also change |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `work.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | the other system's file, keeping its own additions |
 | a setting (`Settings`) | the Linux window (`ui.rs`), the Windows window (`MainWindow.cs`, advanced settings), the manuals of both systems |
 | an event or a command of the Windows engine | `EngineEvent.cs`, `EngineRunner.cs`, the tests, this document |

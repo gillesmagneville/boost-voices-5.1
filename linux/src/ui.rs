@@ -4,7 +4,7 @@ use crate::ffmpeg::{self, MediaInfo};
 use crate::i18n::{t, tf};
 use crate::pipeline::{self, Job, Progress};
 use crate::settings::{Bitrate, Codec, Precision, Settings, channel_names};
-use crate::{ensure_ort, hms, version};
+use crate::{ensure_ort, hms, version, work};
 use anyhow::Result;
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -39,7 +39,11 @@ enum Task {
 }
 
 struct State {
+    /// The settings in use: the user's own or, for a film whose processing
+    /// has begun, those of that film (see `update_lock`).
     settings: Settings,
+    /// The user's own settings while those of a film are in use.
+    own: Option<Settings>,
     input: Option<PathBuf>,
     info: Option<MediaInfo>,
     output: Option<PathBuf>,
@@ -49,6 +53,26 @@ struct State {
     previews: Option<(PathBuf, PathBuf)>,
     player: Option<Child>,
     loading: bool,
+    /// The window may close.
+    quit: bool,
+}
+
+impl State {
+    fn locked(&self) -> bool {
+        self.own.is_some()
+    }
+    /// Saves the user's own settings, never those of a film in progress.
+    fn save_settings(&self) {
+        self.own.as_ref().unwrap_or(&self.settings).save();
+    }
+    /// Changes a preference, which does not depend on the film.
+    fn set_preference(&mut self, change: impl Fn(&mut Settings)) {
+        change(&mut self.settings);
+        if let Some(own) = &mut self.own {
+            change(own);
+        }
+        self.save_settings();
+    }
 }
 
 /// Every widget whose value is read or changed after construction.
@@ -92,7 +116,21 @@ struct W {
     status: gtk::Label,
     bar: gtk::ProgressBar,
     log: gtk::TextView,
+    lock_note: gtk::Label,
+    /// Usable except during a processing.
     inputs: Vec<gtk::Widget>,
+    /// The settings: also locked once the processing of the film has begun.
+    tunables: Vec<gtk::Widget>,
+}
+
+/// Why the settings of a film are locked, and how to unlock them.
+fn lock_note() -> String {
+    format!(
+        "🔒 {}",
+        t(
+            "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+        )
+    )
 }
 
 type App = Rc<(W, RefCell<State>)>;
@@ -237,8 +275,13 @@ fn db_scale(min: f64, max: f64, step: f64, value: f64, unit: &'static str) -> gt
     s.set_value_pos(gtk::PositionType::Right);
     s.set_hexpand(true);
     s.set_width_request(120);
-    s.set_digits(if step < 1.0 { 1 } else { 0 });
-    s.set_format_value_func(move |_, v| format!("{v:.1} {unit}"));
+    let digits = match step {
+        s if s < 0.1 => 2,
+        s if s < 1.0 => 1,
+        _ => 0,
+    };
+    s.set_digits(digits);
+    s.set_format_value_func(move |_, v| format!("{v:.0$} {unit}", digits as usize));
     s
 }
 
@@ -448,7 +491,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             &tf("{name}:", &[("name", name)]),
             &sc,
             t(
-                "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged.",
+                "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged. Above 0 dB the channel is made louder; a safety limiter then keeps it from clipping, but loud scenes may sound crushed.",
             ),
         );
         finals.push(sc);
@@ -566,22 +609,22 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
-    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file (the voice separation is done first if needed).")));
+    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.")));
     let prepare = gtk::Button::with_label(t("Prepare"));
     prepare.set_tooltip_text(Some(t(
-        "AI voice separation: the longest step, done once per film",
+        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
     )));
     let stop = gtk::Button::with_label(t("Stop"));
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
-    advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder.")));
+    advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track, work folder, and where the separation model is.")));
     let results = gtk::Button::with_label(t("Show the result"));
     results.set_tooltip_text(Some(t(
         "Opens the folder of the file produced by the last export.",
     )));
     let clean = gtk::Button::with_label(t("Clean up"));
     clean.set_tooltip_text(Some(t(
-        "Delete this film's work files (about 5 GB for 2 hours)",
+        "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
     )));
     let quit = gtk::Button::with_label(t("Quit"));
     for b in [&start, &prepare, &stop, &advanced, &results, &clean] {
@@ -597,6 +640,11 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     bottom.set_margin_bottom(14);
     bottom.set_margin_start(20);
     bottom.set_margin_end(20);
+    // Says why the settings are greyed out, and how to change them.
+    let lock_note = label("");
+    lock_note.set_wrap(true);
+    lock_note.set_visible(false);
+    bottom.append(&lock_note);
     bottom.append(&btns);
     let status = gtk::Label::new(None);
     status.set_wrap(true);
@@ -630,7 +678,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let scroll = gtk::ScrolledWindow::builder()
         .child(&log)
         .vexpand(true)
-        .min_content_height(120)
+        .min_content_height(74)
         .build();
     bottom.append(&scroll);
 
@@ -660,6 +708,10 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         track.clone().upcast(),
         output.clone().upcast(),
         out_btn.clone().upcast(),
+        preview_pos.clone().upcast(),
+        advanced.clone().upcast(),
+    ];
+    let mut tunables: Vec<gtk::Widget> = vec![
         ambiance.clone().upcast(),
         eq.clone().upcast(),
         eq_strength.clone().upcast(),
@@ -672,13 +724,10 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         quality.clone().upcast(),
         gpu.clone().upcast(),
         keep.clone().upcast(),
-        preview_pos.clone().upcast(),
-        advanced.clone().upcast(),
         save_defaults.clone().upcast(),
         reset.clone().upcast(),
     ];
-    let mut inputs = inputs;
-    inputs.extend(finals.iter().map(|f| f.clone().upcast::<gtk::Widget>()));
+    tunables.extend(finals.iter().map(|f| f.clone().upcast::<gtk::Widget>()));
 
     let w = W {
         window: window.clone(),
@@ -720,10 +769,13 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         status,
         bar,
         log,
+        lock_note,
         inputs,
+        tunables,
     };
     let st = State {
         settings: s,
+        own: None,
         input: None,
         info: None,
         output: None,
@@ -733,6 +785,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         previews: None,
         player: None,
         loading: false,
+        quit: false,
     };
     let a: App = Rc::new((w, RefCell::new(st)));
 
@@ -835,8 +888,7 @@ fn preferences_dialog(a: &App) {
             read_settings(&a);
             let mut st = a.1.borrow_mut();
             if st.settings.language != code {
-                st.settings.language = code.to_string();
-                st.settings.save();
+                st.set_preference(|s| s.language = code.to_string());
                 notice.set_visible(true);
             }
         });
@@ -863,8 +915,7 @@ fn preferences_dialog(a: &App) {
             read_settings(&a);
             let mut st = a.1.borrow_mut();
             if st.settings.theme != theme {
-                st.settings.theme = theme.to_string();
-                st.settings.save();
+                st.set_preference(|s| s.theme = theme.to_string());
             }
         });
     }
@@ -877,6 +928,8 @@ fn preferences_dialog(a: &App) {
     let cur = a.1.borrow().settings.precision;
     pdd.set_selected(Precision::ALL.iter().position(|p| *p == cur).unwrap_or(0) as u32);
     pdd.set_hexpand(true);
+    // It changes the sound: locked like the settings of the film.
+    pdd.set_sensitive(!a.1.borrow().locked() && a.1.borrow().running.is_none());
     tip(
         &[prec_label.upcast_ref(), pdd.upcast_ref()],
         t(
@@ -939,7 +992,7 @@ fn preferences_dialog(a: &App) {
             let mut st = a.1.borrow_mut();
             if st.settings.precision != p {
                 st.settings.precision = p;
-                st.settings.save();
+                st.save_settings();
             }
         });
     }
@@ -1167,6 +1220,15 @@ fn read_settings(a: &App) {
     if st.loading {
         return;
     }
+    let out = w.output.text().to_string();
+    st.output = if out.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(out))
+    };
+    if st.locked() {
+        return;
+    }
     let s = &mut st.settings;
     s.ambiance_db = w.ambiance.value() as f32;
     s.eq_enabled = w.eq.is_active();
@@ -1186,12 +1248,48 @@ fn read_settings(a: &App) {
     s.keep_original_audio = w.keep.is_active();
     s.forced_subtitles = w.forced_subs.is_active();
     s.keep_other_subtitles = w.keep_subs.is_active();
-    let out = w.output.text().to_string();
-    st.output = if out.is_empty() {
-        None
-    } else {
-        Some(PathBuf::from(out))
+}
+
+/// One film, one set of settings: once the processing of the film has begun,
+/// the window shows the settings it began with, locked, until its work files
+/// are cleaned up. The user's own settings come back with another film.
+fn update_lock(a: &App) {
+    read_settings(a);
+    let dir = {
+        let st = a.1.borrow();
+        let stream = st
+            .info
+            .as_ref()
+            .and_then(|i| i.audio.get(a.0.track.selected() as usize));
+        match (&st.input, &st.info, stream) {
+            (Some(input), Some(info), Some(stream)) => Some(
+                Job {
+                    input: input.clone(),
+                    info: info.clone(),
+                    stream: stream.clone(),
+                    output: PathBuf::new(),
+                    settings: st.settings.clone(),
+                }
+                .work_dir(),
+            ),
+            _ => None,
+        }
     };
+    let shown = {
+        let mut st = a.1.borrow_mut();
+        match dir.and_then(|d| work::remembered(&d, &st.settings)) {
+            Some(film) => {
+                let current = std::mem::replace(&mut st.settings, film);
+                st.own.get_or_insert(current);
+            }
+            None => match st.own.take() {
+                Some(own) => st.settings = own,
+                None => return,
+            },
+        }
+        st.settings.clone()
+    };
+    load_settings_into_widgets(a, &shown);
 }
 
 fn load_settings_into_widgets(a: &App, s: &Settings) {
@@ -1273,6 +1371,8 @@ fn open_film(a: &App, p: PathBuf) {
             st.input = Some(p);
             st.output = Some(out);
             st.previews = None;
+            drop(st);
+            update_lock(a);
         }
         Err(e) => set_status(a, &format!("{e:#}"), true),
     }
@@ -1291,10 +1391,11 @@ fn upmix_note(channels: u32) -> &'static str {
 /// Enables / disables widgets from the current state.
 fn refresh(a: &App) {
     let w = &a.0;
-    let (busy, has_job, has_prev) = {
+    let (busy, locked, has_job, has_prev) = {
         let st = a.1.borrow();
         (
             st.running.is_some(),
+            st.locked(),
             st.info
                 .as_ref()
                 .map(|i| i.audio.iter().any(|t| t.usable()))
@@ -1304,14 +1405,24 @@ fn refresh(a: &App) {
     };
     let sep_done = !busy
         && job(a)
-            .map(|j| j.work_dir().join("separation.ok").exists())
+            .map(|j| work::separated(&j.work_dir()))
             .unwrap_or(false);
     for i in &w.inputs {
         i.set_sensitive(!busy);
     }
+    let tunable = !busy && !locked;
+    for i in &w.tunables {
+        i.set_sensitive(tunable);
+    }
+    w.lock_note.set_visible(!tunable);
+    w.lock_note.set_text(&if busy {
+        format!("🔒 {}", t("Settings locked while the processing runs."))
+    } else {
+        lock_note()
+    });
     // FLAC is lossless: it has no bit rate to choose.
     w.bitrate
-        .set_sensitive(!busy && w.codec.selected() as usize != codec_index(Codec::Flac));
+        .set_sensitive(tunable && w.codec.selected() as usize != codec_index(Codec::Flac));
     // The choices about the subtitles only mean something for a film that
     // has forced ones; with no film yet, they can be set for the defaults.
     let (has_forced, note) = match &a.1.borrow().info {
@@ -1321,9 +1432,9 @@ fn refresh(a: &App) {
         }
         None => (true, String::new()),
     };
-    w.forced_subs.set_sensitive(!busy && has_forced);
+    w.forced_subs.set_sensitive(tunable && has_forced);
     w.keep_subs
-        .set_sensitive(!busy && has_forced && w.forced_subs.is_active());
+        .set_sensitive(tunable && has_forced && w.forced_subs.is_active());
     w.subs_note.set_text(&note);
     w.subs_note.set_tooltip_text(Some(&note));
     w.start.set_sensitive(!busy && has_job);
@@ -1391,7 +1502,7 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
     stop_player(a);
     {
         let mut st = a.1.borrow_mut();
-        st.settings.save();
+        st.save_settings();
         st.progress = Progress::default();
         st.log_len = 0;
     }
@@ -1421,10 +1532,7 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
                         &[("button", &t("Start the export"))],
                     )
                 ));
-                Ok(
-                    t("Separation ready: listen to excerpts, adjust, then start the export.")
-                        .into(),
-                )
+                Ok(t("Separation ready: listen to an excerpt, then start the export.").into())
             }
             Task::Preview => {
                 let (o, p) = pipeline::preview(&job, pos, 30.0, &progress)?;
@@ -1555,6 +1663,7 @@ fn tick(a: &App) {
                 set_status(a, &msg, true);
             }
         }
+        update_lock(a);
         refresh(a);
     }
 }
@@ -1590,7 +1699,7 @@ fn stop_player(a: &App) {
 /// typed while the search has the results selected goes to the search.
 #[allow(deprecated)]
 fn file_chooser(
-    parent: &gtk::ApplicationWindow,
+    parent: &impl IsA<gtk::Window>,
     title: &str,
     action: gtk::FileChooserAction,
     accept: &str,
@@ -1870,6 +1979,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
                     .as_ref()
                     .and_then(|i| i.audio.get(d.selected() as usize).cloned());
             if a.1.borrow().running.is_none() {
+                update_lock(&a);
                 match chosen {
                     Some(tr) if tr.is_upmix() => set_status(&a, upmix_note(tr.channels), false),
                     Some(tr) if tr.usable() => set_status(&a, "", false),
@@ -1992,7 +2102,15 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         w.clean.connect_clicked(move |_| {
             if let Some(j) = job(&a) {
                 let result = pipeline::clean(&j);
-                a.1.borrow_mut().previews = None;
+                {
+                    let mut st = a.1.borrow_mut();
+                    st.previews = None;
+                    // The settings of the film stay in the window, now
+                    // unlocked: usually only one of them is to be changed.
+                    if result.is_ok() {
+                        st.own = None;
+                    }
+                }
                 refresh(&a);
                 match result {
                     Ok(()) => {
@@ -2026,41 +2144,202 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     {
         let a = a.clone();
-        // Closing during a processing asks first; "Quit" closes again with
-        // this flag set.
-        let confirmed = Rc::new(std::cell::Cell::new(false));
-        w.window.connect_close_request(move |win| {
-            if a.1.borrow().running.is_some() && !confirmed.get() {
-                let dlg = gtk::AlertDialog::builder()
-                    .modal(true)
-                    .message(t("A processing is running"))
-                    .detail(t(
-                        "If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time.",
-                    ))
-                    .buttons([t("Continue the processing"), t("Quit")])
-                    .cancel_button(0)
-                    .default_button(0)
-                    .build();
-                let confirmed = confirmed.clone();
-                let w2 = win.clone();
-                dlg.choose(Some(win), None::<&gio::Cancellable>, move |r| {
-                    if matches!(r, Ok(1)) {
-                        confirmed.set(true);
-                        w2.close();
-                    }
-                });
-                return glib::Propagation::Stop;
+        w.window.connect_close_request(move |_| {
+            if a.1.borrow().quit {
+                return glib::Propagation::Proceed;
             }
-            read_settings(&a);
-            a.1.borrow().settings.save();
+            if a.1.borrow().running.is_some() {
+                confirm_stop_and_quit(&a);
+            } else {
+                offer_clean_up_and_quit(&a);
+            }
+            glib::Propagation::Stop
+        });
+    }
+}
+
+/// Closing during a processing asks first, stops it, then goes on closing.
+fn confirm_stop_and_quit(a: &App) {
+    let dlg = gtk::AlertDialog::builder()
+        .modal(true)
+        .message(t("A processing is running"))
+        .detail(t(
+            "If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time.",
+        ))
+        .buttons([t("Continue the processing"), t("Quit")])
+        .cancel_button(0)
+        .default_button(0)
+        .build();
+    let a = a.clone();
+    dlg.choose(
+        Some(&a.0.window.clone()),
+        None::<&gio::Cancellable>,
+        move |r| {
+            if !matches!(r, Ok(1)) {
+                return;
+            }
             a.1.borrow()
                 .progress
                 .cancel
                 .store(true, std::sync::atomic::Ordering::Relaxed);
-            stop_player(&a);
-            glib::Propagation::Proceed
+            set_status(&a, t("Stopping…"), false);
+            // `tick` notices the end of the task.
+            glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+                if a.1.borrow().running.is_some() {
+                    return glib::ControlFlow::Continue;
+                }
+                offer_clean_up_and_quit(&a);
+                glib::ControlFlow::Break
+            });
+        },
+    );
+}
+
+fn quit_now(a: &App) {
+    read_settings(a);
+    a.1.borrow().save_settings();
+    stop_player(a);
+    a.1.borrow_mut().quit = true;
+    a.0.window.close();
+}
+
+/// Before quitting, offers to delete the work files left in the work folder:
+/// ticked for the films that need them no more.
+fn offer_clean_up_and_quit(a: &App) {
+    let root = a.1.borrow().settings.work_dir.clone();
+    let films = work::list(&root);
+    if films.is_empty() {
+        return quit_now(a);
+    }
+    let win = gtk::Window::builder()
+        .title(t("Clean up the work files?"))
+        .transient_for(&a.0.window)
+        .modal(true)
+        .default_width(640)
+        .build();
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    content.set_margin_top(16);
+    content.set_margin_bottom(16);
+    content.set_margin_start(16);
+    content.set_margin_end(16);
+    let paragraph = |text: &str| {
+        let l = label(text);
+        l.set_wrap(true);
+        l.set_max_width_chars(70);
+        l
+    };
+    content.append(&paragraph(t(
+        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
+    )));
+    let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let checks: Vec<(gtk::CheckButton, PathBuf)> = films
+        .iter()
+        .map(|f| {
+            let c = gtk::CheckButton::new();
+            c.set_child(Some(&paragraph(&f.describe())));
+            c.set_active(f.finished());
+            list.append(&c);
+            (c, f.dir.clone())
+        })
+        .collect();
+    content.append(
+        &gtk::ScrolledWindow::builder()
+            .child(&list)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
+            .max_content_height(300)
+            .build(),
+    );
+    content.append(&paragraph(t(
+        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+    )));
+    let cancel = gtk::Button::with_label(t("Cancel"));
+    let leave = gtk::Button::with_label(t("Quit without cleaning up"));
+    let clean = gtk::Button::with_label(t("Clean up and quit"));
+    clean.add_css_class("suggested-action");
+    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    buttons.set_halign(gtk::Align::End);
+    for b in [&cancel, &leave, &clean] {
+        buttons.append(b);
+    }
+    content.append(&buttons);
+    win.set_child(Some(&content));
+    let checks = Rc::new(checks);
+    let update = {
+        let (checks, clean) = (checks.clone(), clean.clone());
+        move || clean.set_sensitive(checks.iter().any(|(c, _)| c.is_active()))
+    };
+    update();
+    for (c, _) in checks.iter() {
+        let update = update.clone();
+        c.connect_toggled(move |_| update());
+    }
+    {
+        let win = win.clone();
+        cancel.connect_clicked(move |_| win.close());
+    }
+    {
+        let (a, win) = (a.clone(), win.clone());
+        leave.connect_clicked(move |_| {
+            win.destroy();
+            quit_now(&a);
         });
     }
+    {
+        let (a, win) = (a.clone(), win.clone());
+        clean.connect_clicked(move |_| {
+            let dirs: Vec<PathBuf> = checks
+                .iter()
+                .filter(|(c, _)| c.is_active())
+                .map(|(_, d)| d.clone())
+                .collect();
+            win.destroy();
+            match work::clean(&root, &dirs) {
+                Ok(()) => quit_now(&a),
+                Err(e) => {
+                    update_lock(&a);
+                    refresh(&a);
+                    let err = format!("{e:#}");
+                    set_status(
+                        &a,
+                        &tf(
+                            "The work files could not be deleted: {err}",
+                            &[("err", &err)],
+                        ),
+                        true,
+                    );
+                }
+            }
+        });
+    }
+    win.present();
+}
+
+/// Lets the user choose a folder, shown in `field`; starts in the current one
+/// (or in its closest parent that exists: it is only created when used).
+#[allow(deprecated)]
+fn choose_folder(parent: &gtk::Window, field: &gtk::Entry) {
+    let dlg = file_chooser(
+        parent,
+        t("Choose the work folder"),
+        gtk::FileChooserAction::SelectFolder,
+        t("Choose the work folder"),
+    );
+    let current = PathBuf::from(field.text().to_string());
+    if let Some(d) = current.ancestors().find(|d| d.is_dir()) {
+        let _ = dlg.set_current_folder(Some(&gio::File::for_path(d)));
+    }
+    let field = field.clone();
+    dlg.connect_response(move |d, r| {
+        let path = (r == gtk::ResponseType::Accept)
+            .then(|| d.file().and_then(|f| f.path()))
+            .flatten();
+        d.destroy();
+        if let Some(p) = path {
+            field.set_text(&p.to_string_lossy());
+        }
+    });
+    dlg.present();
 }
 
 fn advanced_dialog(a: &App) {
@@ -2070,7 +2349,7 @@ fn advanced_dialog(a: &App) {
         .title(t("Advanced settings"))
         .transient_for(&a.0.window)
         .modal(true)
-        .default_width(620)
+        .default_width(960)
         .build();
     let g = gtk::Grid::builder()
         .row_spacing(6)
@@ -2080,84 +2359,118 @@ fn advanced_dialog(a: &App) {
         .margin_start(16)
         .margin_end(16)
         .build();
-    let mut r = 0;
-    let mut add = |text: &str, w: &gtk::Widget, tip_text: &str| {
+    let r = std::cell::Cell::new(0);
+    // Settings of a film whose processing has begun: shown, not changed.
+    let locked = a.1.borrow().locked();
+    if locked {
+        let note = label(&lock_note());
+        note.set_wrap(true);
+        g.attach(&note, 0, 0, 2, 1);
+        r.set(1);
+    }
+    let section = |text: &str| {
+        g.attach(&title(text), 0, r.get(), 2, 1);
+        r.set(r.get() + 1);
+    };
+    let add = |text: &str, w: &gtk::Widget, tip_text: &str| {
         let l = label(text);
         tip(&[l.upcast_ref(), w], tip_text);
-        g.attach(&l, 0, r, 1, 1);
-        g.attach(w, 1, r, 1, 1);
-        r += 1;
+        w.set_sensitive(!locked);
+        g.attach(&l, 0, r.get(), 1, 1);
+        g.attach(w, 1, r.get(), 1, 1);
+        r.set(r.get() + 1);
     };
+    section(t("Voice (when “Even voice level” is ticked)"));
     let l1 = db_scale(-40.0, -10.0, 0.5, s.loudness1_lufs as f64, "LUFS");
     add(
         t("Voice loudness before compression:"),
         l1.upcast_ref(),
-        t("Voice loudness aimed at before the compressor (average over the whole film)."),
+        t(
+            "Average loudness given to the voice before the compressor. Higher: the voice is compressed more, its level is more even. Lower: it is compressed less. Original value: −23 LUFS.",
+        ),
     );
     let ct = db_scale(-60.0, 0.0, 0.5, s.comp_threshold_db as f64, "dB");
     add(
         t("Compressor threshold:"),
         ct.upcast_ref(),
-        t("Level above which the compressor reduces the voice."),
+        t(
+            "Level above which the compressor holds the voice back. Lower: quiet and loud lines come closer together. Higher: only the loudest lines are held back. Original value: −30 dB.",
+        ),
     );
     let cr = db_scale(1.0, 10.0, 0.1, s.comp_ratio as f64, ": 1");
     add(
         t("Compression ratio:"),
         cr.upcast_ref(),
         t(
-            "How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.",
+            "How strongly the voice is held back above the threshold: at 3 : 1, a line 3 dB louder comes out only 1 dB louder. 1 : 1 = no compression; very high, the voice loses its natural variations. Original value: 3 : 1.",
         ),
     );
     let ca = db_scale(1.0, 100.0, 1.0, s.comp_attack_ms as f64, "ms");
     add(
         t("Attack:"),
         ca.upcast_ref(),
-        t("How fast the compressor reacts when the voice gets louder."),
+        t(
+            "Time the compressor takes to react when the voice gets louder. Shorter: shouts are held back at once, but words can sound dull. Longer: words keep their bite, but the start of a shout gets through. Original value: 15 ms.",
+        ),
     );
     let crl = db_scale(20.0, 1000.0, 10.0, s.comp_release_ms as f64, "ms");
     add(
         t("Release:"),
         crl.upcast_ref(),
-        t("How fast the compressor lets go when the voice gets quieter."),
+        t(
+            "Time the compressor takes to let go when the voice gets quieter. Too short: the level wavers between words. Too long: a quiet line right after a shout stays too quiet. Original value: 250 ms.",
+        ),
     );
     let l2 = db_scale(-40.0, -10.0, 0.5, s.loudness2_lufs as f64, "LUFS");
     add(
         t("Final voice loudness:"),
         l2.upcast_ref(),
-        t("Voice loudness aimed at after the compressor."),
+        t(
+            "Average loudness given to the voice after the compressor: the main setting for the volume of the dialogue. Raise it by 1 or 2 dB if the voices are still too quiet, lower it if they are too loud. Original value: −18 LUFS.",
+        ),
     );
     let vl = db_scale(-12.0, 0.0, 0.5, s.voice_limit_db as f64, "dB");
     add(
         t("Voice limiter threshold:"),
         vl.upcast_ref(),
         t(
-            "Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.",
+            "Voice peaks above this level are held back; the whole voice is then moved so that this level becomes the “Voice peak level”. Lower: a louder, denser voice, crushed if too low. Original value: −3 dB.",
         ),
     );
     let vc = db_scale(-6.0, 0.0, 0.1, s.voice_ceiling_db as f64, "dB");
     add(
         t("Voice peak level:"),
         vc.upcast_ref(),
-        t("Highest peak of the processed voice."),
+        t(
+            "Highest peak of the processed voice. The whole voice moves with it: 1 dB lower here makes the dialogue 1 dB quieter. Original value: −1 dB.",
+        ),
     );
+    section(t("Ducking (when “Enable ducking” is ticked)"));
     let mp = db_scale(0.2, 5.0, 0.1, s.duck_max_pause as f64, "s");
     add(
         t("Ducking: longest pause within dialogue:"),
         mp.upcast_ref(),
-        t("Silences between lines shorter than this do not raise the ambiance again."),
+        t(
+            "Longest silence between two lines during which the ambiance stays lowered. Longer: it stays low through the whole conversation. Shorter: it comes back up in each pause and may seem to pump. Original value: 1.5 s.",
+        ),
     );
     let fd = db_scale(0.0, 2.0, 0.05, s.duck_fade_down as f64, "s");
     add(
         t("Ducking: fade-down time:"),
         fd.upcast_ref(),
-        t("Time taken to lower the ambiance when speech starts."),
+        t(
+            "Time the ambiance takes to go down, just before the first word. Shorter: a more abrupt drop. Longer: a gentler drop, which starts earlier. Original value: 0.4 s.",
+        ),
     );
     let fu = db_scale(0.0, 2.0, 0.05, s.duck_fade_up as f64, "s");
     add(
         t("Ducking: fade-up time:"),
         fu.upcast_ref(),
-        t("Time taken to raise the ambiance again after the speech."),
+        t(
+            "Time the ambiance takes to come back up after the last word. Shorter: a more abrupt return. Longer: a gentler, less noticeable one. Original value: 0.5 s.",
+        ),
     );
+    section(t("New track and folders"));
     let title_e = gtk::Entry::builder()
         .text(s.track_title())
         .hexpand(true)
@@ -2165,28 +2478,79 @@ fn advanced_dialog(a: &App) {
     add(
         t("Name of the new track:"),
         title_e.upcast_ref(),
-        t("Name of the new audio track, shown by players."),
+        t(
+            "Name of the new audio track, shown in the audio menu of players. If you empty this field, the program's own name is used again.",
+        ),
     );
+    // Chosen in a dialog, never typed: the field only shows the folder.
     let work_e = gtk::Entry::builder()
         .text(s.work_dir.to_string_lossy().as_ref())
+        .editable(false)
+        .hexpand(true)
+        .build();
+    let work_btn = gtk::Button::with_label(t("Choose…"));
+    let work_default = gtk::Button::with_label(t("Default folder"));
+    let work_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    work_row.append(&work_e);
+    work_row.append(&work_btn);
+    work_row.append(&work_default);
+    add(
+        t("Work folder:"),
+        work_row.upcast_ref(),
+        t(
+            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
+        ),
+    );
+    work_btn.set_tooltip_text(Some(t("Opens a window to choose the work folder.")));
+    work_default.set_tooltip_text(Some(t(
+        "Goes back to the work folder the program uses when none is chosen.",
+    )));
+    {
+        let work_e = work_e.clone();
+        let win = win.clone();
+        work_btn.connect_clicked(move |_| choose_folder(&win, &work_e));
+    }
+    {
+        let work_e = work_e.clone();
+        work_default.connect_clicked(move |_| {
+            work_e.set_text(&crate::settings::default_work_dir().to_string_lossy());
+        });
+    }
+    // For information: the model is the one supplied with the program.
+    let model_e = gtk::Entry::builder()
+        .text(s.model_path.to_string_lossy().as_ref())
+        .editable(false)
         .hexpand(true)
         .build();
     add(
-        t("Work folder:"),
-        work_e.upcast_ref(),
+        t("Separation model:"),
+        model_e.upcast_ref(),
         t(
-            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
+            "The separation model used, supplied with the program. For information only: it cannot be changed. Its fp16 variants are in the same folder.",
         ),
     );
     let ok = gtk::Button::with_label(t("OK"));
     ok.add_css_class("suggested-action");
+    ok.set_sensitive(!locked);
     let cancel = gtk::Button::with_label(t("Cancel"));
     let bb = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     bb.set_halign(gtk::Align::End);
     bb.append(&cancel);
     bb.append(&ok);
-    g.attach(&bb, 0, r, 2, 1);
-    win.set_child(Some(&g));
+    // The settings scroll on a small screen; the buttons stay visible.
+    let scroll = gtk::ScrolledWindow::builder()
+        .child(&g)
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_height(true)
+        .vexpand(true)
+        .build();
+    bb.set_margin_top(10);
+    bb.set_margin_bottom(16);
+    bb.set_margin_end(16);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    content.append(&scroll);
+    content.append(&bb);
+    win.set_child(Some(&content));
     {
         let w2 = win.clone();
         cancel.connect_clicked(move |_| w2.close());
@@ -2216,8 +2580,9 @@ fn advanced_dialog(a: &App) {
                     title
                 };
                 s.work_dir = PathBuf::from(work_e.text().to_string());
-                s.save();
+                st.save_settings();
             }
+            update_lock(&a);
             refresh(&a);
             w2.close();
         });

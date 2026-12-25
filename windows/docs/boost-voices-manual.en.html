@@ -89,22 +89,35 @@
 <p>Hover over a setting or a button with the mouse to see a short explanation of it.</p>
 
 <h3>3.2 "Processing" tab</h3>
+<p><strong>A few words to understand the settings</strong></p>
+<table>
+<tr><th>Word</th><th>What it means</th></tr>
+<tr><td><strong>dB (decibel)</strong></td><td>A difference in volume. 0 dB = unchanged; −6 dB = half the amplitude; +3 dB is clearly heard. A negative value lowers the sound, a positive one raises it.</td></tr>
+<tr><td><strong>dBFS</strong></td><td>The level compared with the highest a digital sound can reach. 0 dBFS is that maximum: above it, the sound clips (it crackles).</td></tr>
+<tr><td><strong>LUFS (loudness)</strong></td><td>The average volume as the ear perceives it, over the whole duration. −18 LUFS is louder than −23 LUFS.</td></tr>
+<tr><td><strong>Peak</strong></td><td>The highest point of the sound at a given moment: a shout, an impact. Loudness is an average, the peak is a maximum.</td></tr>
+<tr><td><strong>Compressor</strong></td><td>Automatically lowers the voice when it gets loud. Loud and quiet lines come closer together.</td></tr>
+<tr><td><strong>Limiter</strong></td><td>A very strict compressor: it keeps the peaks from going above a given level.</td></tr>
+<tr><td><strong>Ambiance</strong></td><td>Everything that is not the voice: music, sound effects, crowds.</td></tr>
+<tr><td><strong>Ducking</strong></td><td>Automatically lowers the ambiance while someone speaks.</td></tr>
+</table>
+
 <table>
 <tr><th>Field / Option</th><th>Description</th></tr>
 <tr><td><strong>Film</strong> / <strong>Choose…</strong></td><td>The film to process. Its audio tracks are read at once.</td></tr>
 <tr><td><strong>Audio track</strong></td><td>The 5.1 track to process, when the film has several (languages). The first 5.1 track is selected automatically. The film's duration is shown on the right.</td></tr>
 <tr><td><strong>Output file</strong></td><td>By default, next to the film: "<code>Film name [voices+].mkv</code>". The "Choose…" button changes it. It must differ from the original film.</td></tr>
-<tr><td><strong>Ambiance kept in the Centre</strong></td><td>Level of the music and effects put back into the Centre after the separation (−40 to 0 dB, default <strong>−12 dB</strong>). −8 dB sounds more natural; −20 dB almost removes the ambiance from the Centre.</td></tr>
+<tr><td><strong>Ambiance kept in the Centre</strong></td><td>Level of the music and effects put back into the Centre after the separation (−40 to 0 dB, default <strong>−12 dB</strong>). −8 dB sounds more natural; −20 dB almost removes the ambiance from the Centre. Higher, the Centre is closer to the original; lower, the voice stands out more.</td></tr>
 <tr><td><strong>Clarity EQ on the voice</strong></td><td>Cuts the useless low frequencies of the separated voice and boosts the 2 to 6 kHz range, the one of intelligibility. On by default. The slider sets its strength: 100 % is the curve of the Audacity macros (−12 dB at 80 Hz, +5 dB at 3.5 kHz), <strong>50 %</strong> (default) applies half of it. Lower it if the result sounds too bright. The ambiance put back into the Centre is not equalised.</td></tr>
 <tr><td><strong>Even voice level</strong></td><td>Loudness normalisation, compressor and limiter on the voice: whispered lines and shouts come closer. On by default. The fine settings are in "Advanced settings…" (§3.3).</td></tr>
 <tr><td><strong>Enable ducking</strong></td><td>Lowers the front and rear channels while someone speaks. On by default.</td></tr>
-<tr><td><strong>Reduction during dialogue</strong></td><td>How much they are lowered (−30 to 0 dB, default <strong>−12 dB</strong>).</td></tr>
-<tr><td><strong>Voice detection threshold</strong></td><td>Level above which the separated voice counts as a line of dialogue (−60 to −10 dB, default <strong>−36 dB</strong>). Lower values trigger the ducking more often.</td></tr>
-<tr><td><strong>Final level of each channel</strong></td><td>Six sliders (Front left, Front right, Centre, LFE, Rear left, Rear right), from −24 to +6 dB, applied <strong>after every effect</strong> (separation, ducking, limiter…). Default: −3 dB for the fronts and rears, 0 dB for the Centre and the LFE. If a channel then goes above 0 dBFS, a safety limiter (−0.1 dBFS) prevents clipping.</td></tr>
-<tr><td><strong>Anti-clipping ceiling</strong></td><td>Maximum level of each channel before the final level (−6 to 0 dBFS, default <strong>−1 dBFS</strong>). The LFE has a slower release so as not to distort the bass.</td></tr>
+<tr><td><strong>Reduction during dialogue</strong></td><td>How much they are lowered (−30 to 0 dB, default <strong>−12 dB</strong>). At −6 dB the drop is discreet; at −20 dB the ambiance almost disappears. At 0 dB nothing is lowered.</td></tr>
+<tr><td><strong>Voice detection threshold</strong></td><td>Level above which the separated voice counts as a line of dialogue (−60 to −10 dB, default <strong>−36 dB</strong>). Lower values trigger the ducking more often. Lower it if the ambiance does not drop on quiet lines; raise it if it drops while nobody speaks.</td></tr>
+<tr><td><strong>Final level of each channel</strong></td><td>Six sliders (Front left, Front right, Centre, LFE, Rear left, Rear right), from −24 to +6 dB, applied <strong>after every effect</strong> (separation, ducking, limiter…). Default: −3 dB for the fronts and rears, 0 dB for the Centre and the LFE. If a channel then goes above 0 dBFS, a safety limiter (−0.1 dBFS) prevents clipping. Here, 0 dB means "unchanged level", not "maximum level": above 0 dB, the channel is made louder. The safety limiter then holds its peaks back; at +5 or +6 dB, loud scenes may sound crushed. To bring the voices out, it is better to lower the fronts and rears than to raise the Centre.</td></tr>
+<tr><td><strong>Anti-clipping ceiling</strong></td><td>Maximum level of each channel before the final level (−6 to 0 dBFS, default <strong>−1 dBFS</strong>). The LFE has a slower release so as not to distort the bass. Lower, it leaves more headroom but holds the loudest scenes back more. It rarely needs changing.</td></tr>
 <tr><td><strong>Format</strong></td><td><strong>AC3</strong> (default, played by every player and amplifier), <strong>E-AC3</strong> (better quality) or <strong>FLAC</strong> (lossless, larger file).</td></tr>
 <tr><td><strong>Bit rate</strong></td><td><strong>same as the original track</strong> (default): that of the processed track, rounded to the nearest standard bit rate, with a minimum of 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3; the case of a DTS or TrueHD track), a window asks at the start of the export to choose between 640 and 448 kb/s for this film. When the film does not state it, the highest one of the format is used. Or <strong>640 kb/s</strong> or <strong>448 kb/s</strong>, worth trying if a player cannot read the new track. Does not apply to FLAC.</td></tr>
-<tr><td><strong>Separation quality</strong></td><td><strong>best</strong> (every moment is analysed 4 times, like the original tool) or <strong>fast</strong> (2 times: twice as short, hardly less clean).</td></tr>
+<tr><td><strong>Separation quality</strong></td><td><strong>best</strong> (every moment is analysed 4 times, like the original tool) or <strong>fast</strong> (2 times: twice as short, hardly less clean). Choose "fast" for a trial or without a graphics card, "best" for the film you keep.</td></tr>
 <tr><td><strong>Graphics card</strong></td><td>Uses the graphics card for the separation. On by default. If it cannot be used, a window says so (§5).</td></tr>
 <tr><td><strong>Keep the original audio tracks</strong></td><td>Also copies the film's audio tracks, after the new one (not default). On by default.</td></tr>
 <tr><td><strong>Forced subtitles shown by default</strong></td><td>If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, they become the first subtitle track, marked "default" and "forced": players show them by themselves. They are recognised by their mark in the file or by their title ("Forced", "Forcés"…). On by default. The track found is shown on the right. Greyed out if the film has no forced subtitles in that language, or if the file is a soundtrack without video; the subtitles are then copied unchanged.</td></tr>
@@ -116,31 +129,54 @@
 <table>
 <tr><th>Button</th><th>Purpose</th></tr>
 <tr><td><strong>Start the export</strong></td><td>Runs the whole processing and writes the output file. If the separation was already done for this film, it is reused. At the end, the log gives the path of the file written ("✔ File written: …"). If the chosen folder cannot be written to, the file is written to the Videos folder (else the home folder), and the log says so.</td></tr>
-<tr><td><strong>Prepare</strong></td><td>Runs only the voice separation, the longest step, once and for all. The button becomes "Separation done ✔". You can then listen to excerpts and adjust before exporting. <strong>No file is written</strong>: the log says so at the end; then click "Start the export", which reuses the separation.</td></tr>
+<tr><td><strong>Prepare</strong></td><td>Runs only the voice separation, the longest step, once and for all. The button becomes "Separation done ✔". The settings are then locked (§3.7): judge them before, on an excerpt (§3.4). <strong>No file is written</strong>: the log says so at the end; then click "Start the export", which reuses the separation.</td></tr>
 <tr><td><strong>Stop</strong></td><td>Stops the current work. A stopped separation <strong>resumes where it stopped</strong> the next time.</td></tr>
 <tr><td><strong>Advanced settings…</strong></td><td>See §3.3.</td></tr>
 <tr><td><strong>Save as default</strong></td><td>Keeps the current settings, advanced ones included, as <strong>your default settings</strong>: from then on the application always starts with them, and a change made for one film only lasts until you close it. While none are saved, it starts with the last settings used.</td></tr>
 <tr><td><strong>Reset</strong></td><td>Puts every setting back to its default value. If you saved your own, a window asks you to choose between <strong>My settings</strong> and <strong>Original settings</strong>. The Preferences and the work folder are kept.</td></tr>
 <tr><td><strong>Show the result</strong></td><td>Opens the folder of the output file.</td></tr>
-<tr><td><strong>Clean up</strong></td><td>Deletes this film's work files (about 5 GB for 2 hours). Do it once you are happy with the result: a new export would need the separation again. A message confirms the clean-up, with the name of the film.</td></tr>
-<tr><td><strong>Quit</strong></td><td>Closes the application. The settings are saved. If a processing is running, a question first asks whether to <strong>continue the processing</strong> or <strong>quit</strong> (an interrupted separation resumes where it stopped).</td></tr>
+<tr><td><strong>Clean up</strong></td><td>Deletes this film's work files (about 5 GB for 2 hours). Do it once you are happy with the result, or to change a setting: the settings are unlocked (§3.7), and processing the film again starts from the beginning, separation included. A message confirms the clean-up, with the name of the film.</td></tr>
+<tr><td><strong>Quit</strong></td><td>Closes the application. The settings are saved. If a processing is running, a question first asks whether to <strong>continue the processing</strong> or <strong>quit</strong> (an interrupted separation resumes where it stopped). If work files are left, a window then offers to clean them up: it lists the films, with the space they take and how far their processing got. Films already exported, or of which you only listened to excerpts, are ticked in advance; the others are not, as cleaning them up would mean starting all over again. Choose <strong>Clean up and quit</strong>, <strong>Quit without cleaning up</strong> or <strong>Cancel</strong>. Your exported films are never deleted.</td></tr>
 </table>
 
 <h3>3.3 Advanced settings</h3>
+<p>These settings refine the voice and the ducking. The original values suit most films: change one setting at a time and listen to an excerpt (§3.4) before changing another. <strong>OK</strong> keeps the changes, <strong>Cancel</strong> drops them, and <strong>Reset</strong>, in the main window, brings the default values back.</p>
+<p>The voice goes through these steps, in this order: loudness before compression, compressor, final loudness, limiter. These first eight settings are used only if <strong>Even voice level</strong> is ticked; the three ducking settings, only if <strong>Enable ducking</strong> is ticked.</p>
 <table>
-<tr><th>Setting</th><th>Description (default value)</th></tr>
-<tr><td><strong>Voice loudness before compression</strong></td><td>Target level of the voice before the compressor (−23 LUFS).</td></tr>
-<tr><td><strong>Compressor threshold</strong>, <strong>Compression ratio</strong>, <strong>Attack</strong>, <strong>Release</strong></td><td>Voice compressor (−30 dB, 3:1, 15 ms, 250 ms).</td></tr>
-<tr><td><strong>Final voice loudness</strong></td><td>Target level of the voice after the compressor (−18 LUFS). This is the main setting for the dialogue volume.</td></tr>
-<tr><td><strong>Voice limiter threshold</strong>, <strong>Voice peak level</strong></td><td>Voice limiter (−3 dB) and maximum peak of the voice (−1 dB).</td></tr>
-<tr><td><strong>Ducking: longest pause within dialogue</strong></td><td>Silence after which the ambiance comes back up between two lines (1.5 s).</td></tr>
-<tr><td><strong>Ducking: fade-down / fade-up time</strong></td><td>Fades of the ambiance (0.4 s and 0.5 s).</td></tr>
-<tr><td><strong>Name of the new track</strong></td><td>Name shown by players ("5.1 boosted voices", in the interface language).</td></tr>
-<tr><td><strong>Work folder</strong></td><td>Where the intermediate files are kept (default <code>%LOCALAPPDATA%\boost-voices\cache</code>).</td></tr>
+<tr><th>Setting</th><th>What it does</th><th>If you raise it</th><th>If you lower it</th><th>Original (range)</th></tr>
+<tr><td><strong>Voice loudness before compression</strong></td><td>Brings the voice to a known average volume before the compressor, so that it acts the same way on every film.</td><td>More of the voice goes above the threshold: it is compressed more, so more even.</td><td>The voice is compressed less and keeps more of its variations.</td><td>−23 LUFS (−40 to −10)</td></tr>
+<tr><td><strong>Compressor threshold</strong></td><td>Level above which the compressor starts to hold the voice back.</td><td>Only the loudest lines are held back.</td><td>Almost all of the voice is held back: whispers and shouts come closer together.</td><td>−30 dB (−60 to 0)</td></tr>
+<tr><td><strong>Compression ratio</strong></td><td>How strongly the voice is held back above the threshold. At 3 : 1, a line 3 dB louder comes out only 1 dB louder.</td><td>Very even voice, but less natural.</td><td>More natural voice, but less even. At 1 : 1, the compressor does nothing.</td><td>3 : 1 (1 to 10)</td></tr>
+<tr><td><strong>Attack</strong></td><td>Time the compressor takes to react when the voice gets louder.</td><td>The start of words stays crisp, but the start of a shout gets through before being held back.</td><td>Shouts are held back at once, but words can sound dull.</td><td>15 ms (1 to 100)</td></tr>
+<tr><td><strong>Release</strong></td><td>Time the compressor takes to stop acting when the voice gets quieter.</td><td>Steadier level, but a quiet line right after a shout stays too quiet.</td><td>The volume comes back quickly, but may waver audibly between words.</td><td>250 ms (20 to 1000)</td></tr>
+<tr><td><strong>Final voice loudness</strong></td><td>Average volume given to the voice after the compressor. <strong>This is the main setting for the volume of the dialogue.</strong></td><td>Louder dialogue. Go by steps of 1 or 2 dB.</td><td>Quieter dialogue.</td><td>−18 LUFS (−40 to −10)</td></tr>
+<tr><td><strong>Voice limiter threshold</strong></td><td>Level the voice peaks do not exceed. The whole voice is then moved so that this level becomes the "Voice peak level": with −3 dB and −1 dB, it is raised by 2 dB.</td><td>Peaks are held back less; the voice is a little quieter and more natural.</td><td>Louder, denser voice; too low, it sounds crushed.</td><td>−3 dB (−12 to 0)</td></tr>
+<tr><td><strong>Voice peak level</strong></td><td>Level of the highest peak of the processed voice. The whole voice follows this setting.</td><td>Dialogue louder by the same amount; at 0 dB there is no headroom left.</td><td>Dialogue quieter by the same amount: 1 dB less here lowers the voice by 1 dB.</td><td>−1 dB (−6 to 0)</td></tr>
+<tr><td><strong>Ducking: longest pause within dialogue</strong></td><td>Longest silence between two lines during which the ambiance stays lowered. It is never shorter than the two times below added together.</td><td>The ambiance stays low through the whole conversation.</td><td>The ambiance comes back up in each pause and may seem to "pump".</td><td>1.5 s (0.2 to 5)</td></tr>
+<tr><td><strong>Ducking: fade-down time</strong></td><td>Time the ambiance takes to go down. The drop ends when the first word starts.</td><td>Gentler drop, which starts earlier before the line.</td><td>More abrupt drop, which may be heard.</td><td>0.4 s (0 to 2)</td></tr>
+<tr><td><strong>Ducking: fade-up time</strong></td><td>Time the ambiance takes to return to its level after the last word.</td><td>Gentler, less noticeable return.</td><td>More abrupt return.</td><td>0.5 s (0 to 2)</td></tr>
+</table>
+<table>
+<tr><th>Name and folders</th><th>Details</th></tr>
+<tr><td><strong>Name of the new track</strong></td><td>Name shown in the audio menu of players, to recognise the processed track. Originally "5.1 boosted voices", in the language of the interface. Empty the field to go back to that name.</td></tr>
+<tr><td><strong>Work folder</strong></td><td>Where the intermediate files are kept, about 5 GB for a 2-hour film. Originally <code>%LOCALAPPDATA%\boost-voices\cache</code>. <strong>Choose…</strong> opens a window to choose another folder, for example on a disk with more space; the path is not typed. <strong>Default folder</strong> goes back to the original folder. The program does not move the existing files: the films already prepared will have to be separated again, and their old files stay in the old folder. Use "Clean up" before changing, or delete them yourself.</td></tr>
+<tr><td><strong>Separation model</strong></td><td>Path of the <code>bandit.onnx</code> model in use, supplied with the program: <code>%LOCALAPPDATA%\Programs\BoostVoices51\engine</code> for the installed version, the <code>engine</code> folder of the program for the portable version. It is shown for information: it cannot be changed and is not saved in the settings. The two fp16 variants (§3.6) are in the same folder.</td></tr>
+</table>
+<p><strong>Which setting to change?</strong></p>
+<table>
+<tr><th>You hear…</th><th>Try…</th></tr>
+<tr><td><strong>The voices are still too quiet</strong></td><td>Raise the <strong>Final voice loudness</strong> by 1 or 2 dB, or lower the <strong>final level</strong> of the front and rear channels.</td></tr>
+<tr><td><strong>The voices are too loud</strong></td><td>Lower the <strong>final level</strong> of the Centre, or the <strong>Final voice loudness</strong>.</td></tr>
+<tr><td><strong>Whispers are still hard to hear</strong></td><td>Lower the <strong>Compressor threshold</strong> (−35 dB) or raise the <strong>Compression ratio</strong> (4 : 1).</td></tr>
+<tr><td><strong>The voice sounds crushed or unnatural</strong></td><td>Raise the <strong>Compressor threshold</strong> (−24 dB) or lower the <strong>Compression ratio</strong> (2 : 1).</td></tr>
+<tr><td><strong>The voice is too bright or hisses</strong></td><td>Lower the <strong>Clarity EQ on the voice</strong>.</td></tr>
+<tr><td><strong>The music keeps going up and down</strong></td><td>Lengthen the <strong>longest pause within dialogue</strong> (2.5 s) and the <strong>fade-up time</strong> (1 s), or lessen the <strong>Reduction during dialogue</strong> (−6 dB).</td></tr>
+<tr><td><strong>The ambiance does not drop on quiet lines</strong></td><td>Lower the <strong>Voice detection threshold</strong> (−42 dB).</td></tr>
+<tr><td><strong>The ambiance drops while nobody speaks</strong></td><td>Raise the <strong>Voice detection threshold</strong> (−30 dB).</td></tr>
 </table>
 
 <h3>3.4 Listening to an excerpt before exporting</h3>
-<p>Choose a moment of the film with the <strong>Excerpt from</strong> slider, then click <strong>Listen to 30 s</strong>: 30 seconds are processed with the current settings, then played. <strong>▶ Original</strong> and <strong>▶ Processed</strong> let you compare, <strong>■</strong> stops playback. Change the settings and listen again as often as you like: only the separation is long, an excerpt takes a few seconds. Before “Prepare”, the whole film is not separated yet: only the chosen 30 seconds are (with a few seconds around them), which takes about a minute on a graphics card and a few minutes on the processor. The voice level is then measured on this excerpt alone, so the export can sound very slightly different. Listening again at the same place reuses this separation.</p>
+<p>Choose a moment of the film with the <strong>Excerpt from</strong> slider, then click <strong>Listen to 30 s</strong>: 30 seconds are processed with the current settings, then played. <strong>▶ Original</strong> and <strong>▶ Processed</strong> let you compare, <strong>■</strong> stops playback. Before you start processing the film, change the settings and listen again as often as you like: an excerpt locks nothing (§3.7). Before “Prepare”, the whole film is not separated yet: only the chosen 30 seconds are (with a few seconds around them), which takes about a minute on a graphics card and a few minutes on the processor. The voice level is then measured on this excerpt alone, so the export can sound very slightly different. Listening again at the same place reuses this separation.</p>
 <p>The excerpt is played by your sound card (mixed down to stereo if it only has two channels): it is meant to judge the balance between voice and ambiance; the exact result is judged on your 5.1 system with the exported file.</p>
 
 <h3>3.5 Log</h3>
@@ -150,6 +186,14 @@
 <p>The ☰ › <strong>Preferences</strong> menu sets the interface <strong>language</strong>: System language (default), English, Français, Deutsch or Español. The change applies at the next start. If the system language has no translation, the application is shown in English and says so at start-up.</p>
 <p>They also set the <strong>calculation precision</strong> on the graphics card: <strong>Automatic</strong> (default), <strong>fp32</strong> (most precise), <strong>fp16, GRU layers in fp32</strong> or <strong>fp16</strong>. In automatic mode, the first separation on a graphics card starts with a <strong>speed test</strong> of each precision (about a minute), and the fastest one is kept and remembered for this card and this version of the program. The last result is shown, and the <strong>Test again</strong> button makes the test run again at the next separation. fp16 gives the same sound as fp32 (difference below −60 dB); it is often much faster on recent cards, but not always on older ones, hence the test.</p>
 <p>The interface <strong>theme</strong> is also chosen there: <strong>System theme</strong> (default, follows the light or dark style of the desktop), <strong>Dark</strong> or <strong>Light</strong>. It applies at once.</p>
+<p><strong>Which one to choose?</strong> Leave the precision on <strong>Automatic</strong>: the program measures and keeps the fastest one for your card. Choose <strong>fp32</strong> only if you suspect a calculation fault with fp16. This setting has no effect on the processor, which always calculates in fp32.</p>
+<p>The Preferences are saved at once; <strong>Reset</strong> does not change them.</p>
+
+<h3>3.7 Settings locked while a film is processed</h3>
+<p>A film is processed from beginning to end with the same settings, so that the sound stays consistent. As soon as you click "Prepare" or "Start the export", all the settings are therefore greyed out, advanced settings and calculation precision included, and a 🔒 message says why.</p>
+<p>They stay locked after the processing, and also if you close the program and open it again: when you choose this film again, the window shows the settings its processing began with, even if you have used others for another film in the meantime. You can still resume the processing, listen to excerpts, choose the output file and export.</p>
+<p><strong>To change a setting</strong>, click <strong>Clean up</strong>: the work files of this film are deleted and the settings can be changed again, keeping their values. The processing then starts from the beginning, voice separation included. It is therefore better to judge the settings on excerpts before starting the processing: "Listen to 30 s" locks nothing.</p>
+<p>A film prepared with an older version of the program is only locked from the next "Prepare" or "Start the export": the settings it began with had not been kept.</p>
 
 <h2>4. The processing in detail</h2>
 <table>
@@ -203,14 +247,14 @@
 <table>
 <tr><th>File / Folder</th><th>Contents</th></tr>
 <tr><td><code>Film [voices+].mkv</code></td><td>The film with the new 5.1 track first (default track), then the original tracks if asked, the picture, subtitles, chapters and attachments, copied without re-encoding.</td></tr>
-<tr><td><code>%LOCALAPPDATA%\boost-voices\cache\&lt;film&gt;\</code></td><td>Work files of a film: extracted Centre, separated voice and ambiance (<code>.f32</code>), separation state for resuming, measured loudness, listening excerpts. Deleted by "Clean up".</td></tr>
+<tr><td><code>%LOCALAPPDATA%\boost-voices\cache\&lt;film&gt;\</code></td><td>Work files of a film: extracted Centre, separated voice and ambiance (<code>.f32</code>), separation state for resuming, measured loudness, listening excerpts. Deleted by "Clean up", or by the clean-up offered when closing. The file <code>run.json</code> keeps the settings the processing began with (§3.7).</td></tr>
 <tr><td><code>%APPDATA%\boost-voices\config\settings.json</code></td><td>Settings, saved at every start of a job and when closing.</td></tr>
 <tr><td><code>%APPDATA%\boost-voices\config\defaults.json</code></td><td>Your default settings ("Save as default"). Delete this file to have none any more.</td></tr>
 </table>
 
 <h2>8. Recommendations</h2>
 <ul>
-    <li>Start with <strong>Prepare</strong>, then listen to 2 or 3 excerpts (a quiet scene, an action scene with music) before exporting.</li>
+    <li>Start by listening to 2 or 3 excerpts (a quiet scene, an action scene with music) and adjust to your taste; then start the export: the settings no longer change after that (§3.7).</li>
     <li>If voices sound "watery" or syllables seem cut, keep more ambiance in the Centre (−8 dB for example).</li>
     <li>If the Centre stays too loud compared with the rest, lower its <strong>final level</strong> rather than the voice loudness: the other settings stay consistent.</li>
     <li>If the ambiance "pumps" too much during dialogue, reduce the <strong>reduction during dialogue</strong> (−6 dB) or lengthen the fade-down and fade-up times.</li>

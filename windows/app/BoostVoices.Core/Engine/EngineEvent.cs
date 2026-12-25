@@ -43,6 +43,7 @@ public abstract record EngineEvent
             "error" => new EngineError(Str(json, "message") ?? ""),
             "probe" => new Probed(json),
             "info" => new EngineInfo(json),
+            "work_files" => new WorkFiles(json),
             "strings" => new StringsTable(
                 Str(json, "language") ?? "en",
                 json["strings"] is JsonObject table
@@ -83,6 +84,27 @@ public sealed record Track(int Index, string Description, bool Usable, string No
     /// codec; null when there is nothing to ask.
     /// </summary>
     public IReadOnlyList<string?> BitrateQuestions { get; init; } = [];
+
+    /// <summary>
+    /// The settings with which the processing of this track began: the window
+    /// locks its own on them until the clean-up. Null when it has not begun.
+    /// </summary>
+    public JsonObject? LockedSettings { get; init; }
+}
+
+/// <summary>A film that still has files in the work folder; <c>Finished</c> when nothing is left to do with them.</summary>
+public sealed record FilmFiles(string Folder, string Description, bool Finished);
+
+/// <summary>The films that still have files in the work folder (the <c>work-files</c> command).</summary>
+public sealed record WorkFiles(JsonObject Json) : EngineEvent
+{
+    public IReadOnlyList<FilmFiles> Films =>
+        Json["films"] is JsonArray films
+            ? films.OfType<JsonObject>().Select(f => new FilmFiles(
+                Str(f, "dir") ?? "",
+                Str(f, "description") ?? "",
+                f["finished"] is JsonValue v && v.TryGetValue<bool>(out var finished) && finished)).ToList()
+            : [];
 }
 
 /// <summary>What the engine found in a film (the <c>probe</c> command).</summary>
@@ -108,6 +130,7 @@ public sealed record Probed(JsonObject Json) : EngineEvent
                 BitrateQuestions = t["bitrate_questions"] is JsonArray questions
                     ? questions.Select(q => q is JsonValue v && v.TryGetValue<string>(out var text) ? text : null).ToList()
                     : [],
+                LockedSettings = t["locked_settings"] as JsonObject,
             }).ToList()
             : [];
 
@@ -127,6 +150,8 @@ public sealed record EngineInfo(JsonObject Json) : EngineEvent
     public string? UserDefaultsFile => Str(Json, "user_defaults_file");
     /// <summary>What to say in the log when a saved model path is not used, already translated, or null.</summary>
     public string? ModelNote => Str(Json, "model_note");
+    /// <summary>The separation model used, supplied with the program: shown, never changed.</summary>
+    public string Model => Str(Json, "model") ?? "";
     public string DefaultTrackTitle => Str(Json, "default_track_title") ?? "";
     /// <summary>Result of the last speed test of the graphics card, already translated, or null.</summary>
     public string? SpeedTest => Str(Json, "speed_test");

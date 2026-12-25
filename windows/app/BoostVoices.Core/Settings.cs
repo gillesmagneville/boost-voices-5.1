@@ -18,6 +18,9 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
 {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
+    // The user's own values while those of a film are in use.
+    private JsonObject? _own;
+
     public JsonObject Values { get; private set; } = values;
     public JsonObject Defaults { get; } = defaults;
     public string? File { get; } = file;
@@ -40,6 +43,10 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     public string Text(string name) =>
         Values[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s
         : Defaults[name] is JsonValue dv && dv.TryGetValue<string>(out var ds) ? ds : "";
+
+    /// <summary>The program's own value of <paramref name="name"/>, whatever the user chose.</summary>
+    public string DefaultText(string name) =>
+        Defaults[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
 
     public void SetText(string name, string value) => Values[name] = value;
 
@@ -84,8 +91,47 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
         Values = fresh;
     }
 
-    /// <summary>Writes the settings file; false when it cannot be written.</summary>
-    public bool Save() => Write(File);
+    /// <summary>
+    /// True while the values are those of a film whose processing has begun:
+    /// they do not change until its work files are cleaned up.
+    /// </summary>
+    public bool Locked => _own is not null;
+
+    /// <summary>Uses the values of a film, setting the user's own aside.</summary>
+    public void Lock(JsonObject film)
+    {
+        _own ??= Values;
+        Values = (JsonObject)film.DeepClone();
+    }
+
+    /// <summary>
+    /// The user's own values again or, with <paramref name="keepFilm"/>
+    /// (after a clean-up), those of the film, now free to change.
+    /// </summary>
+    public void Unlock(bool keepFilm = false)
+    {
+        if (_own is not null && !keepFilm)
+        {
+            Values = _own;
+        }
+        _own = null;
+    }
+
+    /// <summary>Changes a preference, which does not depend on the film.</summary>
+    public void SetPreference(string name, string value)
+    {
+        Values[name] = value;
+        if (_own is not null)
+        {
+            _own[name] = value;
+        }
+    }
+
+    /// <summary>
+    /// Writes the settings file, with the user's own values even while those
+    /// of a film are in use; false when it cannot be written.
+    /// </summary>
+    public bool Save() => Write(File, _own ?? Values);
 
     /// <summary>
     /// Keeps the current values as the user's defaults, with which the engine
@@ -93,7 +139,7 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// </summary>
     public bool SaveAsDefaults()
     {
-        if (!Write(userDefaultsFile))
+        if (!Write(userDefaultsFile, Values))
         {
             return false;
         }
@@ -101,7 +147,7 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
         return true;
     }
 
-    private bool Write(string? file)
+    private static bool Write(string? file, JsonObject values)
     {
         if (string.IsNullOrEmpty(file))
         {
@@ -110,7 +156,7 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            System.IO.File.WriteAllText(file, Values.ToJsonString(Indented));
+            System.IO.File.WriteAllText(file, values.ToJsonString(Indented));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

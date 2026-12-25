@@ -48,8 +48,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Start the export", "Export starten"),
     ("Prepare", "Vorbereiten"),
     (
-        "AI voice separation: the longest step, done once per film",
-        "KI-Stimmtrennung: der längste Schritt, einmal pro Film",
+        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "KI-Stimmtrennung: der längste Schritt, einmal pro Film. Sie sperrt die Einstellungen bis zum „Aufräumen“: Prüfen Sie sie zuerst an einem Ausschnitt.",
     ),
     ("Stop", "Stoppen"),
     ("Advanced settings…", "Erweiterte Einstellungen…"),
@@ -57,8 +57,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Show the result", "Ergebnis anzeigen"),
     ("Clean up", "Aufräumen"),
     (
-        "Delete this film's work files (about 5 GB for 2 hours)",
-        "Die Arbeitsdateien dieses Films löschen (etwa 5 GB für 2 Stunden)",
+        "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
+        "Löscht die Arbeitsdateien dieses Films (etwa 5 GB für 2 Stunden) und entsperrt die Einstellungen. Eine erneute Bearbeitung beginnt dann von vorn.",
     ),
     ("Quit", "Beenden"),
     ("Log", "Protokoll"),
@@ -68,8 +68,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("About", "Über"),
     ("Separation done ✔", "Trennung erledigt ✔"),
     (
-        "Separation ready: listen to excerpts, adjust, then start the export.",
-        "Trennung bereit: Ausschnitte anhören, einstellen, dann den Export starten.",
+        "Separation ready: listen to an excerpt, then start the export.",
+        "Trennung bereit: Hören Sie einen Ausschnitt an und starten Sie dann den Export.",
     ),
     ("Cancel", "Abbrechen"),
     ("Continue on the processor", "Auf dem Prozessor fortfahren"),
@@ -541,8 +541,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Pegel der getrennten Stimme, ab dem als Sprache gilt. Senken Sie ihn, wenn leise Sätze übersehen werden; erhöhen Sie ihn, wenn die Atmosphäre absinkt, obwohl niemand spricht.",
     ),
     (
-        "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged.",
-        "Pegel dieses Kanals in der fertigen Spur, nach allen Effekten angewendet (Ducking, Limiter). 0 dB = unverändert.",
+        "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged. Above 0 dB the channel is made louder; a safety limiter then keeps it from clipping, but loud scenes may sound crushed.",
+        "Pegel dieses Kanals in der fertigen Spur, angewendet nach allen Effekten (Ducking, Limiter). 0 dB = unverändert. Über 0 dB wird der Kanal lauter; ein Sicherheits-Limiter verhindert dann Übersteuerung, aber laute Szenen können gequetscht klingen.",
     ),
     (
         "Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips.",
@@ -578,16 +578,16 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Stops playback.", "Beendet die Wiedergabe."),
     (
-        "Processes the whole film and writes the output file (the voice separation is done first if needed).",
-        "Bearbeitet den ganzen Film und schreibt die Ausgabedatei (die Stimmtrennung wird vorher erledigt, falls nötig).",
+        "Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Bearbeitet den ganzen Film und schreibt die Ausgabedatei (die Stimmtrennung wird vorher erledigt, falls nötig). Sperrt die Einstellungen bis zum „Aufräumen“: Prüfen Sie sie zuerst an einem Ausschnitt.",
     ),
     (
         "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
         "Beendet die laufende Bearbeitung. Eine unterbrochene Stimmtrennung wird beim nächsten Mal dort fortgesetzt, wo sie aufgehört hat.",
     ),
     (
-        "Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder.",
-        "Feinere Einstellungen: Lautheit und Kompressor der Stimme, Ducking-Zeiten, Name der neuen Spur und Arbeitsordner.",
+        "Finer settings: voice loudness and compressor, ducking timings, name of the new track, work folder, and where the separation model is.",
+        "Feinere Einstellungen: Lautheit und Kompressor der Stimme, Ducking-Zeiten, Name der neuen Spur, Arbeitsordner und Speicherort des Trennmodells.",
     ),
     (
         "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences and the work folder are kept).",
@@ -610,52 +610,52 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Zahlenformat, das das Trennmodell auf der Grafikkarte verwendet. Automatisch wählt das schnellste für diesen Computer.",
     ),
     (
-        "Voice loudness aimed at before the compressor (average over the whole film).",
-        "Angestrebte Lautheit der Stimme vor dem Kompressor (Durchschnitt über den ganzen Film).",
+        "Average loudness given to the voice before the compressor. Higher: the voice is compressed more, its level is more even. Lower: it is compressed less. Original value: −23 LUFS.",
+        "Durchschnittliche Lautheit, auf die die Stimme vor dem Kompressor gebracht wird. Höher: Die Stimme wird stärker komprimiert, ihr Pegel ist gleichmäßiger. Niedriger: Sie wird weniger komprimiert. Ursprünglicher Wert: −23 LUFS.",
     ),
     (
-        "Level above which the compressor reduces the voice.",
-        "Pegel, ab dem der Kompressor die Stimme absenkt.",
+        "Level above which the compressor holds the voice back. Lower: quiet and loud lines come closer together. Higher: only the loudest lines are held back. Original value: −30 dB.",
+        "Pegel, ab dem der Kompressor die Stimme zurückhält. Niedriger: Leise und laute Sätze rücken näher zusammen. Höher: Nur die lautesten werden zurückgehalten. Ursprünglicher Wert: −30 dB.",
     ),
     (
-        "How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.",
-        "Stärke der Kompression über dem Schwellwert: Bei 3 : 1 ergeben 3 dB mehr am Eingang 1 dB mehr am Ausgang.",
+        "How strongly the voice is held back above the threshold: at 3 : 1, a line 3 dB louder comes out only 1 dB louder. 1 : 1 = no compression; very high, the voice loses its natural variations. Original value: 3 : 1.",
+        "Wie stark die Stimme über der Schwelle zurückgehalten wird: Bei 3 : 1 kommt ein um 3 dB lauterer Satz nur 1 dB lauter heraus. 1 : 1 = keine Kompression; sehr hoch verliert die Stimme ihre natürlichen Nuancen. Ursprünglicher Wert: 3 : 1.",
     ),
     (
-        "How fast the compressor reacts when the voice gets louder.",
-        "Wie schnell der Kompressor reagiert, wenn die Stimme lauter wird.",
+        "Time the compressor takes to react when the voice gets louder. Shorter: shouts are held back at once, but words can sound dull. Longer: words keep their bite, but the start of a shout gets through. Original value: 15 ms.",
+        "Zeit, die der Kompressor braucht, um auf eine lauter werdende Stimme zu reagieren. Kürzer: Schreie werden sofort zurückgehalten, aber Wörter können matt klingen. Länger: Wörter bleiben klar, aber der Anfang eines Schreis kommt durch. Ursprünglicher Wert: 15 ms.",
     ),
     (
-        "How fast the compressor lets go when the voice gets quieter.",
-        "Wie schnell der Kompressor loslässt, wenn die Stimme leiser wird.",
+        "Time the compressor takes to let go when the voice gets quieter. Too short: the level wavers between words. Too long: a quiet line right after a shout stays too quiet. Original value: 250 ms.",
+        "Zeit, die der Kompressor braucht, um loszulassen, wenn die Stimme leiser wird. Zu kurz: Der Pegel schwankt zwischen den Wörtern. Zu lang: Ein leiser Satz direkt nach einem Schrei bleibt zu leise. Ursprünglicher Wert: 250 ms.",
     ),
     (
-        "Voice loudness aimed at after the compressor.",
-        "Angestrebte Lautheit der Stimme nach dem Kompressor.",
+        "Average loudness given to the voice after the compressor: the main setting for the volume of the dialogue. Raise it by 1 or 2 dB if the voices are still too quiet, lower it if they are too loud. Original value: −18 LUFS.",
+        "Durchschnittliche Lautheit, auf die die Stimme nach dem Kompressor gebracht wird: die wichtigste Einstellung für die Lautstärke der Dialoge. Erhöhen Sie sie um 1 oder 2 dB, wenn die Stimmen noch zu leise sind, senken Sie sie, wenn sie zu laut sind. Ursprünglicher Wert: −18 LUFS.",
     ),
     (
-        "Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.",
-        "Stimmspitzen über diesem Pegel werden vom Limiter gebremst; danach wird die Stimme angehoben, sodass ihre Spitzen den „Spitzenpegel der Stimme“ erreichen.",
+        "Voice peaks above this level are held back; the whole voice is then moved so that this level becomes the “Voice peak level”. Lower: a louder, denser voice, crushed if too low. Original value: −3 dB.",
+        "Stimmspitzen über diesem Pegel werden zurückgehalten; danach wird die ganze Stimme so verschoben, dass dieser Pegel zum „Spitzenpegel der Stimme“ wird. Niedriger: lautere, dichtere Stimme, bei zu niedrigem Wert gequetscht. Ursprünglicher Wert: −3 dB.",
     ),
     (
-        "Highest peak of the processed voice.",
-        "Höchste Spitze der bearbeiteten Stimme.",
+        "Highest peak of the processed voice. The whole voice moves with it: 1 dB lower here makes the dialogue 1 dB quieter. Original value: −1 dB.",
+        "Höchste Spitze der bearbeiteten Stimme. Die ganze Stimme folgt dieser Einstellung: 1 dB weniger macht die Dialoge 1 dB leiser. Ursprünglicher Wert: −1 dB.",
     ),
     (
-        "Silences between lines shorter than this do not raise the ambiance again.",
-        "Pausen zwischen Sätzen, die kürzer sind, heben die Atmosphäre nicht wieder an.",
+        "Longest silence between two lines during which the ambiance stays lowered. Longer: it stays low through the whole conversation. Shorter: it comes back up in each pause and may seem to pump. Original value: 1.5 s.",
+        "Längste Stille zwischen zwei Sätzen, während der die Atmosphäre abgesenkt bleibt. Länger: Sie bleibt während des ganzen Gesprächs leise. Kürzer: Sie steigt in jeder Pause wieder an und kann „pumpen“. Ursprünglicher Wert: 1,5 s.",
     ),
     (
-        "Time taken to lower the ambiance when speech starts.",
-        "Zeit, um die Atmosphäre abzusenken, wenn das Sprechen beginnt.",
+        "Time the ambiance takes to go down, just before the first word. Shorter: a more abrupt drop. Longer: a gentler drop, which starts earlier. Original value: 0.4 s.",
+        "Zeit, in der die Atmosphäre unmittelbar vor dem ersten Wort abgesenkt wird. Kürzer: abruptere Absenkung. Länger: sanftere Absenkung, die früher beginnt. Ursprünglicher Wert: 0,4 s.",
     ),
     (
-        "Time taken to raise the ambiance again after the speech.",
-        "Zeit, um die Atmosphäre nach dem Sprechen wieder anzuheben.",
+        "Time the ambiance takes to come back up after the last word. Shorter: a more abrupt return. Longer: a gentler, less noticeable one. Original value: 0.5 s.",
+        "Zeit, in der die Atmosphäre nach dem letzten Wort wieder ansteigt. Kürzer: abruptere Rückkehr. Länger: sanftere, unauffälligere Rückkehr. Ursprünglicher Wert: 0,5 s.",
     ),
     (
-        "Name of the new audio track, shown by players.",
-        "Name der neuen Tonspur, von Playern angezeigt.",
+        "Name of the new audio track, shown in the audio menu of players. If you empty this field, the program's own name is used again.",
+        "Name der neuen Tonspur, wie er im Audiomenü der Player erscheint. Wenn Sie das Feld leeren, wird wieder der vom Programm vorgesehene Name verwendet.",
     ),
     (
         "The model {old}, saved in the settings by an earlier version, is no longer used: the program uses the one supplied with it ({new}).",
@@ -666,8 +666,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Die fp16-Varianten des Modells wurden neben {file} nicht gefunden: kein Geschwindigkeitstest, das fp32-Modell wird verwendet.",
     ),
     (
-        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
-        "Ordner der Arbeitsdateien (getrennte Stimme und Atmosphäre: etwa 5 GB für 2 Stunden Film).",
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
+        "Ordner der Arbeitsdateien (getrennte Stimme und Atmosphäre: etwa 5 GB für 2 Stunden Film). Wählen Sie ein Laufwerk mit genügend freiem Platz. Nach einer Änderung müssen bereits vorbereitete Filme erneut getrennt werden.",
     ),
     ("Open", "Öffnen"),
     ("Save", "Speichern"),
@@ -730,4 +730,61 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Original settings", "Ursprüngliche Einstellungen"),
     ("My settings", "Meine Einstellungen"),
+    ("Choose the work folder", "Arbeitsordner auswählen"),
+    (
+        "Opens a window to choose the work folder.",
+        "Öffnet ein Fenster zur Auswahl des Arbeitsordners.",
+    ),
+    ("Default folder", "Standardordner"),
+    (
+        "Goes back to the work folder the program uses when none is chosen.",
+        "Kehrt zu dem Arbeitsordner zurück, den das Programm ohne eigene Auswahl verwendet.",
+    ),
+    ("Separation model:", "Trennmodell:"),
+    (
+        "The separation model used, supplied with the program. For information only: it cannot be changed. Its fp16 variants are in the same folder.",
+        "Das verwendete Trennmodell, mit dem Programm geliefert. Nur zur Information: Es kann nicht geändert werden. Seine fp16-Varianten liegen im selben Ordner.",
+    ),
+    (
+        "Voice (when “Even voice level” is ticked)",
+        "Stimme (wenn „Gleichmäßiger Stimmpegel“ aktiv ist)",
+    ),
+    (
+        "Ducking (when “Enable ducking” is ticked)",
+        "Ducking (wenn „Ducking aktivieren“ aktiv ist)",
+    ),
+    ("New track and folders", "Neue Tonspur und Ordner"),
+    ("exported", "exportiert"),
+    (
+        "voices separated, not exported yet",
+        "Stimmen getrennt, noch nicht exportiert",
+    ),
+    ("processing unfinished", "Bearbeitung nicht abgeschlossen"),
+    ("excerpts only", "nur Ausschnitte"),
+    ("{film}: {size}, {state}", "{film}: {size}, {state}"),
+    ("{n} MB", "{n} MB"),
+    ("{n} GB", "{n} GB"),
+    ("Clean up the work files?", "Arbeitsdateien aufräumen?"),
+    (
+        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
+        "Der Arbeitsordner enthält noch die Dateien dieser Filme. Markieren Sie die, die vor dem Beenden aufgeräumt werden sollen.",
+    ),
+    (
+        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+        "Nach dem Aufräumen beginnt eine erneute Bearbeitung des Films ganz von vorn, einschließlich der Stimmtrennung. Die exportierten Filme werden nicht gelöscht.",
+    ),
+    ("Clean up and quit", "Aufräumen und beenden"),
+    ("Quit without cleaning up", "Beenden ohne Aufräumen"),
+    (
+        "The work files could not be deleted: {err}",
+        "Die Arbeitsdateien konnten nicht gelöscht werden: {err}",
+    ),
+    (
+        "Settings locked while the processing runs.",
+        "Einstellungen während der Bearbeitung gesperrt.",
+    ),
+    (
+        "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+        "Einstellungen gesperrt: Dieser Film behält die Einstellungen vom Beginn seiner Bearbeitung, damit der Ton von Anfang bis Ende gleich bleibt. Um sie zu ändern, klicken Sie auf „Aufräumen“: Die Bearbeitung beginnt dann von vorn.",
+    ),
 ];
