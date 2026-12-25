@@ -64,8 +64,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Start the export", "Lancer l'export"),
     ("Prepare", "Préparer"),
     (
-        "AI voice separation: the longest step, done once per film",
-        "Séparation des voix par l'IA : l'étape la plus longue, faite une seule fois par film",
+        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Séparation des voix par l'IA : l'étape la plus longue, faite une seule fois par film. Elle verrouille les réglages jusqu'au « Nettoyer » : jugez-les d'abord sur un extrait.",
     ),
     ("Stop", "Arrêter"),
     ("Advanced settings…", "Réglages avancés…"),
@@ -73,8 +73,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Show the result", "Afficher le résultat"),
     ("Clean up", "Nettoyer"),
     (
-        "Delete this film's work files (about 5 GB for 2 hours)",
-        "Supprimer les fichiers de travail de ce film (environ 5 Go pour 2 h)",
+        "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
+        "Supprime les fichiers de travail de ce film (environ 5 Go pour 2 h) et déverrouille les réglages. Le traiter de nouveau reprend alors depuis le début.",
     ),
     ("Quit", "Quitter"),
     ("Log", "Journal"),
@@ -84,8 +84,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("About", "À propos"),
     ("Separation done ✔", "Séparation faite ✔"),
     (
-        "Separation ready: listen to excerpts, adjust, then start the export.",
-        "Séparation prête : écoutez des extraits, réglez, puis lancez l'export.",
+        "Separation ready: listen to an excerpt, then start the export.",
+        "Séparation prête : écoutez un extrait, puis lancez l'export.",
     ),
     ("Cancel", "Annuler"),
     ("Continue on the processor", "Continuer sur le processeur"),
@@ -588,8 +588,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Plays the processed excerpt.", "Joue l'extrait traité."),
     ("Stops playback.", "Arrête la lecture."),
     (
-        "Processes the whole film and writes the output file (the voice separation is done first if needed).",
-        "Traite le film entier et écrit le fichier produit (la séparation des voix est faite d'abord si besoin).",
+        "Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Traite le film entier et écrit le fichier produit (la séparation des voix est faite d'abord si besoin). Verrouille les réglages jusqu'au « Nettoyer » : jugez-les d'abord sur un extrait.",
     ),
     (
         "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
@@ -767,4 +767,40 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ducking (si « Activer le ducking » est coché)",
     ),
     ("New track and folders", "Nouvelle piste et dossiers"),
+    ("exported", "exporté"),
+    (
+        "voices separated, not exported yet",
+        "voix séparées, pas encore exporté",
+    ),
+    ("processing unfinished", "traitement inachevé"),
+    ("excerpts only", "extraits seulement"),
+    ("{film}: {size}, {state}", "{film} : {size}, {state}"),
+    ("{n} MB", "{n} Mo"),
+    ("{n} GB", "{n} Go"),
+    (
+        "Clean up the work files?",
+        "Nettoyer les fichiers de travail ?",
+    ),
+    (
+        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
+        "Le dossier de travail contient encore les fichiers de ces films. Cochez ceux à nettoyer avant de quitter.",
+    ),
+    (
+        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+        "Après un nettoyage, traiter de nouveau le film reprend tout depuis le début, séparation des voix comprise. Les films exportés ne sont pas supprimés.",
+    ),
+    ("Clean up and quit", "Nettoyer et quitter"),
+    ("Quit without cleaning up", "Quitter sans nettoyer"),
+    (
+        "The work files could not be deleted: {err}",
+        "Les fichiers de travail n'ont pas pu être supprimés : {err}",
+    ),
+    (
+        "Settings locked while the processing runs.",
+        "Réglages verrouillés pendant le traitement.",
+    ),
+    (
+        "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+        "Réglages verrouillés : ce film garde ceux du début de son traitement, pour que le son reste le même du début à la fin. Pour les modifier, cliquez sur « Nettoyer » : le traitement reprendra alors depuis le début.",
+    ),
 ];

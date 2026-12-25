@@ -18,7 +18,7 @@ To use it without installing, download `boost-voices-X.Y.Z-windows-portable.zip`
 
 ## Graphics card
 
-The separation runs through **DirectML** on any DirectX 12 graphics card (NVIDIA, AMD, Intel), with nothing to install but the graphics driver. Without a usable card, the program warns, gives an estimate of the duration and offers to continue on the processor.
+The separation runs through **DirectML** on any DirectX 12 graphics card (NVIDIA, AMD, Intel), with nothing to install but the graphics driver. Without a usable card, the program warns, gives an estimate of the duration and offers to continue on the processor. Expected gain by generation: [Which graphics card?](../README.md#which-graphics-card)
 
 ## Building from source
 

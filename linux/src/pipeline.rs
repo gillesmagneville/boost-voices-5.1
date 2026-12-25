@@ -170,6 +170,7 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     let work = job.work_dir();
     fs::create_dir_all(&work)
         .with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
+    crate::work::remember(job)?;
     let files = SepFiles::in_dir(&work);
     let ok = work.join("extraction.ok");
     if ok.exists() && files.input.exists() {
@@ -1356,7 +1357,9 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     }
     let output = writable_output(job, progress)?;
     let centre = job.work_dir().join("centre_traite.f32");
-    write_output(job, &Source::whole(job), output, &centre, None, progress)
+    let output = write_output(job, &Source::whole(job), output, &centre, None, progress)?;
+    crate::work::exported(job);
+    Ok(output)
 }
 
 /// Processes the film, or an excerpt of it, and writes it to `output`.

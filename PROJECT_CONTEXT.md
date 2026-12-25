@@ -172,7 +172,9 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Decision | Why |
 |---|---|
 | GTK 4 window + command line in one executable | The window for everyday use, `--cli` for scripts; both call the same pipeline |
-| ONNX Runtime **1.23.2** | 1.24 and later need CUDA 13, which drops Pascal cards (GTX 10xx) — the user's card is a GTX 1050 Ti |
+| ONNX Runtime **1.23.2** | Built for CUDA 12, with code for cards from Pascal on (compute capability 6.0, GTX 10xx): not for the GTX 900. The user's card is a GTX 1050 Ti; CUDA 13 drops Pascal. Before changing version, check the architectures held in `libonnxruntime_providers_cuda.so` |
+| cuDNN **9.10** in the `pip` command of the documents | cuDNN 9.11 and later no longer hold the code for cards older than Turing: with `==9.*`, a GTX 10xx would no longer work |
+| Graphics cards described by generation, without figures, keeping "tried" and "expected" apart | Only the GTX 1050 Ti (Linux) has been measured; update the table of the README and the manuals when another card is tried |
 | CUDA libraries looked for in Python environments; CUDA and cuDNN not shipped | Users of the former Audacity chain already have them (PyTorch venv); about 3 GB and NVIDIA licence terms; the README gives a one-time `pip` command |
 | Packages: `.deb` (fpm) and AppImage (quick-sharun), scripts copied from Planche-Contact | Same build system as the user's other projects; `build-deb.sh --no-version-change --yes` in the CI |
 | The version is compiled in (`BOOST_VOICES_VERSION`, else `VERSION`) | The package can carry the version being built |

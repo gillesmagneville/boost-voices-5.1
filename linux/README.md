@@ -15,15 +15,19 @@ Each file has its `.sha256` fingerprint (`sha256sum -c file.sha256`).
 
 ## Graphics card (NVIDIA)
 
+A **GTX 10xx (Pascal) or later card** is needed. GTX 900 and older cards, AMD and Intel cards are not used: the computation then runs on the processor. Expected gain by generation: [Which graphics card?](../README.md#which-graphics-card)
+
 The program needs the NVIDIA driver and the **CUDA 12** and **cuDNN 9** libraries. It finds them in `/usr/local/cuda`, in the system libraries, in a Python environment where PyTorch for CUDA 12 is installed, or in the folders listed in `BOOST_VOICES_CUDA_DIRS`. The simplest way to install them, without administrator rights (about 3 GB, once):
 
 ```bash
 python3 -m venv ~/.local/share/boost-voices/cuda
 ~/.local/share/boost-voices/cuda/bin/pip install nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 \
-    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.*"
+    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.10.*"
 ```
 
-Without them, the log says which library is missing, and the program offers to continue on the processor (about 10 times slower).
+Do keep cuDNN **9.10**: from version 9.11 on, cuDNN no longer accepts GTX 10xx cards. Likewise, the NVIDIA driver **580** is the last one to support them.
+
+Without these libraries, the log says which library is missing, and the program offers to continue on the processor (about 10 times slower).
 
 The model is shipped in fp32 and in fp16. In automatic mode (the default, *☰ → Preferences*), the first separation on a graphics card starts with a speed test of about a minute, and the fastest precision for that card is kept and remembered.
 

@@ -48,6 +48,11 @@ Check("bitrate questions", asked?.Tracks[0].BitrateQuestions is ["Too high", nul
 var subtitles = EngineEvent.Parse("{\"event\":\"probe\",\"forced_subtitles\":true,\"subtitles_note\":\"Found\"}") as Probed;
 Check("forced subtitles", subtitles is { ForcedSubtitles: true, SubtitlesNote: "Found" } && probe is { ForcedSubtitles: false, SubtitlesNote: "" });
 
+var locked = EngineEvent.Parse("{\"event\":\"probe\",\"tracks\":[{\"index\":0,\"locked_settings\":{\"duck_db\":-7.0}},{\"index\":1,\"locked_settings\":null}]}") as Probed;
+Check("locked settings", locked?.Tracks[0].LockedSettings?["duck_db"]?.GetValue<double>() == -7 && locked.Tracks[1].LockedSettings is null);
+var left = EngineEvent.Parse("{\"event\":\"work_files\",\"films\":[{\"dir\":\"d\",\"description\":\"Film: 5 GB\",\"finished\":true}]}") as WorkFiles;
+Check("work files", left?.Films is [{ Folder: "d", Description: "Film: 5 GB", Finished: true }]);
+
 // --- languages
 Check("resolve explicit", Translator.Resolve("de").Language == "de");
 Check("resolve system fr", Translator.Resolve("system", new CultureInfo("fr-FR")) == ("fr", null));
@@ -81,6 +86,19 @@ settings.Reset();
 Check("reset to the program's defaults", settings.Flag("eq_enabled") && settings.Text("theme") == "light");
 settings.Reset(mine: true);
 Check("reset to the user's defaults", !settings.Flag("eq_enabled") && settings.Text("theme") == "light" && settings.Text("language") == "fr");
+settings.SetNumber("ambiance_db", -9);
+settings.Lock(new JsonObject { ["ambiance_db"] = -20.0 });
+settings.Lock(new JsonObject { ["ambiance_db"] = -21.0 });
+settings.SetPreference("theme", "dark");
+settings.SetPreference("excerpt_seconds", 45.0);
+Check("the settings of a film are not saved", settings.Locked && settings.Number("ambiance_db") == -21 && settings.Save()
+    && JsonNode.Parse(File.ReadAllText(file))!["ambiance_db"]!.GetValue<double>() == -9);
+settings.Unlock();
+Check("the user's own settings come back", !settings.Locked && settings.Number("ambiance_db") == -9 && settings.Text("theme") == "dark");
+Check("the length of the excerpt is not locked", settings.Number("excerpt_seconds") == 45);
+settings.Lock(new JsonObject { ["ambiance_db"] = -20.0 });
+settings.Unlock(keepFilm: true);
+Check("a clean-up keeps the settings of the film", !settings.Locked && settings.Number("ambiance_db") == -20);
 File.Delete(mineFile);
 File.Delete(file);
 
@@ -98,6 +116,7 @@ if (!string.IsNullOrEmpty(enginePath))
         var t = Translator.Load(engine, language);
         Check($"engine strings {language}", t.Language == language && t.T("Prepare") != "Prepare");
     }
+    Check("engine work files", engine.Run(["work-files"]).First<WorkFiles>() is not null);
     var bad = engine.Run(["probe", Path.Combine(Path.GetTempPath(), "does-not-exist.mkv")]);
     Check("engine error event", bad.ExitCode != 0 && bad.ErrorText.Length > 0);
 }

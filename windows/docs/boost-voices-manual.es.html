@@ -212,6 +212,21 @@
     <li><strong>Precisión del cálculo:</strong> en modo automático (§3.6), una prueba de velocidad elige entre fp32 y fp16 la precisión más rápida en su tarjeta; el registro muestra los tiempos medidos y la elección. En el procesador, el cálculo se hace siempre en fp32 (fp16 es más lento allí).</li>
 </ul>
 
+<h3>¿Qué tarjeta y qué mejora?</h3>
+<p>Se necesita como mínimo una tarjeta compatible con <strong>DirectX 12</strong>. La tabla indica la mejora esperada por generación, sin cifras: también depende de la gama de la tarjeta y de la película.</p>
+<table>
+<tr><th>Tarjeta gráfica</th><th>Funciona</th><th>Mejora esperada frente al procesador</th></tr>
+<tr><td><strong>NVIDIA GTX 900 y anteriores</strong></td><td>previsto, a partir de las GTX 600</td><td>incierta, modesta en el mejor de los casos</td></tr>
+<tr><td><strong>NVIDIA GTX 10xx, Titan X Pascal</strong></td><td>previsto</td><td>ya clara; dentro de una generación, una tarjeta de gama más alta es más rápida</td></tr>
+<tr><td><strong>NVIDIA GTX 16xx</strong></td><td>previsto</td><td>algo mejor que las GTX 10xx de la misma gama: estas tarjetas calculan rápido en fp16</td></tr>
+<tr><td><strong>NVIDIA RTX 20xx</strong></td><td>previsto</td><td>claramente mejor que las GTX 10xx: fp16 rápido y unidades de cálculo para la IA</td></tr>
+<tr><td><strong>NVIDIA RTX 30xx y 40xx</strong></td><td>previsto</td><td>grande, mayor con cada generación</td></tr>
+<tr><td><strong>NVIDIA RTX 50xx</strong></td><td>previsto</td><td>la mayor, dentro de la misma gama</td></tr>
+<tr><td><strong>AMD Radeon e Intel Arc</strong></td><td>previsto</td><td>según el modelo; las más recientes son las mejor situadas</td></tr>
+<tr><td><strong>Gráficos integrados en el procesador</strong></td><td>posible</td><td>pequeña, a veces nula</td></tr>
+</table>
+<p>«Previsto»: DirectML admite estas tarjetas, pero el programa aún no se ha probado en ninguna de ellas en Windows; la mejora se deduce de su arquitectura, no de una medición.</p>
+
 <h2>6. Instalación, actualización y desinstalación</h2>
 <table>
 <tr><th>Operación</th><th>Cómo hacerlo</th></tr>

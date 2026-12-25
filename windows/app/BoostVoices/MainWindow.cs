@@ -52,6 +52,11 @@ public sealed partial class MainWindow : Window
     private Process? _player;
     private bool _closeConfirmed;
 
+    // One film, one set of settings: see ApplyLock.
+    private readonly List<Control> _inputs = [];
+    private readonly List<Control> _tunables = [];
+    private bool _checkingLock;
+
     // Text of the log, shown in batches so that a long task does not redraw
     // the window for every line.
     private readonly StringBuilder _log = new();
@@ -64,6 +69,7 @@ public sealed partial class MainWindow : Window
     private readonly TextBox _film = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ComboBox _track = new() { HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 300 };
     private readonly TextBlock _duration = Ui.Text("", dim: true, wrap: false);
+    private readonly TextBlock _lockNote = Ui.Text("");
     private readonly TextBox _output = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
 
     // Every slider of the form and of the advanced settings, by setting name.
@@ -153,8 +159,7 @@ public sealed partial class MainWindow : Window
         _codec = Ui.Combo(CodecLabels(), Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec"))));
         _bitrate = Ui.Combo(BitrateLabels(), Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate"))));
         // FLAC is lossless: it has no bit rate to choose.
-        _bitrate.IsEnabled = !IsFlac;
-        _codec.SelectionChanged += (_, _) => _bitrate.IsEnabled = !IsFlac;
+        _codec.SelectionChanged += (_, _) => UpdateBitrate();
         _quality = Ui.Combo([_t.T("best"), _t.T("fast (2× shorter)")], _settings.Number("overlap") >= 4 ? 0 : 1);
         _export = Ui.AccentButton(_t.T("Start the export"));
         _logTimer = NewTimer(150, ShowLog);
@@ -164,6 +169,8 @@ public sealed partial class MainWindow : Window
         Content = BuildFrame();
         ApplyTheme(_settings.Text("theme"));
         LoadControls();
+        _excerptLength.Value = Math.Clamp(_settings.Number("excerpt_seconds"), _excerptLength.Minimum, _excerptLength.Maximum);
+        UpdateButtons();
         if (_info?.ModelNote is { } modelNote)
         {
             AppendLog(modelNote);
@@ -359,6 +366,8 @@ public sealed partial class MainWindow : Window
             if (!Busy && _probe is not null && _track.SelectedIndex >= 0 && _track.SelectedIndex < _probe.Tracks.Count)
             {
                 var chosen = _probe.Tracks[_track.SelectedIndex];
+                ApplyLock();
+                UpdateButtons();
                 SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 5.1, stereo or mono track."), error: !chosen.Usable);
             }
         };
@@ -385,6 +394,10 @@ public sealed partial class MainWindow : Window
         Ui.Place(files, _output, row: 2, column: 1);
         Ui.Place(files, chooseOutput, row: 2, column: 2);
         form.Children.Add(files);
+
+        // Says why the settings are greyed out, and how to change them.
+        _lockNote.Visibility = Visibility.Collapsed;
+        form.Children.Add(_lockNote);
 
         // Voice and ducking (left), final levels (right).
         var columns = Ui.Columns(Ui.Star(), GridLength.Auto, Ui.Star());
@@ -458,6 +471,11 @@ public sealed partial class MainWindow : Window
         }
         SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS",
             tip: _t.T("Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips."));
+
+        _inputs.AddRange([_film, chooseFilm, _track, _output, chooseOutput, _excerptStart, _excerptLength]);
+        _tunables.AddRange([_eq, _voiceProcessing, _duck, _codec, _quality, _gpu, _keepOriginal, saveDefaults, reset]);
+        _tunables.AddRange(_sliders.Values);
+        _tunables.AddRange(_finalLevels);
 
         Ui.Place(columns, left, row: 0);
         var separator = new Border { Width = 1, Margin = new Thickness(8, 0, 8, 0) };
@@ -556,21 +574,22 @@ public sealed partial class MainWindow : Window
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         _export.Click += async (_, _) => await StartExportAsync("export");
-        Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed)."), _export);
+        Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _prepare.Content = _t.T("Prepare");
-        ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film"));
+        ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."));
         _prepare.Click += (_, _) => StartTask("prepare");
         _stop.Content = _t.T("Stop");
         _stop.Click += (_, _) => StopTask();
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
         var advanced = new Button { Content = _t.T("Advanced settings…") };
         advanced.Click += async (_, _) => await OpenAdvancedSettingsAsync();
+        _inputs.Add(advanced);
         Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track, work folder, and where the separation model is."), advanced);
         _showResult.Content = _t.T("Show the result");
         _showResult.Click += (_, _) => ShowInExplorer(ResultFile);
         Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
         _clean.Content = _t.T("Clean up");
-        ToolTipService.SetToolTip(_clean, _t.T("Delete this film's work files (about 5 GB for 2 hours)"));
+        ToolTipService.SetToolTip(_clean, _t.T("Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
         _clean.Click += (_, _) => StartTask("clean");
         foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, _showResult, _clean })
         {
@@ -703,12 +722,19 @@ public sealed partial class MainWindow : Window
         _codec.SelectedIndex = Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec")));
         _bitrate.SelectedIndex = Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate")));
         _quality.SelectedIndex = _settings.Number("overlap") >= 4 ? 0 : 1;
-        _excerptLength.Value = Math.Clamp(_settings.Number("excerpt_seconds"), _excerptLength.Minimum, _excerptLength.Maximum);
     }
 
     /// <summary>Takes the values of the controls that are not bound live, then saves the settings.</summary>
     private void SaveControls()
     {
+        // It does not touch the sound of the film: never locked. Whole seconds:
+        // the engine refuses a fraction.
+        _settings.SetPreference("excerpt_seconds", Math.Round(double.IsNaN(_excerptLength.Value) ? 30 : _excerptLength.Value));
+        if (_settings.Locked)
+        {
+            _settings.Save();
+            return;
+        }
         for (var i = 0; i < 6; i++)
         {
             _settings.SetFinalLevel(i, _finalLevels[i].Value);
@@ -723,8 +749,6 @@ public sealed partial class MainWindow : Window
         _settings.SetText("codec", Settings.Codecs[Math.Max(0, _codec.SelectedIndex)]);
         _settings.SetText("bitrate", Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)]);
         _settings.SetNumber("overlap", _quality.SelectedIndex == 1 ? 2 : 4);
-        // Whole seconds: the engine refuses a fraction.
-        _settings.SetNumber("excerpt_seconds", Math.Round(double.IsNaN(_excerptLength.Value) ? 30 : _excerptLength.Value));
         _settings.Save();
     }
 
@@ -742,6 +766,7 @@ public sealed partial class MainWindow : Window
         _duration.Text = "";
         if (path.Length == 0 || !File.Exists(path))
         {
+            ApplyLock();
             UpdateButtons();
             return;
         }
@@ -762,6 +787,7 @@ public sealed partial class MainWindow : Window
         if (result.First<Probed>() is not { } probe)
         {
             SetStatus(result.ErrorText, error: true);
+            ApplyLock();
             UpdateButtons();
             return;
         }
@@ -789,6 +815,7 @@ public sealed partial class MainWindow : Window
         {
             SetStatus(probe.Prepared ? _t.T("Separation done ✔") : probe.Tracks[probe.FirstUsable].Note);
         }
+        ApplyLock();
         UpdateButtons();
     }
 
@@ -800,6 +827,63 @@ public sealed partial class MainWindow : Window
             _excerptStart.Maximum = Math.Max(1, probe.Duration - _excerptLength.Value);
         }
     }
+
+    /// <summary>
+    /// One film, one set of settings: once the processing of the film has
+    /// begun, the window shows the settings it began with, locked, until its
+    /// work files are cleaned up. The user's own settings come back with
+    /// another film.
+    /// </summary>
+    private void ApplyLock()
+    {
+        if (_probe?.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.LockedSettings is { } film)
+        {
+            SaveControls();
+            _settings.Lock(film);
+        }
+        else if (_settings.Locked)
+        {
+            _settings.Unlock();
+        }
+        else
+        {
+            return;
+        }
+        LoadControls();
+    }
+
+    /// <summary>Asks the engine again whether the film is locked, after a task or a change of work folder.</summary>
+    private async Task CheckLockAsync()
+    {
+        var path = _film.Text.Trim();
+        if (_probe is null)
+        {
+            return;
+        }
+        _checkingLock = true;
+        UpdateButtons();
+        try
+        {
+            var result = await _engine.RunAsync(["probe", path, "--language", _t.Language]);
+            if (_probe is not null && _film.Text.Trim() == path && result.First<Probed>() is { } probe)
+            {
+                _probe = probe;
+                ApplyLock();
+            }
+        }
+        catch (EngineStartException e)
+        {
+            SetStatus(e.Message, error: true);
+        }
+        finally
+        {
+            _checkingLock = false;
+            UpdateButtons();
+        }
+    }
+
+    /// <summary>Why the settings of the film are locked, and how to unlock them.</summary>
+    private string LockText() => "🔒 " + _t.T("Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.");
 
     private static string Hms(double seconds)
     {
@@ -816,15 +900,31 @@ public sealed partial class MainWindow : Window
     /// output file of an earlier session.
     /// </summary>
     private string ResultFile => File.Exists(_written) ? _written : _output.Text.Trim();
+    /// <summary>The settings can be changed: no task is running and the film is not locked.</summary>
+    private bool Tunable => !Busy && !_checkingLock && !_settings.Locked;
+
+    private void UpdateBitrate() => _bitrate.IsEnabled = Tunable && !IsFlac;
 
     private void UpdateButtons()
     {
-        var ready = _probe is { FirstUsable: >= 0 } && !Busy;
+        var idle = !Busy && !_checkingLock;
+        foreach (var input in _inputs)
+        {
+            input.IsEnabled = idle;
+        }
+        foreach (var tunable in _tunables)
+        {
+            tunable.IsEnabled = Tunable;
+        }
+        UpdateBitrate();
+        _lockNote.Text = Busy ? "🔒 " + _t.T("Settings locked while the processing runs.") : LockText();
+        _lockNote.Visibility = Ui.ShownIf(Busy || _settings.Locked);
+        var ready = _probe is { FirstUsable: >= 0 } && idle;
         _export.IsEnabled = ready;
         _prepare.IsEnabled = ready;
         _listen.IsEnabled = ready;
         _exportExcerpt.IsEnabled = ready;
-        _clean.IsEnabled = _probe is not null && !Busy;
+        _clean.IsEnabled = _probe is not null && idle;
         _stop.IsEnabled = Busy;
         _showResult.IsEnabled = File.Exists(ResultFile);
         UpdateSubtitles();
@@ -836,7 +936,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void UpdateSubtitles()
     {
-        var possible = !Busy && _probe is not { ForcedSubtitles: false };
+        var possible = Tunable && _probe is not { ForcedSubtitles: false };
         _forcedSubtitles.IsEnabled = possible;
         _keepSubtitles.IsEnabled = possible && _forcedSubtitles.IsChecked == true;
         _subtitlesNote.Text = _probe?.SubtitlesNote ?? "";
@@ -870,7 +970,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private void StartTask(string command, string? bitrate = null)
     {
-        if (Busy || _probe is null)
+        if (Busy || _checkingLock || _probe is null)
         {
             return;
         }
@@ -913,7 +1013,7 @@ public sealed partial class MainWindow : Window
         SetStatus("");
         UpdateButtons();
         var run = _run;
-        _ = run.Completion.ContinueWith(task => OnWindowThread(() => OnTaskEnded(run, task.Result)), TaskScheduler.Default);
+        _ = run.Completion.ContinueWith(task => OnWindowThread(async () => await OnTaskEndedAsync(run, task.Result)), TaskScheduler.Default);
     }
 
     private async void OnEngineLine(string line)
@@ -956,12 +1056,15 @@ public sealed partial class MainWindow : Window
                     "export-excerpt" => _t.T("Excerpt written: {file}", ("file", done.Output ?? "")),
                     "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),
                     "clean" => CleanedText(),
-                    "prepare" => _t.T("Separation ready: listen to excerpts, adjust, then start the export."),
+                    "prepare" => _t.T("Separation ready: listen to an excerpt, then start the export."),
                     _ => _t.T("Separation done ✔"),
                 });
                 _progress.Value = 100;
                 if (_runCommand == "clean")
                 {
+                    // The settings of the film stay in the window, now
+                    // unlocked: usually only one of them is to be changed.
+                    _settings.Unlock(keepFilm: true);
                     // The status line alone is easy to miss: say it in a dialog too.
                     await ShowMessageAsync(_t.T("Clean-up complete"), CleanedText());
                 }
@@ -983,7 +1086,7 @@ public sealed partial class MainWindow : Window
     private string CleanedText() => _t.T("The work files of the film “{film}” have been cleaned up.",
         ("film", Path.GetFileNameWithoutExtension(_film.Text.Trim())));
 
-    private void OnTaskEnded(EngineRun run, int exitCode)
+    private async Task OnTaskEndedAsync(EngineRun run, int exitCode)
     {
         if (!ReferenceEquals(run, _run))
         {
@@ -995,8 +1098,9 @@ public sealed partial class MainWindow : Window
             _progress.Value = 0;
             SetStatus(_t.T("Stopped."));
         }
-        UpdateButtons();
         _ = exitCode;
+        await CheckLockAsync();
+        UpdateButtons();
     }
 
     private void StopTask()
@@ -1118,7 +1222,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_closeConfirmed || !Busy)
+        if (_closeConfirmed)
         {
             return;
         }
@@ -1134,8 +1238,64 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
+        // Its files cannot be deleted before the engine has stopped.
+        if (_run is { } run)
+        {
+            StopTask();
+            await run.Completion;
+        }
+        SaveControls();
+        if (!await OfferCleanUpAsync())
+        {
+            return;
+        }
         _closeConfirmed = true;
         Close();
+    }
+
+    /// <summary>
+    /// Offers to delete the work files left in the work folder, ticked for
+    /// the films that need them no more; false when the window must stay open.
+    /// </summary>
+    private async Task<bool> OfferCleanUpAsync()
+    {
+        if (_dialogOpen)
+        {
+            return true;
+        }
+        try
+        {
+            var result = await _engine.RunAsync(["work-files", "--language", _t.Language]);
+            if (result.First<WorkFiles>() is not { Films.Count: > 0 } left)
+            {
+                return true;
+            }
+            if (await AskCleanUpAsync(left.Films) is not { } folders)
+            {
+                return false;
+            }
+            if (folders.Count == 0)
+            {
+                return true;
+            }
+            var arguments = new List<string> { "clean-work-files", "--language", _t.Language };
+            foreach (var folder in folders)
+            {
+                arguments.AddRange(["--dir", folder]);
+            }
+            var cleaned = await _engine.RunAsync(arguments);
+            if (cleaned.ExitCode == 0)
+            {
+                return true;
+            }
+            await CheckLockAsync();
+            SetStatus(_t.T("The work files could not be deleted: {err}", ("err", cleaned.ErrorText)), error: true);
+            return false;
+        }
+        catch (EngineStartException)
+        {
+            return true; // No engine, nothing to offer.
+        }
     }
 
     private void CleanUp()

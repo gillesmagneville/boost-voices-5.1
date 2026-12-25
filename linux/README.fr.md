@@ -15,15 +15,19 @@ Chaque fichier a son empreinte `.sha256` (`sha256sum -c fichier.sha256`).
 
 ## Carte graphique (NVIDIA)
 
+Il faut une **GTX 10xx (Pascal) ou une carte plus récente**. Les GTX 900 et plus anciennes, les cartes AMD et Intel ne sont pas utilisées : le calcul se fait alors sur le processeur. Gain attendu selon la génération : [Quelle carte graphique ?](../README.fr.md#quelle-carte-graphique-)
+
 Le programme a besoin du pilote NVIDIA et des bibliothèques **CUDA 12** et **cuDNN 9**. Il les trouve dans `/usr/local/cuda`, dans les bibliothèques du système, dans un environnement Python où PyTorch pour CUDA 12 est installé (par exemple `~/.audacity-data/voix-centre/venv`), ou dans les dossiers donnés par `BOOST_VOICES_CUDA_DIRS`. Le plus simple pour les installer, sans droits administrateur (environ 3 Go, une seule fois) :
 
 ```bash
 python3 -m venv ~/.local/share/boost-voices/cuda
 ~/.local/share/boost-voices/cuda/bin/pip install nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 \
-    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.*"
+    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.10.*"
 ```
 
-Sans elles, le journal dit quelle bibliothèque manque, et le programme propose de continuer sur le processeur (environ 10 fois plus lent).
+Gardez bien cuDNN **9.10** : à partir de la version 9.11, cuDNN n'accepte plus les GTX 10xx. De même, le pilote NVIDIA **580** est le dernier qui prend en charge ces cartes.
+
+Sans ces bibliothèques, le journal dit quelle bibliothèque manque, et le programme propose de continuer sur le processeur (environ 10 fois plus lent).
 
 Le modèle est fourni en fp32 et en fp16. En mode automatique (par défaut, *☰ → Préférences*), la première séparation sur une carte graphique commence par un test de vitesse d'environ une minute, et la précision la plus rapide pour cette carte est retenue et mémorisée.
 
