@@ -12,6 +12,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 - **Save as default**: keeps the current settings, advanced ones included, as your default settings. The program then always starts with them, and **Reset** offers to bring back yours or the original ones.
 - **Forced subtitles shown by default**: if the film has forced subtitles in the language of the interface, they become the first subtitle track, marked "default" and "forced". **Keep the other subtitles** chooses whether the other tracks stay in the file. These choices are greyed out for a soundtrack without video, or when the film has no such subtitles. On the Linux command line: `--subtitles forced|forced-only|unchanged`.
+- **README and manual**: the accessibility purpose of the program (people who are hard of hearing), the terms of legal use (necessary rights to the files, no circumvention of protection), the absence of any right to redistribute the transformed film, and local processing (no audio data sent to a server).
 
 ### Changed
 
