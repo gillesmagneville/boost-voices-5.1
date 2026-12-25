@@ -1872,6 +1872,11 @@ public sealed partial class MainWindow : Window
                 }
                 if (await CleanFilmsAsync(chosen.Folders))
                 {
+                    if (!Busy)
+                    {
+                        // Instead of “Separation done”, for instance.
+                        SetStatus(_t.T("The work files have been cleaned up."));
+                    }
                     await ShowMessageAsync(_t.T("Clean-up complete"), _t.T("The work files have been cleaned up."));
                 }
                 return;

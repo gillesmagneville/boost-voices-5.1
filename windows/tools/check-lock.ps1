@@ -219,6 +219,7 @@ try {
     Start-Sleep -Seconds 1
     Save-Screen 'lock-all-cleaned'
     Check 'everything is cleaned up, except the film being processed' (-not (Test-Path -LiteralPath $dir) -and (Test-Path -LiteralPath "$busy\centre_44k.f32"))
+    Check 'the status line follows' (@($window.FindAll($descendants, (OfType 'Text')) | Where-Object { $_.Current.Name -like 'Separation done*' }).Count -eq 0)
     Check 'the other files of the folder stay' (Test-Path -LiteralPath "$foreign\photo.jpg")
     $duck = Find $window 'Slider' 'Reduction during dialogue'
     Check 'the settings of the film stay, unlocked' ((Get-Value $duck) -eq -7 -and $duck.Current.IsEnabled)
