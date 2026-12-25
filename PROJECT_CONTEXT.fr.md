@@ -139,7 +139,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   événements JSON.
 - Les étapes sont journalisées avec `begin_step` / `end_step` (« ▶ étape… »,
   « ✔ étape : h:mm:ss ») ; les lignes du journal portent l'heure locale.
-- **Traductions** : le texte anglais du source sert de clé (`t("Prepare")`,
+- **Traductions** : le texte anglais du source sert de clé (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` en C#) ; tables
   dans `locales/{fr,de,es}.rs`. Langue : `--language`, sinon
   *☰ → Préférences*, sinon la langue du système ; anglais si elle n'existe
@@ -176,7 +176,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | `aformat` sur les deux branches avant `amerge` | Sans lui, ffmpeg échouait avec « Error reinitializing filters » une fois l'égaliseur sur une seule branche |
 | Gains de sonie mesurés une fois sur tout le film et mis en cache (`sonie.txt`, clé = réglages) | Deux passes ebur128 complètes ; l'extrait utilise ensuite les mêmes gains que l'export |
 | Niveaux finaux appliqués après le ducking et le limiteur | Exigence explicite : « le niveau de toutes les pistes en fin de traitement (après application de tous les effets, ducking, limiteur, etc.) doit être réglable » |
-| **Un film, un seul jeu de réglages** : dès *Préparer* ou *Lancer l'export*, tous les réglages sont verrouillés jusqu'au nettoyage des fichiers de travail, et repris à la réouverture du film (`work.rs`, `run.json`) | Demande de l'utilisateur (2026-12-25) : un film traité en plusieurs fois doit sonner de la même façon du début à la fin. Changer un seul niveau oblige donc à recommencer, séparation comprise : les réglages se jugent sur un extrait, qui ne verrouille rien. Le programme n'est pas un éditeur de son |
+| **Un film, un seul jeu de réglages** : dès *Lancer l'export*, tous les réglages sont verrouillés jusqu'au nettoyage des fichiers de travail, et repris à la réouverture du film (`work.rs`, `run.json`) | Demande de l'utilisateur (2026-12-25) : un film traité en plusieurs fois doit sonner de la même façon du début à la fin. Changer un seul niveau oblige donc à recommencer, séparation comprise : les réglages se jugent sur un extrait, qui ne verrouille rien. Le programme n'est pas un éditeur de son |
+| Pas de bouton *Préparer* : l'export sépare lui-même les voix, et reprend une séparation déjà commencée | Décidé par l'utilisateur (2026-12-25) pour la 2.1.0 : avec les réglages verrouillés, séparer sans exporter ne servait presque plus à rien et prêtait à confusion. Les fichiers de travail laissés par un ancien *Préparer* servent à l'export |
 | **Nettoyage proposé à la fermeture**, film par film ; films exportés cochés d'avance, traitements inachevés non | Demande de l'utilisateur (2026-12-25) : plusieurs Go par film étaient facilement oubliés. Seuls les dossiers créés par le programme sont supprimés |
 | Dossier de travail choisi dans une boîte de dialogue, jamais tapé ; chemin du modèle affiché en lecture seule | Demande de l'utilisateur (2026-12-25) |
 | **Films stéréo et mono : pseudo-5.1** (`upmix_graph`) : avant = original moins la voix séparée, arrière = différence G−D + un peu d'ambiance retardées de 15 à 30 ms, LFE = graves < 120 Hz ; Centre = voix seule | Demandé par l'utilisateur (1.1.0) pour les films sans 5.1. Retirer la voix évite de l'entendre deux fois |

@@ -46,7 +46,7 @@ public sealed partial class MainWindow : Window
     // The last file written for this film, an excerpt or the whole film.
     private string? _written;
 
-    // The task in progress (prepare, preview, export-excerpt, export, clean) and the excerpt player.
+    // The task in progress (preview, export-excerpt, export, clean) and the excerpt player.
     private EngineRun? _run;
     private string _runCommand = "";
     private Process? _player;
@@ -125,7 +125,6 @@ public sealed partial class MainWindow : Window
     private readonly Button _stopPlaying = new() { Content = "■" };
 
     private readonly Button _export;
-    private readonly Button _prepare = new();
     private readonly Button _stop = new() { IsEnabled = false };
     private readonly Button _showResult = new() { IsEnabled = false };
     private readonly Button _clean = new();
@@ -151,6 +150,7 @@ public sealed partial class MainWindow : Window
 
         // The engine gives the settings (and where they are saved), the
         // default values and the fixed lists.
+        var language = "en";
         try
         {
             var result = _engine.Run(["info"]);
@@ -158,6 +158,14 @@ public sealed partial class MainWindow : Window
             if (_info is null)
             {
                 _engineProblem = result.ErrorText;
+            }
+            // The engine does not know the language of Windows: the lists
+            // are asked again in the language of the window.
+            var preference = _info?.Settings["language"]?.GetValue<string>();
+            (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
+            if (_info is not null && language != "en")
+            {
+                _info = _engine.Run(["info", "--language", language]).First<EngineInfo>() ?? _info;
             }
         }
         catch (EngineStartException e)
@@ -170,9 +178,6 @@ public sealed partial class MainWindow : Window
             _info?.SettingsFile,
             _info?.UserDefaults,
             _info?.UserDefaultsFile);
-        var preference = _settings.Text("language");
-        string language;
-        (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
         _t = Translator.Load(_engine, language);
 
         Title = "Boost voices 5.1";
@@ -593,14 +598,14 @@ public sealed partial class MainWindow : Window
         _excerptStart.MinWidth = 160;
         _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
         _listen.Content = _t.T("Listen to the excerpt");
-        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds)."));
+        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds)."));
         _listen.Click += (_, _) => StartTask("preview");
         _exportExcerpt.Content = _t.T("Export the excerpt");
         _exportExcerpt.Click += async (_, _) => await StartExportAsync("export-excerpt");
         Tip(_t.T("Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced."), _exportExcerpt);
         var lengthLabel = Ui.Text(_t.T("Length (s):"), wrap: false);
         AutomationProperties.SetName(_excerptLength, Ui.Header(_t.T("Length (s):")));
-        Tip(_t.T("Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
+        Tip(_t.T("Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
         _excerptLength.ValueChanged += (_, e) =>
         {
             if (double.IsNaN(e.NewValue))
@@ -642,10 +647,7 @@ public sealed partial class MainWindow : Window
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         _export.Click += async (_, _) => await StartExportAsync("export");
-        Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
-        _prepare.Content = _t.T("Prepare");
-        ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."));
-        _prepare.Click += (_, _) => StartTask("prepare");
+        Tip(_t.T("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _stop.Content = _t.T("Stop");
         _stop.Click += (_, _) => StopTask();
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
@@ -659,7 +661,7 @@ public sealed partial class MainWindow : Window
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
         _clean.Click += (_, _) => StartTask("clean");
-        foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, _showResult, _clean })
+        foreach (var element in new FrameworkElement[] { _export, _stop, advanced, _showResult, _clean })
         {
             leftButtons.Children.Add(WithTip(element));
         }
@@ -1237,7 +1239,6 @@ public sealed partial class MainWindow : Window
         _lockNote.Visibility = Ui.ShownIf(Busy || _settings.Locked);
         var ready = _probe is { FirstUsable: >= 0 } && idle;
         _export.IsEnabled = ready;
-        _prepare.IsEnabled = ready;
         _listen.IsEnabled = ready;
         _exportExcerpt.IsEnabled = ready;
         _clean.IsEnabled = _probe is not null && idle;
@@ -1284,7 +1285,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Starts the engine for <paramref name="command"/> (prepare, preview,
+    /// Starts the engine for <paramref name="command"/> (preview,
     /// export-excerpt, export, clean) on the film and track of the form, with the current
     /// settings.
     /// </summary>
@@ -1377,7 +1378,6 @@ public sealed partial class MainWindow : Window
                     "export-excerpt" => _t.T("Excerpt written: {file}", ("file", done.Output ?? "")),
                     "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),
                     "clean" => CleanedText(),
-                    "prepare" => _t.T("Separation ready: listen to an excerpt, then start the export."),
                     _ => _t.T("Separation done ✔"),
                 });
                 _progress.Value = 100;

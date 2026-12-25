@@ -248,8 +248,8 @@ fn centre_pan(job: &Job) -> &'static str {
     }
 }
 
-/// Where the separated voice and ambiance come from: the whole film (after
-/// “Prepare”), or only an excerpt separated for a quick listen.
+/// Where the separated voice and ambiance come from: the whole film (once
+/// the export has separated it), or only an excerpt separated for a quick listen.
 struct Source {
     dir: PathBuf,
     /// Time in the film of the first sample of the separated files.
@@ -316,7 +316,7 @@ fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result
     fs::create_dir_all(&dir)
         .with_context(|| tf("cannot create {dir}", &[("dir", &dir.display())]))?;
     progress.log(&tf(
-        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
+        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole film.",
         &[("start", &crate::hms(a)), ("end", &crate::hms(b))],
     ));
     if job.stream.is_upmix() {

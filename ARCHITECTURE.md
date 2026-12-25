@@ -79,7 +79,7 @@ question for a dialog). The `.deb` installs to `/usr/lib/boost-voices/`
  BoostVoices.exe                       the window (C#, WinUI 3)
       │  starts, as often as needed:
       │    engine\boost-voices-engine.exe info | strings | probe FILM
-      │    engine\boost-voices-engine.exe prepare | preview | export-excerpt | export FILM --track N --settings FILE
+      │    engine\boost-voices-engine.exe preview | export-excerpt | export FILM --track N --settings FILE
       │    engine\boost-voices-engine.exe clean FILM
       │  reads its standard output (one JSON object per line),
       │  answers its questions on its standard input ("yes" / "no" / "cancel")
@@ -129,7 +129,6 @@ and by `build-installer.sh`).
 | `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "channel_choices", "video_formats", "sound_formats", "channels_note", "default_track_titles", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {english: translation}}` |
 | `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
-| `prepare FILM --track N` | events, then `{"event":"done"}` |
 | `preview FILM --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files); the length is the setting `excerpt_seconds` |
 | `export-excerpt FILM --track N --start S [--out FILE]` | events, then `{"event":"done","output"}`: `<film>-voice-test-<length>` in the folder of `--out` |
 | `export FILM --track N [--out FILE]` | events, then `{"event":"done","output"}` |
@@ -137,7 +136,7 @@ and by `build-installer.sh`).
 | `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}`: the films that still have work files |
 | `clean-work-files --dir FOLDER…` | `{"event":"done"}`; only folders listed by `work-files` are deleted |
 
-Once `prepare` or `export` has begun on a film, the engine uses the settings
+Once `export` has begun on a film, the engine uses the settings
 it began with (`run.json`, given as `locked_settings` by `probe`), whatever
 `--settings` says, until its work files are cleaned up.
 

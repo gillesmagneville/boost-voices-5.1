@@ -7,7 +7,7 @@ namespace BoostVoices.Core.Localization;
 
 /// <summary>
 /// The texts of the window. As in the engine and in the Linux version, the
-/// English text itself is the key: <c>T("Prepare")</c>. The translations are
+/// English text itself is the key: <c>T("Quit")</c>. The translations are
 /// those of the engine (engine/src/locales/), asked once at start-up with its
 /// <c>strings</c> command: one table for the engine, the Linux window and this
 /// one. A text missing from the table stays in English.

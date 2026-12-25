@@ -29,8 +29,13 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, over the handle of the sliders, and over greyed-out controls too.
 - **Wider advanced settings window**, with the settings grouped by theme. On Windows, its content was cut on the right.
 
+### Removed
+
+- **“Prepare” button**: *Start the export* already separates the voices when needed, then writes the file. Settings are judged on an excerpt. A stopped export still resumes the separation where it was, and a separation made with *Prepare* in an earlier version is reused.
+
 ### Fixed
 
+- **Channel names, formats and other lists on Windows**: they stayed in English when the window was in another language.
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 

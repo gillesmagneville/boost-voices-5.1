@@ -130,7 +130,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   it starts the engine and reads its JSON events.
 - Steps are logged with `begin_step` / `end_step` ("▶ label…",
   "✔ label: h:mm:ss"); log lines carry the local time.
-- **Translations**: the English text in the source is the key (`t("Prepare")`,
+- **Translations**: the English text in the source is the key (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` in C#); tables in
   `locales/{fr,de,es}.rs`. Language: `--language`, else *☰ → Preferences*,
   else the system language; English when unavailable, with a warning at
@@ -165,7 +165,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | `aformat` on both branches before `amerge` | Without it, ffmpeg failed with "Error reinitializing filters" once the EQ was on one branch only |
 | Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
-| **One film, one set of settings**: from *Prepare* or *Start the export* on, every setting is locked until the work files are cleaned up, and restored when the film is opened again (`work.rs`, `run.json`) | Requested by the user (2026-12-25): a film processed in several sessions must sound the same from beginning to end. Changing one level therefore means starting again, separation included: the settings are judged on an excerpt, which locks nothing. The program is not a sound editor |
+| **One film, one set of settings**: from *Start the export* on, every setting is locked until the work files are cleaned up, and restored when the film is opened again (`work.rs`, `run.json`) | Requested by the user (2026-12-25): a film processed in several sessions must sound the same from beginning to end. Changing one level therefore means starting again, separation included: the settings are judged on an excerpt, which locks nothing. The program is not a sound editor |
+| No *Prepare* button: the export separates the voices itself, and resumes a separation already begun | Decided by the user (2026-12-25) for 2.1.0: with the settings locked, separating without exporting served almost no purpose and was confusing. Work files left by an earlier *Prepare* are used by the export |
 | **Clean-up offered when closing**, film by film; exported films ticked in advance, unfinished ones not | Requested by the user (2026-12-25): several GB per film were easily forgotten. Only folders made by the program are deleted |
 | Work folder chosen in a dialog, never typed; path of the model shown read-only | Requested by the user (2026-12-25) |
 | **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |

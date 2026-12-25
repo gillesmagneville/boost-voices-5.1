@@ -35,7 +35,6 @@ button.start:disabled { background-color: alpha(#26a269, 0.4); }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Task {
-    Prepare,
     Preview,
     ExportExcerpt,
     Export,
@@ -117,7 +116,6 @@ struct W {
     play_proc: gtk::Button,
     stop_play: gtk::Button,
     start: gtk::Button,
-    prepare: gtk::Button,
     stop: gtk::Button,
     advanced: gtk::Button,
     save_defaults: gtk::Button,
@@ -732,7 +730,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[len_label.upcast_ref(), preview_len.upcast_ref()],
         t(
-            "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
+            "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
         ),
     );
     prev.append(&len_label);
@@ -741,7 +739,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let preview_btn = gtk::Button::with_label(t("Listen to the excerpt"));
     preview_btn.set_tooltip_text(Some(t(
-        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
     )));
     let play_orig = gtk::Button::with_label(t("▶ Original"));
     let play_proc = gtk::Button::with_label(t("▶ Processed"));
@@ -768,11 +766,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
-    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.")));
-    let prepare = gtk::Button::with_label(t("Prepare"));
-    prepare.set_tooltip_text(Some(t(
-        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-    )));
+    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.")));
     let stop = gtk::Button::with_label(t("Stop"));
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
@@ -786,7 +780,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
     )));
     let quit = gtk::Button::with_label(t("Quit"));
-    for b in [&start, &prepare, &stop, &advanced, &results, &clean] {
+    for b in [&start, &stop, &advanced, &results, &clean] {
         btns.append(b);
     }
     let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -843,7 +837,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let scroll = gtk::ScrolledWindow::builder()
         .child(&log)
         .vexpand(true)
-        .min_content_height(74)
+        .min_content_height(54)
         .build();
     bottom.append(&scroll);
 
@@ -991,7 +985,6 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         play_proc,
         stop_play,
         start,
-        prepare,
         stop,
         advanced,
         save_defaults,
@@ -1728,6 +1721,10 @@ fn open_film(a: &App, p: PathBuf) {
             st.written = None;
             drop(st);
             update_lock(a);
+            // By an export that was interrupted, or by an earlier version.
+            if job(a).is_some_and(|j| work::separated(&j.work_dir())) {
+                set_status(a, t("Separation done ✔"), false);
+            }
         }
         Err(e) => set_status(a, &format!("{e:#}"), true),
     }
@@ -1767,10 +1764,6 @@ fn refresh(a: &App) {
             st.previews.is_some(),
         )
     };
-    let sep_done = !busy
-        && job(a)
-            .map(|j| work::separated(&j.work_dir()))
-            .unwrap_or(false);
     for i in &w.inputs {
         i.set_sensitive(!busy);
     }
@@ -1811,12 +1804,6 @@ fn refresh(a: &App) {
     w.subs_note.set_text(&note);
     w.subs_note.set_tooltip_text(Some(&note));
     w.start.set_sensitive(!busy && has_job);
-    w.prepare.set_sensitive(!busy && has_job && !sep_done);
-    w.prepare.set_label(if sep_done {
-        t("Separation done ✔")
-    } else {
-        t("Prepare")
-    });
     w.preview_btn.set_sensitive(!busy && has_job);
     w.export_excerpt.set_sensitive(!busy && has_job);
     w.play_orig.set_sensitive(has_prev);
@@ -1900,11 +1887,9 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
     let handle = std::thread::spawn(move || -> Result<String> {
         // An excerpt is separated alone when the whole film is not separated
         // yet (see `pipeline::preview`).
-        let whole = !matches!(task, Task::Preview | Task::ExportExcerpt);
-        if task == Task::Export {
-            pipeline::check_format(&job)?;
-        }
+        let whole = task == Task::Export;
         if whole {
+            pipeline::check_format(&job)?;
             pipeline::extract_centre(&job, &progress)?;
         }
         ensure_ort()?;
@@ -1912,16 +1897,6 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
             pipeline::separate(&job, &progress)?;
         }
         match task {
-            Task::Prepare => {
-                progress.log(&format!(
-                    "✔ {}",
-                    tf(
-                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-                        &[("button", &t("Start the export"))],
-                    )
-                ));
-                Ok(t("Separation ready: listen to an excerpt, then start the export.").into())
-            }
             Task::Preview => {
                 let (o, p) = pipeline::preview(&job, pos, len, &progress)?;
                 Ok(format!("APERCU\n{}\n{}", o.display(), p.display()))
@@ -2442,7 +2417,6 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     for b in [
         (&w.start, Task::Export),
-        (&w.prepare, Task::Prepare),
         (&w.preview_btn, Task::Preview),
         (&w.export_excerpt, Task::ExportExcerpt),
     ] {
@@ -2950,7 +2924,7 @@ fn advanced_dialog(a: &App) {
         t("Work folder:"),
         work_row.upcast_ref(),
         t(
-            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
+            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
         ),
     );
     work_btn.set_tooltip_text(Some(t("Opens a window to choose the work folder.")));
