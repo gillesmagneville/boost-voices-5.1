@@ -31,10 +31,10 @@ $descendants = [System.Windows.Automation.TreeScope]::Descendants
 $children = [System.Windows.Automation.TreeScope]::Children
 $problems = @()
 
-function Property($property, $value) { New-Object System.Windows.Automation.PropertyCondition($property, $value) }
-function Type([string] $name) { Property $A::ControlTypeProperty ([System.Windows.Automation.ControlType]::$name) }
+function New-Condition($property, $value) { New-Object System.Windows.Automation.PropertyCondition($property, $value) }
+function OfType([string] $name) { New-Condition $A::ControlTypeProperty ([System.Windows.Automation.ControlType]::$name) }
 function Find($root, [string] $type, [string] $name) {
-    $both = New-Object System.Windows.Automation.AndCondition((Type $type), (Property $A::NameProperty $name))
+    $both = New-Object System.Windows.Automation.AndCondition((OfType $type), (New-Condition $A::NameProperty $name))
     for ($i = 0; $i -lt 40; $i++) {
         $found = $root.FindFirst($descendants, $both)
         if ($found) { return $found }
@@ -57,11 +57,11 @@ function Save-Screen([string] $name) {
 }
 # The text of the tooltip shown by the program, or "".
 function Get-Tooltip {
-    $ours = Property $A::ProcessIdProperty $process.Id
+    $ours = New-Condition $A::ProcessIdProperty $process.Id
     foreach ($top in $A::RootElement.FindAll($children, $ours)) {
-        foreach ($tip in $top.FindAll($descendants, (Type 'ToolTip'))) {
+        foreach ($tip in $top.FindAll($descendants, (OfType 'ToolTip'))) {
             if ($tip.Current.Name) { return $tip.Current.Name }
-            $text = $tip.FindFirst($descendants, (Type 'Text'))
+            $text = $tip.FindFirst($descendants, (OfType 'Text'))
             if ($text) { return $text.Current.Name }
         }
     }
@@ -129,7 +129,7 @@ try {
     $opened = $false
     for ($i = 0; $i -lt 40 -and -not $opened; $i++) {
         Start-Sleep -Milliseconds 500
-        foreach ($top in $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Subtree -band 7, (Property $A::ClassNameProperty '#32770'))) { $opened = $true }
+        foreach ($top in $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Subtree -band 7, (New-Condition $A::ClassNameProperty '#32770'))) { $opened = $true }
     }
     Save-Screen 'folder'
     if ($opened) { Write-Host 'ok: the dialog to choose a folder opens' } else { $problems += 'the dialog to choose a folder did not open' }
