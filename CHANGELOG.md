@@ -8,6 +8,11 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Documentation
+
+- **Which graphics card?** The README and the manuals say from which model the program works (GTX 10xx on Linux, a DirectX 12 card on Windows) and what gain to expect from each generation, keeping what has been tried apart from what is expected.
+- **Command installing the CUDA libraries (Linux) corrected**: it installed a version of cuDNN that no longer accepts GTX 10xx cards; it now asks for cuDNN 9.10. If you have a GTX 10xx and used the former command, run the new one.
+
 ## [1.6.1] - 2026-12-25
 
 ### Changed

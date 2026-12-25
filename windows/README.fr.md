@@ -18,7 +18,7 @@ Pour l'utiliser sans l'installer, téléchargez `boost-voices-X.Y.Z-windows-port
 
 ## Carte graphique
 
-La séparation passe par **DirectML** sur toute carte graphique DirectX 12 (NVIDIA, AMD, Intel), sans rien installer d'autre que le pilote graphique. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur.
+La séparation passe par **DirectML** sur toute carte graphique DirectX 12 (NVIDIA, AMD, Intel), sans rien installer d'autre que le pilote graphique. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur. Gain attendu selon la génération : [Quelle carte graphique ?](../README.fr.md#quelle-carte-graphique-)
 
 ## Compiler depuis les sources
 

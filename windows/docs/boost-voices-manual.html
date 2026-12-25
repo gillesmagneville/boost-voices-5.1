@@ -174,6 +174,21 @@
     <li><strong>Précision du calcul :</strong> en mode automatique (§3.6), un test de vitesse choisit entre fp32 et fp16 la précision la plus rapide sur votre carte ; le journal affiche les temps mesurés et le choix retenu. Sur le processeur, le calcul se fait toujours en fp32 (le fp16 y est plus lent).</li>
 </ul>
 
+<h3>Quelle carte, et quel gain ?</h3>
+<p>Il faut au minimum une carte compatible <strong>DirectX 12</strong>. Le tableau donne le gain attendu par génération, sans chiffre : il dépend aussi de la gamme de la carte et du film.</p>
+<table>
+<tr><th>Carte graphique</th><th>Fonctionne</th><th>Gain attendu par rapport au processeur</th></tr>
+<tr><td><strong>NVIDIA GTX 900 et plus anciennes</strong></td><td>attendu, à partir des GTX 600</td><td>incertain, au mieux modeste</td></tr>
+<tr><td><strong>NVIDIA GTX 10xx, Titan X Pascal</strong></td><td>attendu</td><td>déjà net ; à génération égale, une carte plus haut de gamme va plus vite</td></tr>
+<tr><td><strong>NVIDIA GTX 16xx</strong></td><td>attendu</td><td>un peu meilleur que les GTX 10xx de même gamme : ces cartes calculent vite en fp16</td></tr>
+<tr><td><strong>NVIDIA RTX 20xx</strong></td><td>attendu</td><td>nettement meilleur que les GTX 10xx : fp16 rapide et unités de calcul pour l'IA</td></tr>
+<tr><td><strong>NVIDIA RTX 30xx et 40xx</strong></td><td>attendu</td><td>fort, en progrès à chaque génération</td></tr>
+<tr><td><strong>NVIDIA RTX 50xx</strong></td><td>attendu</td><td>le plus élevé, à gamme égale</td></tr>
+<tr><td><strong>AMD Radeon et Intel Arc</strong></td><td>attendu</td><td>variable selon le modèle ; les plus récentes sont les mieux placées</td></tr>
+<tr><td><strong>Puces graphiques intégrées au processeur</strong></td><td>possible</td><td>faible, parfois nul</td></tr>
+</table>
+<p>« Attendu » : DirectML accepte ces cartes, mais le programme n'a encore été essayé sur aucune d'elles sous Windows ; le gain se déduit de leur architecture, pas d'une mesure.</p>
+
 <h2>6. Installation, mise à jour et désinstallation</h2>
 <table>
 <tr><th>Opération</th><th>Comment faire</th></tr>

@@ -8,6 +8,11 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Documentation
+
+- **Quelle carte graphique ?** Le README et les manuels disent à partir de quel modèle le programme fonctionne (GTX 10xx sous Linux, carte DirectX 12 sous Windows) et quel gain attendre selon la génération, en distinguant ce qui a été essayé de ce qui est attendu.
+- **Commande d'installation des bibliothèques CUDA (Linux) corrigée** : elle installait une version de cuDNN qui n'accepte plus les GTX 10xx ; elle demande maintenant cuDNN 9.10. Si vous avez une GTX 10xx et avez utilisé l'ancienne commande, relancez la nouvelle.
+
 ## [1.6.1] - 2026-12-25
 
 ### Modifié
