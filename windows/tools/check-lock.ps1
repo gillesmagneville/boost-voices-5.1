@@ -96,17 +96,19 @@ try {
     Start-Sleep -Seconds 1
 
     # The format of the file is not locked; MP3 is stereo and leaves no choice.
-    $formats = Find $window 'ComboBox' 'File format*'
+    $formats = Find $window 'ComboBox' 'File format'
     Check 'the format of the file is not locked' $formats.Current.IsEnabled
     $formats.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
-    (Find $window 'ListItem' 'MP3*').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    # The open list can be in a window of its own.
+    $mp3 = try { Find $formats 'ListItem' 'MP3*' } catch { Find ([System.Windows.Automation.AutomationElement]::RootElement) 'ListItem' 'MP3*' }
+    $mp3.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Start-Sleep -Seconds 1
     Find $window 'Text' '*MP3 has two channels at most*' | Out-Null
     Save-Screen 'lock-format'
-    $output = Find $window 'Edit' 'Output file*'
+    $output = Find $window 'Edit' 'Output file'
     $name = $output.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
     Check "the output file takes the format ($name)" ($name -like '*.mp3')
-    Check 'the channels stay locked' (-not (Find $window 'ComboBox' 'Channels*').Current.IsEnabled)
+    Check 'the channels stay locked' (-not (Find $window 'ComboBox' 'Channels').Current.IsEnabled)
 
     # Closing: the clean-up is offered, the exported film already ticked.
     $process.CloseMainWindow() | Out-Null

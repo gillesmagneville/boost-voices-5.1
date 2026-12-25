@@ -401,7 +401,7 @@ jobs:
           $code = $LASTEXITCODE
           # TEMPORARY: a few screenshots in the log.
           Add-Type -AssemblyName System.Drawing
-          foreach ($n in 'layout-fr', 'layout-de', 'layout-fr-narrow', 'layout-fr-failure') {
+          foreach ($n in 'layout-fr', 'layout-es', 'layout-fr-narrow', 'layout-es-narrow', 'layout-es-failure') {
             $f = "screenshots\$n.png"
             if (Test-Path $f) {
               $i = [System.Drawing.Image]::FromFile((Resolve-Path $f)); $i.Save("$PWD\$n.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
