@@ -32,7 +32,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Niveau final de chaque piste (après tous les effets)",
     ),
     ("Anti-clipping ceiling:", "Plafond anti-saturation :"),
-    ("Format:", "Format :"),
     ("best", "maximale"),
     ("fast (2× shorter)", "rapide (2× plus court)"),
     ("Separation quality:", "Qualité de séparation :"),
@@ -475,32 +474,32 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Dark", "Foncé"),
     ("Light", "Clair"),
     (
-        "This file has no 5.1, stereo or mono track.",
-        "Ce fichier n'a pas de piste 5.1, stéréo ou mono.",
+        "This file has no 7.1, 5.1, stereo or mono track.",
+        "Ce fichier n'a pas de piste 7.1, 5.1, stéréo ou mono.",
     ),
     (
-        "Mono track: a pseudo 5.1 track will be built from it.",
-        "Piste mono : une pseudo-piste 5.1 sera construite à partir d'elle.",
+        "Mono track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Piste mono : pour une sortie en 5.1 ou 7.1, les canaux manquants seront construits à partir d'elle.",
     ),
     (
-        "Stereo track: a pseudo 5.1 track will be built from it.",
-        "Piste stéréo : une pseudo-piste 5.1 sera construite à partir d'elle.",
+        "Stereo track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Piste stéréo : pour une sortie en 5.1 ou 7.1, les canaux manquants seront construits à partir d'elle.",
     ),
     (
-        "Choose a film (5.1, stereo or mono track)",
-        "Choisissez un film (piste 5.1, stéréo ou mono)",
+        "Choose a film (7.1, 5.1, stereo or mono track)",
+        "Choisissez un film (piste 7.1, 5.1, stéréo ou mono)",
     ),
     (
-        "no 5.1, stereo or mono track in this file",
-        "aucune piste 5.1, stéréo ou mono dans ce fichier",
+        "no 7.1, 5.1, stereo or mono track in this file",
+        "aucune piste 7.1, 5.1, stéréo ou mono dans ce fichier",
     ),
     (
-        "This track cannot be used: choose a 5.1, stereo or mono track.",
-        "Cette piste ne peut pas servir : choisissez une piste 5.1, stéréo ou mono.",
+        "This track cannot be used: choose a 7.1, 5.1, stereo or mono track.",
+        "Cette piste ne peut pas servir : choisissez une piste 7.1, 5.1, stéréo ou mono.",
     ),
     (
-        "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
-        "la piste choisie a {n} canaux : il faut une piste 5.1, stéréo ou mono",
+        "the chosen track has {n} channels: a 7.1, 5.1, stereo or mono track is needed",
+        "la piste choisie a {n} canaux : il faut une piste 7.1, 5.1, stéréo ou mono",
     ),
     (
         "Mono track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
@@ -532,8 +531,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Séparation des voix de l'extrait",
     ),
     (
-        "The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
-        "La piste son du film à traiter. Une piste 5.1 est utilisée telle quelle ; une piste stéréo ou mono devient une pseudo-piste 5.1.",
+        "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        "La piste son du film à traiter. Une piste 5.1 ou 7.1 est utilisée telle quelle ; une piste stéréo ou mono devient une pseudo-piste 5.1.",
     ),
     (
         "The film written with the processed track. You can also type another name or folder here.",
@@ -810,5 +809,101 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         "Réglages verrouillés : ce film garde ceux du début de son traitement, pour que le son reste le même du début à la fin. Pour les modifier, cliquez sur « Nettoyer » : le traitement reprendra alors depuis le début.",
+    ),
+    (
+        "File format:",
+        "Format du fichier :",
+    ),
+    (
+        "Channels:",
+        "Canaux :",
+    ),
+    (
+        "Audio format:",
+        "Format audio :",
+    ),
+    (
+        "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
+        "Format du fichier produit. Pour un film, le MKV garde tout ; le MP4 et le MOV sont lus par davantage d'appareils, mais ne gardent ni les sous-titres faits d'images ni toutes les pistes son. Pour un son sans image, le MKA garde les pistes d'origine ; les autres formats contiennent la nouvelle piste seule. Ce que le format choisi ne garde pas est écrit à côté. Il ne touche pas au traitement : vous pouvez encore le changer quand les réglages sont verrouillés.",
+    ),
+    (
+        "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
+        "Nombre de canaux de la nouvelle piste. 5.1 : pour un home cinéma. Comme l'original : autant que la piste que vous traitez. Stéréo : pour un téléviseur, un ordinateur ou un casque ; les voix vont des deux côtés, aussi fortes qu'en 5.1. 7.1 : à partir d'une piste qui a moins de canaux, les côtés et l'arrière se partagent les deux canaux arrière du 5.1, donc rien de plus ne s'entend ; le son est alors écrit en FLAC, que moins d'appareils lisent.",
+    ),
+    (
+        "as in the original",
+        "comme l'original",
+    ),
+    (
+        "stereo",
+        "stéréo",
+    ),
+    (
+        "mono",
+        "mono",
+    ),
+    (
+        "Boosted voices, mono",
+        "Voix renforcées, mono",
+    ),
+    (
+        "Boosted voices, stereo",
+        "Voix renforcées, stéréo",
+    ),
+    (
+        "7.1 boosted voices",
+        "7.1 voix renforcées",
+    ),
+    (
+        "MKV (keeps everything)",
+        "MKV (garde tout)",
+    ),
+    (
+        "MKA (keeps every track)",
+        "MKA (garde toutes les pistes)",
+    ),
+    (
+        "FLAC (lossless)",
+        "FLAC (sans perte)",
+    ),
+    (
+        "WAV (uncompressed)",
+        "WAV (non compressé)",
+    ),
+    (
+        "MP3 (stereo)",
+        "MP3 (stéréo)",
+    ),
+    (
+        "MP3 has two channels at most: the new track is written in stereo.",
+        "Le MP3 a deux canaux au maximum : la nouvelle piste est écrite en stéréo.",
+    ),
+    (
+        "{format} holds one audio track: the picture, the original tracks and the subtitles are not kept.",
+        "{format} : une seule piste son dans le fichier ; l'image, les pistes d'origine et les sous-titres ne sont pas gardés.",
+    ),
+    (
+        "{format} holds one track: the original tracks are not kept.",
+        "{format} : une seule piste dans le fichier ; les pistes d'origine ne sont pas gardées.",
+    ),
+    (
+        "{format} cannot hold these original audio tracks, which are not kept: {tracks}.",
+        "Le {format} ne peut pas contenir ces pistes son d'origine, qui ne sont pas gardées : {tracks}.",
+    ),
+    (
+        "{format} only holds text subtitles; these ones, made of pictures, are not kept: {tracks}.",
+        "Le {format} n'accepte que les sous-titres en texte ; ceux-ci, faits d'images, ne sont pas gardés : {tracks}.",
+    ),
+    (
+        "MOV does not say which subtitles are forced.",
+        "Le MOV n'indique pas quels sous-titres sont forcés.",
+    ),
+    (
+        "7.1 sound is written in FLAC (in AAC in a MOV file): AC3 and E-AC3 stop at 5.1.",
+        "Le son 7.1 est écrit en FLAC (en AAC dans un MOV) : l'AC3 et l'E-AC3 s'arrêtent au 5.1.",
+    ),
+    (
+        "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
+        "Ce film ne peut pas être écrit en {format} : choisissez {other}, qui accepte tout. ({err})",
     ),
 ];

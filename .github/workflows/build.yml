@@ -312,6 +312,20 @@ jobs:
           & "$engine\boost-voices-engine.exe" export-excerpt smoke\film.mka --track 1 --start 5 --settings smoke\excerpt.json --out smoke\out.mka | Select-Object -Last 3
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path smoke\film-voice-test-10s.mka)) { Write-Host "::error::no excerpt exported"; exit 1 }
+          # Every format of the output file, with the ffmpeg shipped.
+          & "$engine\ffmpeg.exe" -loglevel error -y -f lavfi -i "testsrc2=size=320x180:rate=25:duration=20" -i smoke\film.mka -map 0 -map 1 -c:v mpeg4 -c:a copy smoke\picture.mkv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($case in 'film.mka mka C51', 'film.mka flac C51', 'film.mka wav C71', 'film.mka m4a Stereo', 'film.mka ogg C51', 'film.mka mp3 C51', 'picture.mkv mkv C71', 'picture.mkv mp4 C51', 'picture.mkv mov Stereo') {
+            $source, $format, $channels = $case -split ' '
+            $expected = if ($format -eq 'mp3') { 2 } else { @{ C51 = 6; C71 = 8; Stereo = 2 }[$channels] }
+            Set-Content -Path smoke\format.json -Value "{`"use_gpu`": false, `"excerpt_seconds`": 10, `"channels`": `"$channels`"}"
+            $out = & "$engine\boost-voices-engine.exe" export-excerpt "smoke\$source" --track 1 --start 5 --settings smoke\format.json --out "smoke\out.$format"
+            if ($LASTEXITCODE -ne 0) { $out | Select-Object -Last 5; exit $LASTEXITCODE }
+            $written = ($out | Select-Object -Last 1 | ConvertFrom-Json).output
+            $found = & "$engine\ffprobe.exe" -v error -select_streams a:0 -show_entries stream=channels -of csv=p=0 $written
+            Write-Host "$case -> $written, $found channels"
+            if ([int]("$found".Trim(',')) -ne $expected) { Write-Host "::error::${case}: $found channels, $expected expected"; exit 1 }
+          }
 
       - name: Build the window
         shell: pwsh
@@ -369,7 +383,7 @@ jobs:
           $code = $LASTEXITCODE
           # TEMPORARY: a few screenshots in the log.
           Add-Type -AssemblyName System.Drawing
-          foreach ($n in 'lock-main', 'lock-advanced', 'lock-close', 'lock-failure') {
+          foreach ($n in 'lock-main', 'lock-format', 'lock-advanced', 'lock-close', 'lock-failure') {
             $f = "screenshots\$n.png"
             if (Test-Path $f) {
               $i = [System.Drawing.Image]::FromFile((Resolve-Path $f)); $i.Save("$PWD\$n.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)

@@ -16,9 +16,12 @@ est expliquée dans [linux/README.fr.md](linux/README.fr.md) et
 
 **Boost voices 5.1** rend les dialogues plus faciles à comprendre dans les
 bandes son 5.1 des films. Il prend un film (MKV, MP4…) et écrit à côté un
-nouveau fichier MKV, `Film [voix+].mkv`, avec une piste 5.1 supplémentaire
-(en premier, par défaut) et la vidéo, les pistes audio, les sous-titres et
-les chapitres d'origine intacts.
+nouveau fichier, `Film [voix+].mkv`, avec une piste supplémentaire (en
+premier, par défaut ; en 5.1, sauf si l'utilisateur demande de la stéréo ou
+du 7.1) et la vidéo, les pistes audio, les sous-titres et les chapitres
+d'origine intacts. L'utilisateur peut choisir un autre format de fichier
+(MP4, MOV ; FLAC, WAV, M4A, OGG, MP3 pour un son), qui peut garder moins de
+choses : le programme dit alors ce qui est perdu.
 Les sous-titres forcés dans la langue de l'interface deviennent la première
 piste de sous-titres (par défaut + forcés) ; l'utilisateur choisit de garder
 ou non les autres. Il peut enregistrer les réglages actuels comme réglages
@@ -44,7 +47,7 @@ la main dans Audacity (macros `Voix-1-export-centre`,
    **niveau final** (par défaut : −3 dB sur FL/FR/BL/BR, 0 dB sur le Centre
    et le LFE). Les niveaux finaux s'appliquent *après* tous les autres
    effets — exigence explicite de l'utilisateur ;
-6. les six pistes sont encodées (AC3 par défaut, E-AC3, FLAC ; débit de la
+6. les pistes sont ramenées au nombre de canaux demandé (`Mixer`) et encodées (AC3 par défaut, E-AC3, FLAC ; débit de la
    piste traitée par défaut, ou 640 ou 448 kb/s) et
    multiplexées avec les flux d'origine.
 
@@ -174,6 +177,13 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Gains de sonie mesurés une fois sur tout le film et mis en cache (`sonie.txt`, clé = réglages) | Deux passes ebur128 complètes ; l'extrait utilise ensuite les mêmes gains que l'export |
 | Niveaux finaux appliqués après le ducking et le limiteur | Exigence explicite : « le niveau de toutes les pistes en fin de traitement (après application de tous les effets, ducking, limiteur, etc.) doit être réglable » |
 | **Films stéréo et mono : pseudo-5.1** (`upmix_graph`) : avant = original moins la voix séparée, arrière = différence G−D + un peu d'ambiance retardées de 15 à 30 ms, LFE = graves < 120 Hz ; Centre = voix seule | Demandé par l'utilisateur (1.1.0) pour les films sans 5.1. Retirer la voix évite de l'entendre deux fois |
+| **L'extension du fichier produit décide de son format** ; les réglages `video_format` / `sound_format` donnent seulement le nom par défaut et retiennent le dernier choix | Une seule vérité, que le format soit choisi dans la liste, tapé ou donné à `--out` |
+| **Le format du fichier n'est pas verrouillé** avec les autres réglages ; le nombre de canaux et le format audio le sont | L'utilisateur veut un film = un jeu de réglages, pour un son homogène. Le format du fichier ne touche pas au traitement du son, et le fichier produit pouvait déjà être changé |
+| **Canaux** : 5.1 par défaut, comme avant ; comme l'original, stéréo, 7.1 (`Channels`) | Demandé par l'utilisateur (2.0.0) : la plupart des bandes son sont en stéréo, et beaucoup de gens n'ont pas de home cinéma |
+| Réduction faite par le programme (`Mixer`), après le ducking et les niveaux finaux : Centre et arrière à −3 dB de chaque côté, pas de LFE, puis un limiteur. D'une pseudo-5.1, l'arrière est laissé de côté | La réduction automatique d'ffmpeg baisse tout pour éviter la saturation. L'arrière simulé est une copie retardée : ajouté à l'avant, il colorerait le son |
+| 7.1 fait à partir du 5.1 : les côtés et l'arrière reçoivent chacun l'arrière à −3 dB ; le manuel et l'infobulle disent qu'il n'apporte rien de plus | Même puissance qu'en 5.1 ; il n'est pas présenté comme un vrai 7.1 |
+| 7.1 écrit en FLAC, en AAC dans un MOV | Les encodeurs AC3 et E-AC3 d'ffmpeg s'arrêtent au 5.1. Un MOV n'accepte pas le FLAC, et le PCM 7.1 y est relu avec les côtés et l'arrière échangés (vérifié) |
+| Le format est essayé sur une seconde du film avant la séparation (`check_format`) | Une image qu'un MP4 ne peut pas contenir (VP8…) ne doit pas se découvrir après des heures de calcul |
 | **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, dont la fusion fait **publier** la version par la CI (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21) ; chaque modification est relue avant `main`. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
 | **Versions publiées automatiquement** après la fusion de la pull request `release: X.Y.Z`, sans essai préalable d'un brouillon | Demandé par l'utilisateur (2026-12-25), à la place du brouillon publié à la main. Si une version est défectueuse, le mainteneur la supprime et signale le problème ; la correction reçoit un nouveau numéro de version |
 | GPL-3.0-only | Choix de l'utilisateur, comme pour ses autres projets |
@@ -216,7 +226,11 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 - Le modèle de séparation a été entraîné sur des bandes son anglaises (DnR) ;
   il fonctionne sur d'autres langues mais n'a pas été évalué
   systématiquement.
-- Les pistes 7.1 ne sont pas traitées.
+- Les pistes 7.1 sont traitées si leur disposition est la plus courante
+  (côtés + arrière) ; les autres dispositions à 7 ou 8 canaux ne sont pas
+  proposées.
+- Le MP4 et le MOV ne contiennent ni sous-titres faits d'images, ni pistes
+  TrueHD, ni pièces jointes ; le MOV ne signale pas les sous-titres forcés.
 
 ## 8. Feuille de route
 
@@ -227,5 +241,3 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 - Éventuellement une seule crate Rust pour les modules audio, utilisée par
   `linux/` et `windows/engine/`, au lieu de deux copies identiques.
 - Choix de la carte graphique quand il y en a plusieurs.
-- Pistes 7.1.
-- Une option de réduction stéréo centrée sur les dialogues.
