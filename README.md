@@ -190,7 +190,7 @@ Contributions are welcome: bug reports, listening reports on real films, transla
 
 Boost voices 5.1 is free software, distributed under the **GNU General Public License version 3** (GPL-3.0-only): see [LICENSE](LICENSE).
 
-The code of conduct is the Contributor Covenant 3.0 (CC BY-SA 4.0). The separation model and ONNX Runtime are under the MIT license; the ffmpeg builds shipped (BtbN) are under the GPL.
+The code of conduct is the Contributor Covenant 3.0 (CC BY-SA 4.0). The separation model and ONNX Runtime are under the MIT license; the ffmpeg builds shipped (BtbN) are under the LGPL version 3.
 
 ## Credits
 

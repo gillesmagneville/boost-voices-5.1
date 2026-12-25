@@ -12,6 +12,8 @@
 #   checks           (Linux)   VERSION written the same everywhere, both
 #                              CHANGELOGs have its section, the audio modules
 #                              are identical on Linux and Windows
+#   ffmpeg-copy      (Linux)   on main, once: keeps our own copy of the ffmpeg
+#                              builds we ship (tools/publish-ffmpeg-copy.sh)
 #   linux            (Linux)   tests, .deb and AppImage (linux/)
 #   windows-engine   (Linux)   tests the engine, cross-compiles it for
 #                              Windows, gathers it with its runtime (windows/)
@@ -143,6 +145,18 @@ jobs:
           tools/release-notes.sh "$(tr -d '[:space:]' < VERSION)" > /dev/null
       - name: The audio processing is the same on Linux and Windows
         run: tools/check-shared-code.sh
+
+  ffmpeg-copy:
+    name: Copy of ffmpeg
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # to publish that release, once
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/publish-ffmpeg-copy.sh
 
   linux:
     name: Linux (.deb, AppImage)

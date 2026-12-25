@@ -112,7 +112,7 @@ même release de l'ancien dépôt boost-voices-5.1-linux).
 |---|---|---|
 | Construction | Rust 2024, `libgtk-4-dev` (GTK ≥ 4.12), `fpm`, `patchelf`/`binutils`/`curl` | Rust (fixé dans `windows/rust-toolchain.toml`) pour `x86_64-pc-windows-gnu` avec MinGW-w64 *posix* ; SDK .NET 10 et Windows App SDK sous Windows ; NSIS sous Linux |
 | ONNX Runtime | 1.23.2 avec CUDA 12 (wheel `onnxruntime-gpu`), livré | 1.24.4 avec DirectML (wheel `onnxruntime-directml`), livré |
-| ffmpeg | dépendance du `.deb` ; version statique BtbN n8.1 dans l'AppImage | BtbN 8.1 « gpl-shared », livré |
+| ffmpeg | dépendance du `.deb` ; version statique BtbN n8.1 « lgpl » dans l'AppImage | BtbN 8.1 « lgpl-shared », livré |
 | Carte graphique | NVIDIA, CUDA 12 + cuDNN 9 *non* livrés (≈ 3 Go) : cherchés dans `BOOST_VOICES_CUDA_DIRS`, à côté du programme, `~/.local/share/boost-voices/cuda`, `~/.audacity-data/voix-centre/venv`, `~/.local/lib/python3.*`, `/usr/local/cuda/lib64`, `/usr/lib/x86_64-linux-gnu` | toute carte DirectX 12, rien à installer d'autre que le pilote |
 
 Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
@@ -192,7 +192,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Un processus moteur par tâche, lignes JSON sur stdout, réponses sur stdin | La fenêtre reste réactive ; arrêter = arrêter le processus ; la question du repli sur le processeur passe par stdin |
 | Les traductions viennent du moteur (commande `strings`) | Une seule table pour le moteur et la fenêtre ; le test vérifie aussi les textes C# |
 | **DirectML**, pas CUDA ; ONNX Runtime **1.24.4** | Fonctionne sur toute carte DirectX 12 (NVIDIA, AMD, Intel) avec le seul pilote graphique ; la limite CUDA 13 de Linux ne concerne pas DirectML |
-| ffmpeg en version « gpl-shared » | Environ 200 Mo pour ffmpeg + ffprobe + ffplay, contre environ 400 Mo pour trois exécutables statiques |
+| ffmpeg en version « lgpl », sur les deux systèmes | Les versions « gpl » contiennent libdvdcss (déchiffrement des DVD), que le programme ne doit pas livrer ; `tools/check-no-dvdcss.sh` arrête la construction si elle revient. Mêmes décodeurs et filtres pour notre usage ; si les fichiers de BtbN manquent, notre copie dans la release `ffmpeg-n8.1-lgpl` |
+| ffmpeg en version « shared » sous Windows | Environ 200 Mo pour ffmpeg + ffprobe + ffplay, contre environ 400 Mo pour trois exécutables statiques |
 | Installation par utilisateur (`%LOCALAPPDATA%\Programs\BoostVoices51`), sans droits administrateur ; *Ouvrir avec* pour les fichiers vidéo | Comme Planche-Contact pour Windows ; mises à jour et désinstallation restent simples ; *Ouvrir avec* ne demande pas de serveur COM |
 
 ---
