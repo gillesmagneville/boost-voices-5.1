@@ -8,6 +8,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Documentation
+
+- **Cartes graphiques** : la Titan X Pascal est maintenant essayée sous Windows ; le README et les manuels précisent que le gain dépend autant du modèle de la carte que de sa génération.
+
 ## [1.6.2] - 2026-12-25
 
 ### Corrigé

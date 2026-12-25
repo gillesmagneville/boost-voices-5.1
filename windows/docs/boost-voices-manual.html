@@ -174,11 +174,11 @@
 </ul>
 
 <h3>Quelle carte, et quel gain ?</h3>
-<p>Il faut au minimum une carte compatible <strong>DirectX 12</strong>. Le tableau donne le gain attendu par génération, sans chiffre : il dépend aussi de la gamme de la carte et du film.</p>
+<p>Il faut au minimum une carte compatible <strong>DirectX 12</strong>. Le tableau donne le gain attendu par génération, sans chiffre : il dépend autant du modèle de la carte que de sa génération. Une carte haut de gamme ancienne peut dépasser une carte récente d'entrée de gamme.</p>
 <table>
 <tr><th>Carte graphique</th><th>Fonctionne</th><th>Gain attendu par rapport au processeur</th></tr>
-<tr><td><strong>NVIDIA GTX 900 et plus anciennes</strong></td><td>attendu, à partir des GTX 600</td><td>incertain, au mieux modeste</td></tr>
-<tr><td><strong>NVIDIA GTX 10xx, Titan X Pascal</strong></td><td>attendu</td><td>déjà net ; à génération égale, une carte plus haut de gamme va plus vite</td></tr>
+<tr><td><strong>NVIDIA GTX 900, GTX Titan X (Maxwell, 2015) et plus anciennes</strong></td><td>attendu, à partir des GTX 600</td><td>incertain, au mieux modeste</td></tr>
+<tr><td><strong>NVIDIA GTX 10xx, Titan X Pascal</strong></td><td>✅ essayé (Titan X Pascal, 12 Go)</td><td>déjà net, mais très variable selon le modèle : une Titan X Pascal va bien plus vite qu'une GTX 1050 Ti</td></tr>
 <tr><td><strong>NVIDIA GTX 16xx</strong></td><td>attendu</td><td>un peu meilleur que les GTX 10xx de même gamme : ces cartes calculent vite en fp16</td></tr>
 <tr><td><strong>NVIDIA RTX 20xx</strong></td><td>attendu</td><td>nettement meilleur que les GTX 10xx : fp16 rapide et unités de calcul pour l'IA</td></tr>
 <tr><td><strong>NVIDIA RTX 30xx et 40xx</strong></td><td>attendu</td><td>fort, en progrès à chaque génération</td></tr>
@@ -186,7 +186,7 @@
 <tr><td><strong>AMD Radeon et Intel Arc</strong></td><td>attendu</td><td>variable selon le modèle ; les plus récentes sont les mieux placées</td></tr>
 <tr><td><strong>Puces graphiques intégrées au processeur</strong></td><td>possible</td><td>faible, parfois nul</td></tr>
 </table>
-<p>« Attendu » : DirectML accepte ces cartes, mais le programme n'a encore été essayé sur aucune d'elles sous Windows ; le gain se déduit de leur architecture, pas d'une mesure.</p>
+<p>« Essayé » : le programme a tourné sur cette carte sous Windows. « Attendu » : DirectML accepte ces cartes, mais le programme n'y a pas encore été essayé ; le gain se déduit de leur architecture, pas d'une mesure.</p>
 
 <h2>6. Installation, mise à jour et désinstallation</h2>
 <table>

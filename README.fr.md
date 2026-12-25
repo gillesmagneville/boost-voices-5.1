@@ -154,8 +154,8 @@ Une carte graphique n'est pas obligatoire, mais la séparation des voix va beauc
 
 | Carte graphique | Linux | Windows | Gain attendu par rapport au processeur |
 |:--|:--|:--|:--|
-| **NVIDIA GTX 900 et plus anciennes** | ❌ calcul sur le processeur | attendu, à partir des GTX 600 | sous Windows : incertain, au mieux modeste |
-| **NVIDIA GTX 10xx, Titan X Pascal** | ✅ essayé (GTX 1050 Ti, 4 Go) | attendu | déjà net ; à génération égale, une carte plus haut de gamme va plus vite |
+| **NVIDIA GTX 900, GTX Titan X (Maxwell, 2015) et plus anciennes** | ❌ calcul sur le processeur | attendu, à partir des GTX 600 | sous Windows : incertain, au mieux modeste |
+| **NVIDIA GTX 10xx, Titan X Pascal** | ✅ essayé (GTX 1050 Ti, 4 Go) | ✅ essayé (Titan X Pascal, 12 Go) | déjà net, mais très variable selon le modèle : une Titan X Pascal va bien plus vite qu'une GTX 1050 Ti |
 | **NVIDIA GTX 16xx** | attendu | attendu | un peu meilleur que les GTX 10xx de même gamme : ces cartes calculent vite en fp16 |
 | **NVIDIA RTX 20xx** | attendu | attendu | nettement meilleur que les GTX 10xx : fp16 rapide et unités de calcul pour l'IA |
 | **NVIDIA RTX 30xx et 40xx** | attendu | attendu | fort, en progrès à chaque génération |
@@ -163,7 +163,7 @@ Une carte graphique n'est pas obligatoire, mais la séparation des voix va beauc
 | **AMD Radeon et Intel Arc** | ❌ calcul sur le processeur | attendu | sous Windows : variable selon le modèle ; les plus récentes sont les mieux placées |
 | **Puces graphiques intégrées au processeur** | ❌ calcul sur le processeur | possible | sous Windows : faible, parfois nul |
 
-**Essayé** : le programme a tourné sur cette carte. **Attendu** : les composants utilisés (ONNX Runtime, CUDA, DirectML) acceptent ces cartes d'après leur documentation ou leur contenu, mais le programme n'y a pas encore été essayé ; le gain indiqué se déduit de leur architecture, pas d'une mesure. Votre carte n'est pas « essayée » ? [Dites comment elle se comporte](CONTRIBUTING.fr.md), avec le journal : il affiche le temps de calcul par bloc.
+**Essayé** : le programme a tourné sur cette carte. **Attendu** : les composants utilisés (ONNX Runtime, CUDA, DirectML) acceptent ces cartes d'après leur documentation ou leur contenu, mais le programme n'y a pas encore été essayé ; le gain indiqué se déduit de leur architecture, pas d'une mesure. Il dépend autant du modèle que de la génération : une carte haut de gamme ancienne peut dépasser une carte récente d'entrée de gamme. Votre carte n'est pas « essayée » ? [Dites comment elle se comporte](CONTRIBUTING.fr.md), avec le journal : il affiche le temps de calcul par bloc.
 
 Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les cartes récentes sont souvent bien plus rapides en fp16, les GTX 10xx non : un test de vitesse choisit la meilleure pour votre carte à la première séparation.
 
