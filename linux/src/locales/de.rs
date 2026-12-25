@@ -803,4 +803,71 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         "Einstellungen gesperrt: Dieser Film behält die Einstellungen vom Beginn seiner Bearbeitung, damit der Ton von Anfang bis Ende gleich bleibt. Um sie zu ändern, klicken Sie auf „Aufräumen“: Die Bearbeitung beginnt dann von vorn.",
     ),
+    ("Save the log", "Protokoll speichern"),
+    (
+        "Keeps this log, with the settings used, in the saved logs.",
+        "Bewahrt dieses Protokoll mit den verwendeten Einstellungen in den gespeicherten Protokollen auf.",
+    ),
+    ("Saved logs…", "Gespeicherte Protokolle…"),
+    ("Saved logs", "Gespeicherte Protokolle"),
+    (
+        "Opens the logs you saved, to read them again or delete them.",
+        "Öffnet die von Ihnen gespeicherten Protokolle, um sie erneut zu lesen oder zu löschen.",
+    ),
+    (
+        "Save the log of the film “{film}”?",
+        "Protokoll des Films „{film}“ speichern?",
+    ),
+    (
+        "It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.",
+        "Es enthält die verwendeten Einstellungen und jeden Schritt der Verarbeitung: nützlich, um Einstellungen zu vergleichen oder ein Problem zu melden. Wenn Sie es nicht speichern, geht es bei der Verarbeitung eines anderen Films oder beim Beenden des Programms verloren.",
+    ),
+    ("Do not save", "Nicht speichern"),
+    (
+        "Log saved: see “Saved logs…”.",
+        "Protokoll gespeichert: siehe „Gespeicherte Protokolle…“.",
+    ),
+    (
+        "The log could not be saved: {err}",
+        "Das Protokoll konnte nicht gespeichert werden: {err}",
+    ),
+    ("No saved log.", "Kein gespeichertes Protokoll."),
+    ("Delete the ticked logs", "Angekreuzte Protokolle löschen"),
+    ("Delete all", "Alle löschen"),
+    (
+        "Delete the ticked logs?",
+        "Die angekreuzten Protokolle löschen?",
+    ),
+    (
+        "Delete all the saved logs?",
+        "Alle gespeicherten Protokolle löschen?",
+    ),
+    (
+        "They cannot be brought back. The films and their work files are not touched.",
+        "Sie können nicht wiederhergestellt werden. Die Filme und ihre Arbeitsdateien bleiben unberührt.",
+    ),
+    ("Delete", "Löschen"),
+    ("Close", "Schließen"),
+    (
+        "The logs could not be deleted: {err}",
+        "Die Protokolle konnten nicht gelöscht werden: {err}",
+    ),
+    ("Settings used:", "Verwendete Einstellungen:"),
+    ("original value: {value}", "ursprünglicher Wert: {value}"),
+    ("yes", "ja"),
+    ("no", "nein"),
+    ("Even voice level:", "Gleichmäßiger Stimmpegel:"),
+    ("Compressor knee:", "Knie des Kompressors:"),
+    ("Ducking:", "Ducking:"),
+    ("Final levels:", "Endpegel:"),
+    ("Graphics card:", "Grafikkarte:"),
+    (
+        "Original audio tracks kept:",
+        "Originale Tonspuren behalten:",
+    ),
+    (
+        "Forced subtitles shown by default:",
+        "Erzwungene Untertitel standardmäßig angezeigt:",
+    ),
+    ("Other subtitles kept:", "Andere Untertitel behalten:"),
 ];

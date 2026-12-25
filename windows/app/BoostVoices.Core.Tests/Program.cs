@@ -102,6 +102,22 @@ Check("a clean-up keeps the settings of the film", !settings.Locked && settings.
 File.Delete(mineFile);
 File.Delete(file);
 
+// --- saved logs
+var logsFolder = Path.Combine(Path.GetTempPath(), $"boost-voices-logs-{Environment.ProcessId}");
+var store = new LogStore(logsFolder);
+Check("no saved log", store.List().Count == 0);
+var evening = new DateTime(2026, 12, 25, 21, 4, 12);
+var firstLog = store.NewFile(Path.Combine("films", "Alpha - 2.mkv"), evening);
+LogStore.Write(firstLog, "first");
+var sameSecond = store.NewFile(Path.Combine("films", "Alpha - 2.mkv"), evening);
+Check("a new log replaces no other", sameSecond != firstLog && sameSecond.EndsWith("Alpha - 2 (2).txt", StringComparison.Ordinal));
+LogStore.Write(store.NewFile("Beta.mkv", evening.AddHours(1)), "second");
+File.WriteAllText(Path.Combine(logsFolder, "letter.txt"), "not ours");
+Check("saved logs, the latest first", store.List() is [{ Film: "Beta", Date: "2026-12-25 22:04" }, { Film: "Alpha - 2", Date: "2026-12-25 21:04" }]);
+LogStore.Delete([firstLog, firstLog]);
+Check("delete a log", store.List() is [{ Film: "Beta" }] && File.Exists(Path.Combine(logsFolder, "letter.txt")));
+Directory.Delete(logsFolder, recursive: true);
+
 // --- the real engine
 var enginePath = Environment.GetEnvironmentVariable(EngineCommand.EngineVariable);
 if (!string.IsNullOrEmpty(enginePath))
@@ -111,6 +127,7 @@ if (!string.IsNullOrEmpty(enginePath))
     Check("engine info", info is not null && info.Version.Length > 0 && info.Defaults.ContainsKey("final_db") && info.List("channels").Count == 6);
     Check("the engine gives the model it uses, not as a setting", info!.Model.EndsWith("bandit.onnx", StringComparison.Ordinal) && !info.Settings.ContainsKey("model_path"));
     Check("the engine gives the default work folder", info.Defaults["work_dir"]?.GetValue<string>() is { Length: > 0 });
+    Check("the engine gives the folder of the logs", info.LogsFolder is { Length: > 0 } && !info.LogsFolder.Contains("cache", StringComparison.OrdinalIgnoreCase));
     foreach (var language in new[] { "fr", "de", "es" })
     {
         var t = Translator.Load(engine, language);

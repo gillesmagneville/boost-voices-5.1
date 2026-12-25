@@ -20,7 +20,7 @@ If you discover a bug, please open an Issue on GitHub and provide as much inform
 - Boost voices version (*About* tab, or `boost-voices --version` on Linux) and how you installed it (`.deb`, AppImage, Windows installer, built from source);
 - steps to reproduce the problem;
 - expected and actual behaviour;
-- **the log**: the *Copy the log* button puts the whole log in the clipboard. It shows on which device the separation ran and why;
+- **the log**: the *Copy the log* button puts the whole log in the clipboard (and *Saved logs…* lets you copy an older one). It shows on which device the separation ran and why;
 - on Windows, if the window closed by itself: the file `%TEMP%\boost-voices-app.log`.
 
 A sound problem is easier to understand with the timestamp of a passage and, if you may share it, a short excerpt.
@@ -76,7 +76,7 @@ The version is only set by `tools/set-version.sh`. For a local Linux package, us
 - C# (Windows window): built in code, without XAML pages; keep the engine's logic out of it (it only starts the engine and shows what it says).
 - Keep the code readable and commented where the *why* is not obvious (audio processing choices in particular).
 - Every text shown to the user goes through `t("...")` / `tf("...", &[...])` in Rust and `_t.T("...")` in C# (see Translations).
-- The audio processing lives in `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs` and `work.rs`, never in the window (`linux/src/ui.rs`, `windows/app/`); these files must stay identical in `linux/src/` and `windows/engine/src/`.
+- The audio processing lives in `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `work.rs` and `report.rs`, never in the window (`linux/src/ui.rs`, `windows/app/`); these files must stay identical in `linux/src/` and `windows/engine/src/`.
 
 ## Documentation
 

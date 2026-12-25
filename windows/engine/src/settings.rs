@@ -358,6 +358,12 @@ pub fn default_work_dir() -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
 }
 
+/// The logs the user chooses to save: outside the work folder, so that a
+/// clean-up leaves them.
+pub fn logs_folder() -> Option<PathBuf> {
+    dirs().map(|d| d.data_local_dir().join("logs"))
+}
+
 /// The settings file (shown to the window by the `info` command).
 pub fn settings_file() -> Option<PathBuf> {
     config_file()

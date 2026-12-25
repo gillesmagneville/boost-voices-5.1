@@ -61,6 +61,19 @@ public sealed partial class MainWindow : Window
     // the window for every line.
     private readonly StringBuilder _log = new();
     private readonly DispatcherQueueTimer _logTimer;
+
+    // The film whose log is in the window, when it began, its file once saved
+    // (saved again, the log replaces it), and whether something was logged
+    // since the user was last asked about saving it.
+    private readonly LogStore? _logStore;
+    private string? _logFilm;
+    private DateTime _logStart;
+    private string? _logFile;
+    private bool _logUnanswered;
+    private LogsWindow? _logsWindow;
+
+    // The window is closing: it asks itself about the log.
+    private bool _closing;
     private readonly DispatcherQueueTimer _filmTimer;
 
     // ---------------------------------------------------------- controls
@@ -108,13 +121,8 @@ public sealed partial class MainWindow : Window
     private readonly Button _clean = new();
     private readonly TextBlock _status = Ui.Text("");
     private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 100, Value = 0 };
-    private readonly TextBlock _logText = new()
-    {
-        TextWrapping = TextWrapping.Wrap,
-        IsTextSelectionEnabled = true,
-        FontFamily = new FontFamily("Cascadia Mono, Consolas"),
-        FontSize = 12,
-    };
+    private readonly TextBlock _logText = Ui.LogText();
+    private readonly Button _saveLog = new() { IsEnabled = false };
     private readonly ScrollViewer _logScroll = new()
     {
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
@@ -147,6 +155,7 @@ public sealed partial class MainWindow : Window
             _info?.SettingsFile,
             _info?.UserDefaults,
             _info?.UserDefaultsFile);
+        _logStore = _info?.LogsFolder is { } logs ? new LogStore(logs) : null;
         var preference = _settings.Text("language");
         string language;
         (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
@@ -531,7 +540,7 @@ public sealed partial class MainWindow : Window
         _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
         _listen.Content = _t.T("Listen to the excerpt");
         ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds)."));
-        _listen.Click += (_, _) => StartTask("preview");
+        _listen.Click += async (_, _) => await StartTaskAsync("preview");
         _exportExcerpt.Content = _t.T("Export the excerpt");
         _exportExcerpt.Click += async (_, _) => await StartExportAsync("export-excerpt");
         Tip(_t.T("Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced."), _exportExcerpt);
@@ -577,7 +586,7 @@ public sealed partial class MainWindow : Window
         Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _prepare.Content = _t.T("Prepare");
         ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."));
-        _prepare.Click += (_, _) => StartTask("prepare");
+        _prepare.Click += async (_, _) => await StartTaskAsync("prepare");
         _stop.Content = _t.T("Stop");
         _stop.Click += (_, _) => StopTask();
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
@@ -590,7 +599,7 @@ public sealed partial class MainWindow : Window
         Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
-        _clean.Click += (_, _) => StartTask("clean");
+        _clean.Click += async (_, _) => await StartTaskAsync("clean");
         foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, _showResult, _clean })
         {
             leftButtons.Children.Add(WithTip(element));
@@ -608,25 +617,30 @@ public sealed partial class MainWindow : Window
         var logPanel = new Grid { RowSpacing = 6 };
         logPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         logPanel.RowDefinitions.Add(new RowDefinition { Height = Ui.Star() });
-        var copy = new Button { Content = _t.T("Copy the log"), HorizontalAlignment = HorizontalAlignment.Right };
-        copy.Click += (_, _) => CopyLog();
+        _saveLog.Content = _t.T("Save the log");
+        Tip(_t.T("Keeps this log, with the settings used, in the saved logs."), _saveLog);
+        _saveLog.Click += (_, _) =>
+        {
+            if (SaveLog())
+            {
+                SetStatus(_t.T("Log saved: see “Saved logs…”."));
+            }
+        };
+        var copy = new Button { Content = _t.T("Copy the log") };
+        copy.Click += (_, _) => Ui.CopyText(_log.ToString());
+        var savedLogs = new Button { Content = _t.T("Saved logs…"), IsEnabled = _logStore is not null };
+        Tip(_t.T("Opens the logs you saved, to read them again or delete them."), savedLogs);
+        savedLogs.Click += (_, _) => OpenLogsWindow();
+        var logButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        logButtons.Children.Add(_saveLog);
+        logButtons.Children.Add(copy);
+        logButtons.Children.Add(savedLogs);
         var logHeader = new Grid();
         logHeader.Children.Add(Ui.Title(_t.T("Log")));
-        logHeader.Children.Add(copy);
+        logHeader.Children.Add(logButtons);
         Ui.Place(logPanel, logHeader, row: 0);
         _logScroll.Content = _logText;
-        var logBorder = new Border
-        {
-            Child = _logScroll,
-            Padding = new Thickness(8),
-            CornerRadius = new CornerRadius(4),
-            BorderThickness = new Thickness(1),
-        };
-        if (Ui.TryGetResource("ControlStrokeColorDefaultBrush") is Brush stroke)
-        {
-            logBorder.BorderBrush = stroke;
-        }
-        Ui.Place(logPanel, logBorder, row: 1);
+        Ui.Place(logPanel, Ui.LogFrame(_logScroll), row: 1);
         Ui.Place(_processingTab, logPanel, row: 5);
     }
 
@@ -961,6 +975,7 @@ public sealed partial class MainWindow : Window
         _clean.IsEnabled = _probe is not null && idle;
         _stop.IsEnabled = Busy;
         _showResult.IsEnabled = File.Exists(ResultFile);
+        _saveLog.IsEnabled = _logStore is not null && _logFilm is not null;
         UpdateSubtitles();
     }
 
@@ -994,7 +1009,7 @@ public sealed partial class MainWindow : Window
                 return;
             }
         }
-        StartTask(command, bitrate);
+        await StartTaskAsync(command, bitrate);
     }
 
     /// <summary>
@@ -1002,14 +1017,23 @@ public sealed partial class MainWindow : Window
     /// export-excerpt, export, clean) on the film and track of the form, with the current
     /// settings.
     /// </summary>
-    private void StartTask(string command, string? bitrate = null)
+    private async Task StartTaskAsync(string command, string? bitrate = null)
     {
         if (Busy || _checkingLock || _probe is null)
         {
             return;
         }
-        SaveControls();
         var film = _film.Text.Trim();
+        var logged = command != "clean";
+        // Another film: the log in the window is about to be cleared.
+        if (logged && _logFilm is not null && _logFilm != film)
+        {
+            if (!await OfferToSaveLogAsync() || Busy || _checkingLock || _probe is null || _film.Text.Trim() != film)
+            {
+                return;
+            }
+        }
+        SaveControls();
         var arguments = new List<string>
         {
             command, film, "--track", (_track.SelectedIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -1043,6 +1067,10 @@ public sealed partial class MainWindow : Window
             return;
         }
         _runCommand = command;
+        if (logged)
+        {
+            BeginLog(film);
+        }
         _progress.Value = 0;
         SetStatus("");
         UpdateButtons();
@@ -1131,10 +1159,18 @@ public sealed partial class MainWindow : Window
         {
             _progress.Value = 0;
             SetStatus(_t.T("Stopped."));
+            AppendLog($"{DateTime.Now:HH:mm:ss}  {_t.T("Stopped.")}");
         }
         _ = exitCode;
+        var wholeFilm = _runCommand is "prepare" or "export";
         await CheckLockAsync();
         UpdateButtons();
+        // Finished, failed or stopped. Not after each excerpt: the question
+        // then comes before their log is lost.
+        if (wholeFilm && !_closing)
+        {
+            await OfferToSaveLogAsync();
+        }
     }
 
     private void StopTask()
@@ -1172,11 +1208,85 @@ public sealed partial class MainWindow : Window
         _logScroll.ChangeView(null, _logScroll.ScrollableHeight, null, disableAnimation: true);
     }
 
-    private void CopyLog()
+    /// <summary>The log goes on as long as the film stays the same; that of another film replaces it.</summary>
+    private void BeginLog(string film)
     {
-        var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-        package.SetText(_log.ToString());
-        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+        if (_logFilm != film)
+        {
+            // What was logged before the first film (the note about the model) stays.
+            if (_logFilm is not null)
+            {
+                _log.Clear();
+                _logText.Text = "";
+            }
+            _logFilm = film;
+            _logStart = DateTime.Now;
+            _logFile = null;
+        }
+        if (_log.Length > 0)
+        {
+            _log.AppendLine();
+        }
+        _logUnanswered = true;
+    }
+
+    /// <summary>
+    /// Asks whether to save the log, when there is something new in it. False
+    /// when it could not be saved: the reason is shown and the question comes
+    /// back the next time.
+    /// </summary>
+    private async Task<bool> OfferToSaveLogAsync()
+    {
+        // One dialog at a time: the question waits for the end of the other.
+        while (_dialogOpen)
+        {
+            await Task.Delay(200);
+        }
+        // During that time, another processing may have begun: its end will ask.
+        if (Busy || !_logUnanswered || _logStore is null || _logFilm is null)
+        {
+            return true;
+        }
+        _logUnanswered = false;
+        return !await AskSaveLogAsync(Path.GetFileNameWithoutExtension(_logFilm)) || SaveLog();
+    }
+
+    /// <summary>Saves the log of the window; false (and the reason shown) if it failed.</summary>
+    private bool SaveLog()
+    {
+        if (_logStore is null || _logFilm is null)
+        {
+            return true;
+        }
+        try
+        {
+            var file = _logFile ?? _logStore.NewFile(_logFilm, _logStart);
+            LogStore.Write(file, _log.ToString());
+            _logFile = file;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logUnanswered = true;
+            SetStatus(_t.T("The log could not be saved: {err}", ("err", e.Message)), error: true);
+            return false;
+        }
+        _logUnanswered = false;
+        _logsWindow?.Reload();
+        return true;
+    }
+
+    private void OpenLogsWindow()
+    {
+        if (_logStore is null)
+        {
+            return;
+        }
+        if (_logsWindow is null)
+        {
+            _logsWindow = new LogsWindow(_logStore, _t, CurrentTheme, Scale);
+            _logsWindow.Closed += (_, _) => _logsWindow = null;
+        }
+        _logsWindow.Activate();
     }
 
     // ---------------------------------------------------------- excerpt
@@ -1244,12 +1354,8 @@ public sealed partial class MainWindow : Window
         {
             root.RequestedTheme = requested;
         }
-        AppWindow.TitleBar.PreferredTheme = requested switch
-        {
-            ElementTheme.Dark => TitleBarTheme.Dark,
-            ElementTheme.Light => TitleBarTheme.Light,
-            _ => TitleBarTheme.UseDefaultAppMode,
-        };
+        AppWindow.TitleBar.PreferredTheme = Ui.TitleBarThemeOf(requested);
+        _logsWindow?.ApplyTheme(requested);
     }
 
     // ---------------------------------------------------------- closing
@@ -1266,10 +1372,33 @@ public sealed partial class MainWindow : Window
 
     private async Task RequestCloseAsync()
     {
+        // The question about the log is already in the window.
+        if (_closing || _askingAboutLog)
+        {
+            return;
+        }
+        _closing = true;
+        try
+        {
+            await AskThenCloseAsync();
+        }
+        finally
+        {
+            _closing = false;
+        }
+    }
+
+    private async Task AskThenCloseAsync()
+    {
         if (Busy && !await ConfirmAsync(_t.T("A processing is running"),
                 _t.T("If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time."),
                 _t.T("Quit"), _t.T("Continue the processing")))
         {
+            if (!Busy)
+            {
+                // It ended while the question was in the window.
+                await OfferToSaveLogAsync();
+            }
             return;
         }
         // Its files cannot be deleted before the engine has stopped.
@@ -1277,8 +1406,18 @@ public sealed partial class MainWindow : Window
         {
             StopTask();
             await run.Completion;
+            // OnTaskEndedAsync comes right after.
+            while (ReferenceEquals(run, _run) || _checkingLock)
+            {
+                await Task.Delay(50);
+            }
         }
         SaveControls();
+        // Another dialog in the window does not keep it from closing.
+        if (!_dialogOpen && !await OfferToSaveLogAsync())
+        {
+            return;
+        }
         if (!await OfferCleanUpAsync())
         {
             return;
@@ -1335,6 +1474,7 @@ public sealed partial class MainWindow : Window
     private void CleanUp()
     {
         StopPlaying();
+        _logsWindow?.Close();
         _run?.Kill();
         SaveControls();
     }

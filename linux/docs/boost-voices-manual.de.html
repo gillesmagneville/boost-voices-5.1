@@ -185,6 +185,9 @@
 
 <h3>3.5 Protokoll</h3>
 <p>Das Protokoll unten im Fenster zeigt die Uhrzeit jeder Meldung, Beginn (▶) und Dauer (✔) jedes Schritts, das für die Trennung verwendete Gerät (Grafikkarte oder Prozessor) und während der Trennung die <strong>Rechenzeit pro 6-Sekunden-Block</strong>. Es rollt von selbst mit, solange Sie unten sind; rollen Sie zum Lesen nach oben, bleibt es stehen. Der Text kann markiert und kopiert werden (Strg+C), und die Schaltfläche <strong>Protokoll kopieren</strong> kopiert das gesamte Protokoll in die Zwischenablage, zum Beispiel um ein Problem zu melden. Der Fortschrittsbalken zeigt die vergangene Zeit des Schritts und bei der Trennung die geschätzte Restzeit.</p>
+<p>Jede Aufgabe beginnt mit ihrem Namen, dem Film, der Spur und <strong>allen verwendeten Einstellungen</strong>; hinter den von Ihnen geänderten steht der ursprüngliche Wert. Das Protokoll läuft weiter, solange Sie beim selben Film bleiben. Wenn Sie einen anderen Film verarbeiten, wird es im Fenster gelöscht und beginnt neu.</p>
+<p><strong>Protokoll speichern.</strong> Ohne Ihre Zustimmung wird nichts aufbewahrt. Nach jeder Verarbeitung („Export starten“ oder „Vorbereiten“), ob erfolgreich, fehlgeschlagen oder angehalten, bietet ein Fenster an, das Protokoll zu speichern. Nach einzelnen Ausschnitten öffnet es sich nicht: Die Frage kommt dann, bevor dieses Protokoll verloren geht, also bei der Verarbeitung eines anderen Films oder beim Beenden. Mit der Schaltfläche <strong>Protokoll speichern</strong> geht es auch jederzeit. Speichern Sie das Protokoll desselben Films mehrmals, ohne zwischendurch einen anderen Film zu verarbeiten oder das Programm zu beenden, wird dieselbe Datei ergänzt.</p>
+<p><strong>Lesen und löschen.</strong> Die Schaltfläche <strong>Gespeicherte Protokolle…</strong> öffnet ein Fenster mit der Liste der Protokolle (Film und Datum, das neueste oben) und dem Text des gewählten Protokolls. Es kann neben dem Hauptfenster offen bleiben, um Einstellungen zu vergleichen. Kreuzen Sie Protokolle an und klicken Sie auf <strong>Angekreuzte Protokolle löschen</strong>, oder klicken Sie auf <strong>Alle löschen</strong>; Sie werden um Bestätigung gebeten. „Aufräumen“ löscht die Protokolle nicht.</p>
 
 <h3>3.6 Einstellungen</h3>
 <p>Das Menü ☰ › <strong>Einstellungen</strong> legt die <strong>Sprache</strong> der Oberfläche fest: Systemsprache (Standard), English, Français, Deutsch oder Español. Die Änderung gilt ab dem nächsten Start. Ist die Systemsprache nicht übersetzt, erscheint die Anwendung auf Englisch und weist beim Start darauf hin.</p>
@@ -275,6 +278,7 @@
 <tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Arbeitsdateien eines Films: extrahierter Center, getrennte Stimme und Atmosphäre (<code>.f32</code>), Trennungsstand für die Fortsetzung, gemessene Lautheit, Hörausschnitte. Werden von „Aufräumen“ oder beim angebotenen Aufräumen vor dem Beenden gelöscht. Die Datei <code>run.json</code> bewahrt die Einstellungen vom Beginn der Bearbeitung (§3.7).</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Einstellungen, gespeichert bei jedem Start einer Arbeit und beim Schließen.</td></tr>
 <tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Ihre Standardeinstellungen („Als Standard speichern“). Löschen Sie diese Datei, um keine mehr zu haben. Die Befehlszeile verwendet sie nicht.</td></tr>
+<tr><td><code>~/.local/state/boost-voices/logs/</code></td><td>Von Ihnen gespeicherte Protokolle (§3.5), je eine Textdatei. Sie enthalten die Namen und Pfade der Filme. Werden nur im Fenster „Gespeicherte Protokolle…“ gelöscht.</td></tr>
 </table>
 
 <h2>8. Empfehlungen</h2>
@@ -301,7 +305,7 @@ Die Trennung behält nur die Stimme, so wie das Modell sie erkennt: Gesang, Hint
 <p>Diese Hinweise betreffen die Filme, die Sie bearbeiten; sie fügen der Lizenz der Software selbst keine Einschränkung hinzu (§10).</p>
 
 <h3>9.3 Lokale Verarbeitung</h3>
-<p>Die gesamte Verarbeitung findet auf Ihrem Computer statt, auch die Stimmtrennung: Das Modell wird mit der Software geliefert. <strong>Es werden keine Audiodaten an einen Server gesendet</strong>, ebenso wenig das Bild oder die Namen Ihrer Filme. Nach der Installation funktioniert die Verarbeitung ohne Internetverbindung. Die Arbeitsdateien bleiben auf Ihrer Festplatte, bis Sie auf „Aufräumen“ klicken (§7).</p>
+<p>Die gesamte Verarbeitung findet auf Ihrem Computer statt, auch die Stimmtrennung: Das Modell wird mit der Software geliefert. <strong>Es werden keine Audiodaten an einen Server gesendet</strong>, ebenso wenig das Bild oder die Namen Ihrer Filme. Nach der Installation funktioniert die Verarbeitung ohne Internetverbindung. Die Arbeitsdateien bleiben auf Ihrer Festplatte, bis Sie auf „Aufräumen“ klicken (§7). Auch die von Ihnen gespeicherten Protokolle (§3.5) bleiben auf Ihrer Festplatte, bis Sie sie löschen.</p>
 
 <h2>10. Über</h2>
 <p>Boost Voices 5.1 wird von <strong>Gilles MAGNEVILLE</strong> entwickelt.</p>

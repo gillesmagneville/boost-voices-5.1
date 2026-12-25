@@ -3,7 +3,9 @@
 mod dsp;
 mod ffmpeg;
 mod i18n;
+mod logs;
 mod pipeline;
+mod report;
 mod separate;
 mod settings;
 mod stft;

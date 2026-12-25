@@ -357,6 +357,15 @@ jobs:
           pwsh -NoProfile -File tools\check-lock.ps1 -App dist\boost-voices\BoostVoices.exe -Film smoke\film.mka -Screenshots screenshots
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # The question about the log after a processing, the saved logs, their
+      # deletion.
+      - name: Check the saved logs
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File tools\check-logs.ps1 -App dist\boost-voices\BoostVoices.exe -Film smoke\film.mka -Screenshots screenshots
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

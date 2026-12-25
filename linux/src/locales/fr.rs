@@ -803,4 +803,68 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         "Réglages verrouillés : ce film garde ceux du début de son traitement, pour que le son reste le même du début à la fin. Pour les modifier, cliquez sur « Nettoyer » : le traitement reprendra alors depuis le début.",
     ),
+    ("Save the log", "Enregistrer le journal"),
+    (
+        "Keeps this log, with the settings used, in the saved logs.",
+        "Garde ce journal, avec les réglages utilisés, dans les journaux enregistrés.",
+    ),
+    ("Saved logs…", "Journaux enregistrés…"),
+    ("Saved logs", "Journaux enregistrés"),
+    (
+        "Opens the logs you saved, to read them again or delete them.",
+        "Ouvre les journaux que vous avez enregistrés, pour les relire ou les effacer.",
+    ),
+    (
+        "Save the log of the film “{film}”?",
+        "Enregistrer le journal du film « {film} » ?",
+    ),
+    (
+        "It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.",
+        "Il contient les réglages utilisés et chaque étape du traitement : utile pour comparer des réglages ou signaler un problème. Si vous ne l'enregistrez pas, il est perdu au traitement d'un autre film ou à la fermeture du programme.",
+    ),
+    ("Do not save", "Ne pas enregistrer"),
+    (
+        "Log saved: see “Saved logs…”.",
+        "Journal enregistré : voir « Journaux enregistrés… ».",
+    ),
+    (
+        "The log could not be saved: {err}",
+        "Le journal n'a pas pu être enregistré : {err}",
+    ),
+    ("No saved log.", "Aucun journal enregistré."),
+    ("Delete the ticked logs", "Effacer les journaux cochés"),
+    ("Delete all", "Tout effacer"),
+    ("Delete the ticked logs?", "Effacer les journaux cochés ?"),
+    (
+        "Delete all the saved logs?",
+        "Effacer tous les journaux enregistrés ?",
+    ),
+    (
+        "They cannot be brought back. The films and their work files are not touched.",
+        "Ils ne pourront pas être récupérés. Les films et leurs fichiers de travail ne sont pas touchés.",
+    ),
+    ("Delete", "Effacer"),
+    ("Close", "Fermer"),
+    (
+        "The logs could not be deleted: {err}",
+        "Les journaux n'ont pas pu être effacés : {err}",
+    ),
+    ("Settings used:", "Réglages utilisés :"),
+    ("original value: {value}", "valeur d'origine : {value}"),
+    ("yes", "oui"),
+    ("no", "non"),
+    ("Even voice level:", "Niveau de voix régulier :"),
+    ("Compressor knee:", "Genou du compresseur :"),
+    ("Ducking:", "Ducking :"),
+    ("Final levels:", "Niveaux finaux :"),
+    ("Graphics card:", "Carte graphique :"),
+    (
+        "Original audio tracks kept:",
+        "Pistes son d'origine gardées :",
+    ),
+    (
+        "Forced subtitles shown by default:",
+        "Sous-titres forcés affichés par défaut :",
+    ),
+    ("Other subtitles kept:", "Autres sous-titres gardés :"),
 ];

@@ -14,7 +14,7 @@ Pour désinstaller : *Paramètres › Applications › Applications installées 
 
 ### Version portable
 
-Pour l'utiliser sans l'installer, téléchargez `boost-voices-X.Y.Z-windows-portable.zip` sur la même page, décompressez-le où vous voulez (une clé USB aussi) et lancez `BoostVoices.exe` dans le dossier obtenu. C'est le même programme, sans entrée dans le menu Démarrer ni dans *Ouvrir avec* ; pour l'enlever, supprimez le dossier. Les réglages (`%APPDATA%\boost-voices`) et les fichiers de travail (`%LOCALAPPDATA%\boost-voices`) sont aux mêmes endroits que pour la version installée.
+Pour l'utiliser sans l'installer, téléchargez `boost-voices-X.Y.Z-windows-portable.zip` sur la même page, décompressez-le où vous voulez (une clé USB aussi) et lancez `BoostVoices.exe` dans le dossier obtenu. C'est le même programme, sans entrée dans le menu Démarrer ni dans *Ouvrir avec* ; pour l'enlever, supprimez le dossier. Les réglages (`%APPDATA%\boost-voices`) et les fichiers de travail et journaux enregistrés (`%LOCALAPPDATA%\boost-voices`) sont aux mêmes endroits que pour la version installée.
 
 ## Carte graphique
 

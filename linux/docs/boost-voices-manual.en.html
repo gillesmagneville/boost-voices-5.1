@@ -185,6 +185,9 @@
 
 <h3>3.5 Log</h3>
 <p>The log, at the bottom of the window, shows the time of every message, the start (▶) and duration (✔) of every step, the device used for the separation (graphics card or processor) and, during the separation, the <strong>computation time per 6-second block</strong>. It scrolls by itself as long as you are at the bottom; if you scroll up to read, it stays still. The text can be selected and copied (Ctrl+C), and the <strong>Copy the log</strong> button copies the whole log to the clipboard, for example to report a problem. The progress bar shows the elapsed time of the step and, for the separation, the estimated time left.</p>
+<p>Each task starts with its name, the film, the track and <strong>every setting used</strong>; those you changed are followed by their original value. The log goes on as long as you stay on the same film. When you process another film, it is cleared from the window and starts afresh.</p>
+<p><strong>Saving the log.</strong> Nothing is kept without your agreement. After each processing (“Start the export” or “Prepare”), whether it succeeded, failed or was stopped, a window offers to save the log. It does not open after each excerpt: the question then comes before that log is lost, that is, when another film is processed or when the program closes. The <strong>Save the log</strong> button also does it at any time. If you save the log of the same film several times, without processing another film or closing the program in between, the same file is completed.</p>
+<p><strong>Reading and deleting.</strong> The <strong>Saved logs…</strong> button opens a window with the list of the logs (film and date, the latest at the top) and the text of the one you choose. It can stay open next to the main window, to compare settings. Tick some logs and click <strong>Delete the ticked logs</strong>, or click <strong>Delete all</strong>; you are asked to confirm. “Clean up” does not delete the logs.</p>
 
 <h3>3.6 Preferences</h3>
 <p>The ☰ › <strong>Preferences</strong> menu sets the interface <strong>language</strong>: System language (default), English, Français, Deutsch or Español. The change applies at the next start. If the system language has no translation, the application is shown in English and says so at start-up.</p>
@@ -275,6 +278,7 @@
 <tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Work files of a film: extracted Centre, separated voice and ambiance (<code>.f32</code>), separation state for resuming, measured loudness, listening excerpts. Deleted by "Clean up", or by the clean-up offered when closing. The file <code>run.json</code> keeps the settings the processing began with (§3.7).</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Settings, saved at every start of a job and when closing.</td></tr>
 <tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Your default settings ("Save as default"). Delete this file to have none any more. The command line does not use them.</td></tr>
+<tr><td><code>~/.local/state/boost-voices/logs/</code></td><td>Logs you saved (§3.5), one text file each. They contain the names and paths of the films. Deleted only from the “Saved logs…” window.</td></tr>
 </table>
 
 <h2>8. Recommendations</h2>
@@ -301,7 +305,7 @@ The separation keeps only the voice as the model recognises it: singing, backgro
 <p>These points are about the films you process; they add no restriction to the license of the software itself (§10).</p>
 
 <h3>9.3 Local processing</h3>
-<p>All the processing happens on your computer, including the voice separation: the model comes with the software. <strong>No audio data is sent to a server</strong>, and neither are the picture or the names of your films. Once the software is installed, the processing works without an Internet connection. The work files stay on your disk until you click “Clean up” (§7).</p>
+<p>All the processing happens on your computer, including the voice separation: the model comes with the software. <strong>No audio data is sent to a server</strong>, and neither are the picture or the names of your films. Once the software is installed, the processing works without an Internet connection. The work files stay on your disk until you click “Clean up” (§7). The logs you save (§3.5) also stay on your disk, until you delete them.</p>
 
 <h2>10. About</h2>
 <p>Boost Voices 5.1 is developed by <strong>Gilles MAGNEVILLE</strong>.</p>

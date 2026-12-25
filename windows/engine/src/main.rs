@@ -5,7 +5,7 @@
 //! program for each task and reads what it writes on its standard output, one
 //! JSON event per line (see `events.rs` and the commands below). The audio
 //! processing (`pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`,
-//! `ffmpeg.rs`, `work.rs`) is the same code as in linux/src (Linux version): a change there
+//! `ffmpeg.rs`, `work.rs`, `report.rs`) is the same code as in linux/src (Linux version): a change there
 //! must be carried over here, and the other way round.
 //!
 //! Commands:
@@ -41,6 +41,7 @@ mod events;
 mod ffmpeg;
 mod i18n;
 mod pipeline;
+mod report;
 mod separate;
 mod settings;
 mod stft;
@@ -255,6 +256,8 @@ fn info() -> Result<()> {
         // Shown read-only in the advanced settings.
         "model": current.model_path,
         "model_found": current.model_path.exists(),
+        // Where the window writes the logs the user chooses to save.
+        "logs_folder": settings::logs_folder(),
         // Calculation precision (☰ → Preferences): ids as saved in the
         // settings, their labels, and the last speed test.
         "precision_ids": settings::Precision::ALL.iter().map(|p| format!("{p:?}")).collect::<Vec<_>>(),
@@ -349,13 +352,20 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
     let start = o.start;
     let worker = std::thread::spawn(move || -> Result<serde_json::Value> {
         let p = &worker_progress;
+        // A quick listen separates only its excerpt when the whole film is
+        // not separated yet (see `pipeline::preview`).
+        let full = !matches!(command.as_str(), "preview" | "export-excerpt");
+        let action = match command.as_str() {
+            "preview" => t("Listen to the excerpt"),
+            "export-excerpt" => t("Export the excerpt"),
+            "export" => t("Start the export"),
+            _ => t("Prepare"),
+        };
+        report::log_start(&job, action, (!full).then_some(start), p);
         p.log(&tf(
             "Work folder: {dir}",
             &[("dir", &job.work_dir().display())],
         ));
-        // A quick listen separates only its excerpt when the whole film is
-        // not separated yet (see `pipeline::preview`).
-        let full = !matches!(command.as_str(), "preview" | "export-excerpt");
         let len = job.settings.excerpt_seconds as f64;
         if full {
             pipeline::extract_centre(&job, p)?;

@@ -185,6 +185,9 @@
 
 <h3>3.5 Registro</h3>
 <p>El registro, en la parte inferior de la ventana, indica la hora de cada mensaje, el inicio (▶) y la duración (✔) de cada paso, el dispositivo usado para la separación (tarjeta gráfica o procesador) y, durante la separación, el <strong>tiempo de cálculo por bloque de 6 segundos</strong>. Se desplaza solo mientras usted está al final; si sube para leer, deja de moverse. El texto se puede seleccionar y copiar (Ctrl+C), y el botón <strong>Copiar el registro</strong> copia todo el registro al portapapeles, por ejemplo para informar de un problema. La barra de progreso indica el tiempo transcurrido del paso y, para la separación, el tiempo restante estimado.</p>
+<p>Cada tarea empieza con su nombre, la película, la pista y <strong>todos los ajustes usados</strong>; los que usted ha cambiado van seguidos de su valor original. El registro continúa mientras siga con la misma película. Cuando procesa otra película, se borra de la ventana y empieza de cero.</p>
+<p><strong>Guardar el registro.</strong> No se conserva nada sin su acuerdo. Después de cada procesamiento («Iniciar la exportación» o «Preparar»), haya terminado bien, fallado o sido detenido, una ventana le propone guardar el registro. No se abre después de cada fragmento: la pregunta llega entonces antes de que ese registro se pierda, es decir, al procesar otra película o al cerrar el programa. El botón <strong>Guardar el registro</strong> también permite hacerlo en cualquier momento. Si guarda varias veces el registro de la misma película, sin procesar otra ni cerrar el programa entretanto, se completa el mismo archivo.</p>
+<p><strong>Releer y borrar.</strong> El botón <strong>Registros guardados…</strong> abre una ventana con la lista de los registros (película y fecha, el más reciente arriba) y el texto del que elija. Puede quedarse abierta junto a la ventana principal, para comparar ajustes. Marque registros y haga clic en <strong>Borrar los registros marcados</strong>, o haga clic en <strong>Borrar todos</strong>; se le pide confirmación. «Limpiar» no borra los registros.</p>
 
 <h3>3.6 Preferencias</h3>
 <p>El menú ☰ › <strong>Preferencias</strong> permite elegir el <strong>idioma</strong> de la interfaz: Idioma del sistema (por defecto), English, Français, Deutsch o Español. El cambio se aplica en el siguiente inicio. Si el idioma del sistema no está traducido, la aplicación se muestra en inglés y lo indica al iniciarse.</p>
@@ -275,6 +278,7 @@
 <tr><td><code>~/.cache/boost-voices/&lt;película&gt;/</code></td><td>Archivos de trabajo de una película: central extraído, voz y ambiente separados (<code>.f32</code>), estado de la separación para reanudarla, sonoridad medida, fragmentos de escucha. Los elimina «Limpiar», o la limpieza propuesta al cerrar. El archivo <code>run.json</code> conserva los ajustes del inicio del procesamiento (§3.7).</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Ajustes, guardados al iniciar cada trabajo y al cerrar.</td></tr>
 <tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Sus ajustes por defecto («Guardar por defecto»). Borre este archivo para no tener ninguno. La línea de comandos no los usa.</td></tr>
+<tr><td><code>~/.local/state/boost-voices/logs/</code></td><td>Registros que usted ha guardado (§3.5), un archivo de texto cada uno. Contienen los nombres y las rutas de las películas. Solo se borran desde la ventana «Registros guardados…».</td></tr>
 </table>
 
 <h2>8. Recomendaciones</h2>
@@ -301,7 +305,7 @@ La separación solo conserva la voz tal como el modelo la reconoce: cantos, voce
 <p>Estas precisiones se refieren a las películas que usted procesa; no añaden ninguna restricción a la licencia del propio programa (§10).</p>
 
 <h3>9.3 Funcionamiento local</h3>
-<p>Todo el procesamiento se realiza en su ordenador, incluida la separación de las voces: el modelo se incluye con el programa. <strong>No se envía ningún dato de audio a un servidor</strong>, ni tampoco la imagen o el nombre de sus películas. Una vez instalado el programa, el procesamiento funciona sin conexión a Internet. Los archivos de trabajo permanecen en su disco hasta que haga clic en «Limpiar» (§7).</p>
+<p>Todo el procesamiento se realiza en su ordenador, incluida la separación de las voces: el modelo se incluye con el programa. <strong>No se envía ningún dato de audio a un servidor</strong>, ni tampoco la imagen o el nombre de sus películas. Una vez instalado el programa, el procesamiento funciona sin conexión a Internet. Los archivos de trabajo permanecen en su disco hasta que haga clic en «Limpiar» (§7). Los registros que usted guarda (§3.5) también permanecen en su disco, hasta que los borre.</p>
 
 <h2>10. Acerca de</h2>
 <p>Boost Voices 5.1 está desarrollado por <strong>Gilles MAGNEVILLE</strong>.</p>
