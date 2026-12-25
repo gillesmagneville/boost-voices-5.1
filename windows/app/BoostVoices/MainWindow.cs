@@ -418,6 +418,16 @@ public sealed partial class MainWindow : Window
         Ui.Place(files, formatRow, row: 3, column: 1, columnSpan: 2);
         form.Children.Add(files);
 
+        // For screen readers: the label beside a field is not its name.
+        foreach (var (field, label) in new (FrameworkElement, string)[]
+        {
+            (_track, _t.T("Audio track:")), (_output, _t.T("Output file:")), (_fileFormat, _t.T("File format:")),
+            (_channels, _t.T("Channels:")), (_codec, _t.T("Audio format:")), (_bitrate, _t.T("Bit rate:")),
+        })
+        {
+            AutomationProperties.SetName(field, Ui.Header(label));
+        }
+
         // Says why the settings are greyed out, and how to change them.
         _lockNote.Visibility = Visibility.Collapsed;
         form.Children.Add(_lockNote);
