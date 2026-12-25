@@ -43,7 +43,7 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalisée, centrée), identiques à `torch.stft` / `torch.istft` |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture |
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
-| `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, lancement d'ffmpeg avec progression |
+| `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
 
 Ces cinq fichiers sont **identiques** dans `linux/src/` et
 `windows/engine/src/` ; `tools/check-shared-code.sh` (lancé par le CI) échoue
@@ -80,7 +80,7 @@ plus ffmpeg.
  BoostVoices.exe                       la fenêtre (C#, WinUI 3)
       │  lance, autant de fois que nécessaire :
       │    engine\boost-voices-engine.exe info | strings | probe FILM
-      │    engine\boost-voices-engine.exe prepare | preview | export FILM --track N --settings FICHIER
+      │    engine\boost-voices-engine.exe prepare | preview | export-excerpt | export FILM --track N --settings FICHIER
       │    engine\boost-voices-engine.exe clean FILM
       │  lit sa sortie standard (un objet JSON par ligne),
       │  répond à ses questions sur son entrée standard (« yes » / « no » / « cancel »)
@@ -114,7 +114,7 @@ Windows :
 | `separate.rs` | ONNX Runtime : DirectML (Windows) ou CUDA (Linux), mesure par bloc, boucle de séparation | `src/separate.rs` (identique) |
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, limiteur à anticipation | identiques |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture | identique |
-| `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe | identique |
+| `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe, couper les extraits (`cut_before`) | identique |
 | `settings.rs` | `Settings` (toutes les valeurs réglables), `%APPDATA%\boost-voices\config\settings.json` | identique, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Traductions : le texte anglais est la clé ; `fr.rs`, `de.rs`, `es.rs` | identique, plus `table()` ; le test parcourt aussi `app\*.cs` |
 
@@ -132,7 +132,8 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {anglais: traduction}}` |
 | `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
 | `prepare FILM --track N` | des événements, puis `{"event":"done"}` |
-| `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) |
+| `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
+| `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
 | `export FILM --track N [--out FICHIER]` | des événements, puis `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
 
