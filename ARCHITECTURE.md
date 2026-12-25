@@ -124,13 +124,19 @@ and by `build-installer.sh`).
 | Command | Writes |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "default_track_title", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {english: translation}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
 | `prepare FILM --track N` | events, then `{"event":"done"}` |
 | `preview FILM --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files) |
 | `export FILM --track N [--out FILE]` | events, then `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
+| `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}`: the films that still have work files |
+| `clean-work-files --dir FOLDER…` | `{"event":"done"}`; only folders listed by `work-files` are deleted |
+
+Once `prepare` or `export` has begun on a film, the engine uses the settings
+it began with (`run.json`, given as `locked_settings` by `probe`), whatever
+`--settings` says, until its work files are cleaned up.
 
 Every task command also takes `--settings FILE` (the window saves its
 settings there first) and `--language L`. While a task runs:
