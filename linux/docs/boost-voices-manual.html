@@ -109,6 +109,8 @@
 <tr><td><strong>Qualité de séparation</strong></td><td><strong>maximale</strong> (chaque instant est analysé 4 fois, comme l'outil d'origine) ou <strong>rapide</strong> (2 fois : deux fois plus court, à peine moins propre).</td></tr>
 <tr><td><strong>Carte graphique</strong></td><td>Utilise la carte graphique pour la séparation. Coché par défaut. Si elle ne peut pas servir, une fenêtre le dit (§5).</td></tr>
 <tr><td><strong>Garder les pistes son d'origine</strong></td><td>Copie aussi les pistes son du film, après la nouvelle (non choisies par défaut). Coché par défaut.</td></tr>
+<tr><td><strong>Sous-titres forcés affichés par défaut</strong></td><td>Si le film a des sous-titres forcés (ceux qui ne traduisent que les passages en langue étrangère) dans la langue de l'interface, ils deviennent la première piste de sous-titres, marquée « par défaut » et « forcés » : les lecteurs les affichent d'eux-mêmes. Ils sont reconnus à leur marque dans le fichier ou à leur titre (« Forcés », « Forced »…). Coché par défaut. À droite, la fenêtre indique la piste trouvée. Grisé si le film n'a pas de sous-titres forcés dans cette langue, ou si le fichier est une bande son sans vidéo ; les sous-titres sont alors copiés sans changement.</td></tr>
+<tr><td><strong>Garder les autres sous-titres</strong></td><td>Copie aussi les autres pistes de sous-titres, après les sous-titres forcés. Coché par défaut. Décoché, seuls les sous-titres forcés restent dans le fichier produit. Grisé dans les mêmes cas, et si la case précédente est décochée.</td></tr>
 <tr><td><strong>Extrait à partir de</strong> / <strong>Écouter 30 s</strong></td><td>Voir §3.4.</td></tr>
 </table>
 
@@ -119,7 +121,8 @@
 <tr><td><strong>Préparer</strong></td><td>Fait seulement la séparation des voix, l'étape la plus longue, une fois pour toutes. Le bouton devient « Séparation faite ✔ ». On peut ensuite écouter des extraits et régler avant d'exporter. <strong>Aucun fichier n'est écrit</strong> : le journal le rappelle à la fin ; cliquez ensuite sur « Lancer l'export », qui réutilise la séparation.</td></tr>
 <tr><td><strong>Arrêter</strong></td><td>Arrête le travail en cours. Une séparation arrêtée <strong>reprend là où elle s'était arrêtée</strong> au prochain lancement.</td></tr>
 <tr><td><strong>Réglages avancés…</strong></td><td>Voir §3.3.</td></tr>
-<tr><td><strong>Réinitialiser</strong></td><td>Remet tous les réglages à leurs valeurs d'origine (le modèle et le dossier de travail sont conservés).</td></tr>
+<tr><td><strong>Enregistrer par défaut</strong></td><td>Garde les réglages actuels, réglages avancés compris, comme <strong>vos réglages par défaut</strong> : l'application démarre ensuite toujours avec eux, et une modification faite pour un film ne vaut que jusqu'à la fermeture. Tant que rien n'est enregistré, elle reprend les derniers réglages utilisés.</td></tr>
+<tr><td><strong>Réinitialiser</strong></td><td>Remet tous les réglages à leur valeur par défaut. Si vous avez enregistré les vôtres, une fenêtre demande de choisir entre <strong>Mes réglages</strong> et <strong>Réglages d'origine</strong>. Les Préférences, le modèle et le dossier de travail sont conservés.</td></tr>
 <tr><td><strong>Afficher le résultat</strong></td><td>Ouvre le dossier du fichier produit.</td></tr>
 <tr><td><strong>Nettoyer</strong></td><td>Supprime les fichiers de travail de ce film (environ 5 Go pour 2 h). À faire quand le résultat convient : une nouvelle exportation demanderait de refaire la séparation. Un message confirme le nettoyage, avec le nom du film.</td></tr>
 <tr><td><strong>Quitter</strong></td><td>Ferme l'application. Les réglages sont enregistrés. Si un traitement est en cours, une question demande d'abord s'il faut <strong>continuer le traitement</strong> ou <strong>quitter</strong> (une séparation interrompue reprend là où elle s'est arrêtée).</td></tr>
@@ -179,7 +182,8 @@
 
 <h2>6. Interface en ligne de commande (CLI)</h2>
 <pre><code>boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
+             [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SECONDES] [--language en|fr|de|es]
              [--model bandit.onnx] [--work DOSSIER]</code></pre>
 <table>
@@ -190,6 +194,7 @@
 <tr><td><code>--overlap</code></td><td>4 = qualité maximale (défaut), 2 = rapide.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (défaut), eac3 ou flac.</td></tr>
 <tr><td><code>--bitrate</code></td><td>source (défaut : identique à la piste traitée), 640 ou 448 (kb/s).</td></tr>
+<tr><td><code>--subtitles</code></td><td>forced (défaut : sous-titres forcés en premier et par défaut, les autres gardés), forced-only (les autres sont supprimés) ou unchanged (copiés sans changement).</td></tr>
 <tr><td><code>--cpu</code></td><td>N'utilise pas la carte graphique.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (défaut : test de vitesse sur la carte graphique), fp32, fp16 ou fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Produit seulement un extrait de 30 s à partir de S secondes (deux fichiers WAV : original et traité).</td></tr>
@@ -206,6 +211,7 @@
 <tr><td><code>Film [voix+].mkv</code></td><td>Le film avec la nouvelle piste 5.1 en premier (piste par défaut), puis les pistes d'origine si demandé, l'image, les sous-titres, les chapitres et les pièces jointes, copiés sans réencodage.</td></tr>
 <tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Fichiers de travail d'un film : Centre extrait, voix et ambiance séparées (<code>.f32</code>), état de la séparation pour la reprise, sonie mesurée, extraits d'écoute. Supprimés par « Nettoyer ».</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Réglages, enregistrés à chaque lancement et à la fermeture.</td></tr>
+<tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Vos réglages par défaut (« Enregistrer par défaut »). Supprimez ce fichier pour ne plus en avoir. La ligne de commande ne les utilise pas.</td></tr>
 </table>
 
 <h2>8. Recommandations</h2>

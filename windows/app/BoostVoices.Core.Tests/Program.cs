@@ -45,6 +45,9 @@ Check("probe", probe is { Duration: 60, FirstUsable: 1, Prepared: true, DefaultO
 var asked = EngineEvent.Parse("{\"event\":\"probe\",\"tracks\":[{\"index\":0,\"description\":\"DTS\",\"usable\":true,\"bitrate_questions\":[\"Too high\",null,null]}]}") as Probed;
 Check("bitrate questions", asked?.Tracks[0].BitrateQuestions is ["Too high", null, null] && probe!.Tracks[0].BitrateQuestions.Count == 0);
 
+var subtitles = EngineEvent.Parse("{\"event\":\"probe\",\"forced_subtitles\":true,\"subtitles_note\":\"Found\"}") as Probed;
+Check("forced subtitles", subtitles is { ForcedSubtitles: true, SubtitlesNote: "Found" } && probe is { ForcedSubtitles: false, SubtitlesNote: "" });
+
 // --- languages
 Check("resolve explicit", Translator.Resolve("de").Language == "de");
 Check("resolve system fr", Translator.Resolve("system", new CultureInfo("fr-FR")) == ("fr", null));
@@ -67,6 +70,18 @@ Check("set values", settings.FinalLevel(2) == -1.5 && settings.Number("ambiance_
 Check("save", settings.Save() && File.ReadAllText(file).Contains("\"final_db\"", StringComparison.Ordinal));
 settings.Reset();
 Check("reset keeps language", settings.Text("language") == "fr" && settings.Number("ambiance_db") == -12);
+settings.SetFlag("eq_enabled", false);
+settings.SetText("theme", "dark");
+Check("no user defaults", settings.UserDefaults is null && !settings.SaveAsDefaults());
+var mineFile = file + ".defaults";
+settings = new Settings(settings.Values, defaults, file, null, mineFile);
+Check("save as defaults", settings.SaveAsDefaults() && File.Exists(mineFile) && settings.UserDefaults is not null);
+settings.SetText("theme", "light");
+settings.Reset();
+Check("reset to the program's defaults", settings.Flag("eq_enabled") && settings.Text("theme") == "light");
+settings.Reset(mine: true);
+Check("reset to the user's defaults", !settings.Flag("eq_enabled") && settings.Text("theme") == "light" && settings.Text("language") == "fr");
+File.Delete(mineFile);
 File.Delete(file);
 
 // --- the real engine

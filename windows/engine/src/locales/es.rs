@@ -903,8 +903,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ajustes más finos: sonoridad y compresor de la voz, tiempos del ducking, nombre de la nueva pista, modelo y carpeta de trabajo.",
     ),
     (
-        "Puts every setting back to its default value (the model and the work folder are kept).",
-        "Devuelve todos los ajustes a su valor predeterminado (se conservan el modelo y la carpeta de trabajo).",
+        "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
+        "Devuelve todos los ajustes a su valor por defecto: los tuyos si los has guardado, o los originales (se conservan las Preferencias, el modelo y la carpeta de trabajo).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -993,5 +993,84 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
         "Tasa de bits demasiado alta para {codec}\n\nLa pista que se va a procesar ({track}) supera lo que permite {codec} ({max} kb/s). Elija la tasa de bits de la nueva pista para esta película: 640 kb/s suena algo mejor, 448 kb/s lo leen más reproductores.",
+    ),
+    (
+        "French",
+        "francés",
+    ),
+    (
+        "German",
+        "alemán",
+    ),
+    (
+        "Spanish",
+        "español",
+    ),
+    (
+        "English",
+        "inglés",
+    ),
+    (
+        "track {n} ({codec})",
+        "pista {n} ({codec})",
+    ),
+    ("Found: track {n}", "Encontrados: pista {n}"),
+    ("None in {language}", "Ninguno en {language}"),
+    ("Sound without picture", "Sonido sin imagen"),
+    (
+        "Forced subtitles shown by default: {track}. The other subtitles are kept.",
+        "Subtítulos forzados mostrados por defecto: {track}. Se conservan los demás subtítulos.",
+    ),
+    (
+        "Forced subtitles shown by default: {track}. The other subtitles are removed.",
+        "Subtítulos forzados mostrados por defecto: {track}. Se eliminan los demás subtítulos.",
+    ),
+    (
+        "Forced subtitles shown by default",
+        "Mostrar por defecto los subtítulos forzados",
+    ),
+    (
+        "If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.",
+        "Si la película tiene subtítulos forzados (los que solo traducen los diálogos en otro idioma) en el idioma de la interfaz, los pone en primer lugar y los marca como «por defecto» y «forzados», para que los reproductores los muestren solos.",
+    ),
+    (
+        "Keep the other subtitles",
+        "Conservar los demás subtítulos",
+    ),
+    (
+        "Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file.",
+        "Copia también las demás pistas de subtítulos, después de los forzados. Sin marcar, solo se conservan los subtítulos forzados en el archivo de salida.",
+    ),
+    (
+        "Save as default",
+        "Guardar por defecto",
+    ),
+    (
+        "Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.",
+        "Guarda los ajustes actuales, incluidos los avanzados, como tus ajustes por defecto: el programa se inicia con ellos y «Restablecer» los recupera.",
+    ),
+    (
+        "Current settings saved as your default settings.",
+        "Ajustes actuales guardados como tus ajustes por defecto.",
+    ),
+    (
+        "The default settings could not be saved: {err}",
+        "No se pudieron guardar los ajustes por defecto: {err}",
+    ),
+    (
+        "Which default settings?",
+        "¿Qué ajustes por defecto?",
+    ),
+    (
+        "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
+        "Has guardado tus propios ajustes por defecto. ¿Recuperarlos o volver a los ajustes originales del programa? Tus ajustes guardados no se borran.",
+    ),
+    (
+        "Original settings",
+        "Ajustes originales",
+    ),
+    (
+        "My settings",
+        "Mis ajustes",
     ),
 ];

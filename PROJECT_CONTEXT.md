@@ -17,6 +17,10 @@ and [windows/README.md](windows/README.md).
 soundtracks of films. It takes a film (MKV, MP4…) and writes a new MKV file
 next to it, `Film [voix+].mkv`, with an extra 5.1 track (first, default)
 and the original video, audio tracks, subtitles and chapters untouched.
+Forced subtitles in the language of the interface become the first subtitle
+track (default + forced); the user chooses whether to keep the others.
+The user can save the current settings as defaults (`defaults.json`, next to
+`settings.json`): the program then starts with them, whatever was used last.
 
 The processing reproduces, in a single program, a chain first built by hand
 in Audacity (macros `Voix-1-export-centre`, `Voix-2-import-et-traitement`,

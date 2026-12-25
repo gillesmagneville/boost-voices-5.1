@@ -226,6 +226,10 @@ fn info() -> Result<()> {
         "settings_file": settings::settings_file(),
         "settings": current,
         "defaults": defaults,
+        // The user's own defaults (null while none are saved) and the file
+        // where the window writes them.
+        "user_defaults": settings::Settings::user_defaults(),
+        "user_defaults_file": settings::user_defaults_file(),
         "channels": settings::channel_names(),
         "codecs": settings::Codec::ALL.iter().map(|c| c.label()).collect::<Vec<_>>(),
         "bitrates": settings::Bitrate::ALL.iter().map(|b| b.label()).collect::<Vec<_>>(),
@@ -277,6 +281,10 @@ fn probe(o: &Options) -> Result<()> {
         "duration": info.duration,
         "duration_text": hms(info.duration),
         "has_video": info.has_video,
+        // The forced subtitles in the language of the window, if any, and
+        // what to say next to the choices about the subtitles.
+        "forced_subtitles": info.forced_subtitles(i18n::language()).is_some(),
+        "subtitles_note": info.subtitles_note(i18n::language()),
         "tracks": info.audio.iter().map(|a| json!({
             "index": a.audio_index,
             "description": a.describe(),

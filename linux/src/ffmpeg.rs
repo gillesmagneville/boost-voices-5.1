@@ -108,9 +108,81 @@ impl AudioStream {
 }
 
 #[derive(Clone, Debug, Default)]
+pub struct SubtitleStream {
+    /// Index among the subtitle streams (for -map 0:s:N).
+    pub index: usize,
+    pub codec: String,
+    pub language: String,
+    pub title: String,
+    /// Marked as forced in the file.
+    pub forced: bool,
+}
+
+/// Tags and names of a language of the interface, as films write them.
+fn language_names(code: &str) -> &'static [&'static str] {
+    match code {
+        "fr" => &["fr", "fre", "fra", "french", "français", "francais"],
+        "de" => &["de", "ger", "deu", "german", "deutsch"],
+        "es" => &["es", "spa", "spanish", "español", "espanol", "castellano"],
+        _ => &["en", "eng", "english"],
+    }
+}
+
+/// Name of a language of the interface, in the active language.
+fn language_label(code: &str) -> &'static str {
+    match code {
+        "fr" => t("French"),
+        "de" => t("German"),
+        "es" => t("Spanish"),
+        _ => t("English"),
+    }
+}
+
+impl SubtitleStream {
+    /// By its tag ("fre", "fr-FR"), else, when the film does not tell the
+    /// language, by the title.
+    fn is_in(&self, code: &str) -> bool {
+        let names = language_names(code);
+        let tag = self.language.to_lowercase();
+        if tag.is_empty() || tag == "und" {
+            return self
+                .title
+                .to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|w| names.contains(&w));
+        }
+        names.contains(&tag.split(['-', '_']).next().unwrap_or(""))
+    }
+    /// How surely these are forced subtitles, 0 = they are not. Many films
+    /// say it only in the title, so the title counts more than the mark.
+    fn forced_score(&self) -> u8 {
+        let title = self.title.to_lowercase().replace('-', " ");
+        let has = |words: &[&str]| words.iter().any(|w| title.contains(w));
+        if has(&["non forc", "not forc", "unforc", "no forz", "nicht erzw"]) {
+            return 0;
+        }
+        2 * has(&["forced", "forcé", "force", "forzad", "erzwungen"]) as u8 + self.forced as u8
+    }
+    pub fn describe(&self) -> String {
+        let mut s = tf(
+            "track {n} ({codec})",
+            &[("n", &(self.index + 1)), ("codec", &self.codec)],
+        );
+        if !self.language.is_empty() {
+            s += &format!(" [{}]", self.language);
+        }
+        if !self.title.is_empty() {
+            s += &format!(" “{}”", self.title);
+        }
+        s
+    }
+}
+
+#[derive(Clone, Debug, Default)]
 pub struct MediaInfo {
     pub duration: f64,
     pub audio: Vec<AudioStream>,
+    pub subtitles: Vec<SubtitleStream>,
     pub has_video: bool,
     /// Subtitles, attached files (fonts) or a cover picture.
     pub has_extras: bool,
@@ -123,6 +195,34 @@ impl MediaInfo {
         [6, 2, 1]
             .iter()
             .find_map(|&n| self.audio.iter().position(|a| a.channels == n))
+    }
+    /// The forced subtitles of a film in a language of the interface ("fr"):
+    /// those that translate only the foreign lines and the signs.
+    pub fn forced_subtitles(&self, language: &str) -> Option<&SubtitleStream> {
+        if !self.has_video {
+            return None;
+        }
+        let mut best: Option<&SubtitleStream> = None;
+        for s in self.subtitles.iter().filter(|s| s.is_in(language)) {
+            // The first one when several are as sure.
+            if s.forced_score() > best.map_or(0, |b| b.forced_score()) {
+                best = Some(s);
+            }
+        }
+        best
+    }
+    /// What the window says next to the choices about the subtitles.
+    pub fn subtitles_note(&self, language: &str) -> String {
+        if !self.has_video {
+            return t("Sound without picture").into();
+        }
+        match self.forced_subtitles(language) {
+            Some(s) => tf("Found: track {n}", &[("n", &(s.index + 1))]),
+            None => tf(
+                "None in {language}",
+                &[("language", &language_label(language))],
+            ),
+        }
     }
 }
 
@@ -175,19 +275,29 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
     let mut info = MediaInfo::default();
     let mut ai = 0;
     for s in &p.streams {
+        let tag = |k: &str| {
+            s.tags
+                .iter()
+                .find(|(a, _)| a.eq_ignore_ascii_case(k))
+                .map(|(_, v)| v.clone())
+                .unwrap_or_default()
+        };
         match s.codec_type.as_deref() {
             Some("video") if s.disposition.get("attached_pic").copied().unwrap_or(0) == 0 => {
                 info.has_video = true
             }
-            Some("video" | "subtitle" | "attachment") => info.has_extras = true,
+            Some("video" | "attachment") => info.has_extras = true,
+            Some("subtitle") => {
+                info.has_extras = true;
+                info.subtitles.push(SubtitleStream {
+                    index: info.subtitles.len(),
+                    codec: s.codec_name.clone().unwrap_or_default(),
+                    language: tag("language"),
+                    title: tag("title"),
+                    forced: s.disposition.get("forced").copied().unwrap_or(0) != 0,
+                });
+            }
             Some("audio") => {
-                let tag = |k: &str| {
-                    s.tags
-                        .iter()
-                        .find(|(a, _)| a.eq_ignore_ascii_case(k))
-                        .map(|(_, v)| v.clone())
-                        .unwrap_or_default()
-                };
                 info.audio.push(AudioStream {
                     audio_index: ai,
                     codec: s.codec_name.clone().unwrap_or_default(),
@@ -337,4 +447,56 @@ pub fn spawn_writer(args: &[String]) -> Result<Child> {
 
 pub fn s<T: ToString>(v: T) -> String {
     v.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn film(tracks: &[(&str, &str, bool)]) -> MediaInfo {
+        MediaInfo {
+            has_video: true,
+            subtitles: tracks
+                .iter()
+                .enumerate()
+                .map(|(index, (language, title, forced))| SubtitleStream {
+                    index,
+                    codec: "subrip".into(),
+                    language: language.to_string(),
+                    title: title.to_string(),
+                    forced: *forced,
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn finds_the_forced_subtitles_of_the_language() {
+        let found = |f: &MediaInfo, l: &str| f.forced_subtitles(l).map(|s| s.index);
+        let f = film(&[
+            ("eng", "Forced", true),
+            ("fre", "Complets", false),
+            ("fre", "", true),
+            ("ger", "Erzwungen", false),
+            ("spa", "Forzados", false),
+        ]);
+        assert_eq!(found(&f, "fr"), Some(2));
+        assert_eq!(found(&f, "en"), Some(0));
+        assert_eq!(found(&f, "de"), Some(3));
+        assert_eq!(found(&f, "es"), Some(4));
+        // Only said in the title, which wins over a mark set by mistake.
+        let f = film(&[("fr-FR", "Français", true), ("fra", "FR Forcés", false)]);
+        assert_eq!(found(&f, "fr"), Some(1));
+        assert_eq!(found(&f, "en"), None);
+        // No language tag: the title tells it.
+        let f = film(&[("", "French forced", false), ("und", "Forced", true)]);
+        assert_eq!(found(&f, "fr"), Some(0));
+        let f = film(&[("fre", "Non forcés", false), ("fre", "SDH", false)]);
+        assert_eq!(found(&f, "fr"), None);
+        // Sound alone.
+        let mut f = film(&[("fre", "Forcés", true)]);
+        f.has_video = false;
+        assert_eq!(found(&f, "fr"), None);
+    }
 }

@@ -55,6 +55,11 @@ pub struct Settings {
     /// Bit rate of the new track (AC3 and E-AC3).
     pub bitrate: Bitrate,
     pub keep_original_audio: bool,
+    /// Forced subtitles in the language of the interface: first subtitles,
+    /// shown by default.
+    pub forced_subtitles: bool,
+    /// With `forced_subtitles`, when the film has some: keep the others.
+    pub keep_other_subtitles: bool,
     /// Empty = the translated default name.
     pub track_title: String,
     /// "system", "en", "fr", "de" or "es" (applied at the next start).
@@ -305,6 +310,8 @@ impl Default for Settings {
             codec: Codec::Ac3,
             bitrate: Bitrate::Source,
             keep_original_audio: true,
+            forced_subtitles: true,
+            keep_other_subtitles: true,
             track_title: String::new(),
             language: "system".into(),
             model_path: default_model_path(),
@@ -354,8 +361,40 @@ fn old_config_file() -> Option<PathBuf> {
     dirs().map(|d| d.config_dir().join("reglages.json"))
 }
 
+/// The default settings saved by the user, when there are some.
+pub fn user_defaults_file() -> Option<PathBuf> {
+    dirs().map(|d| d.config_dir().join("defaults.json"))
+}
+
 impl Settings {
+    /// The user's own default settings, None while none are saved.
+    pub fn user_defaults() -> Option<Settings> {
+        user_defaults_file()
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| serde_json::from_slice(&b).ok())
+    }
+    /// These settings with what belongs to this computer and to the
+    /// Preferences taken from `current`: never part of the defaults.
+    pub fn with_preferences_of(self, current: &Settings) -> Settings {
+        Settings {
+            language: current.language.clone(),
+            theme: current.theme.clone(),
+            precision: current.precision,
+            model_path: current.model_path.clone(),
+            work_dir: current.work_dir.clone(),
+            ..self
+        }
+    }
+    /// The settings at start-up: the user's defaults, or, while none are
+    /// saved, the last settings used.
     pub fn load() -> Self {
+        let last = Self::load_last();
+        match Self::user_defaults() {
+            Some(d) => d.with_preferences_of(&last),
+            None => last,
+        }
+    }
+    fn load_last() -> Self {
         config_file()
             .and_then(|p| std::fs::read(p).ok())
             .or_else(|| old_config_file().and_then(|p| std::fs::read(p).ok()))
@@ -371,13 +410,19 @@ impl Settings {
     }
     pub fn save(&self) {
         if let Some(p) = config_file() {
-            if let Some(d) = p.parent() {
-                let _ = std::fs::create_dir_all(d);
-            }
-            if let Ok(b) = serde_json::to_vec_pretty(self) {
-                let _ = std::fs::write(p, b);
-            }
+            let _ = self.write(&p);
         }
+    }
+    /// Keeps these settings as the user's defaults (see `load`).
+    pub fn save_as_defaults(&self) -> std::io::Result<()> {
+        let p = user_defaults_file().ok_or(std::io::ErrorKind::NotFound)?;
+        self.write(&p)
+    }
+    fn write(&self, p: &std::path::Path) -> std::io::Result<()> {
+        if let Some(d) = p.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        std::fs::write(p, serde_json::to_vec_pretty(self)?)
     }
 }
 
@@ -447,6 +492,28 @@ mod tests {
         assert!(s.bitrate_question(&track("dts", 1_509_000)).is_some());
         s.codec = Codec::Flac;
         assert!(s.bitrate_question(&track("dts", 1_509_000)).is_none());
+    }
+
+    #[test]
+    fn defaults_leave_the_preferences_alone() {
+        let current = Settings {
+            language: "fr".into(),
+            theme: "dark".into(),
+            precision: Precision::Fp16,
+            work_dir: "/w".into(),
+            duck_db: -3.0,
+            ..Default::default()
+        };
+        let mine = Settings {
+            duck_db: -9.0,
+            keep_other_subtitles: false,
+            ..Default::default()
+        };
+        let s = mine.with_preferences_of(&current);
+        assert_eq!((s.duck_db, s.keep_other_subtitles), (-9.0, false));
+        assert_eq!((s.language.as_str(), s.theme.as_str()), ("fr", "dark"));
+        assert_eq!(s.precision, Precision::Fp16);
+        assert_eq!(s.work_dir, PathBuf::from("/w"));
     }
 
     #[test]

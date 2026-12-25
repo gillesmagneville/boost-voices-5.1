@@ -109,6 +109,8 @@
 <tr><td><strong>Calidad de separación</strong></td><td><strong>máxima</strong> (cada instante se analiza 4 veces, como en la herramienta original) o <strong>rápida</strong> (2 veces: la mitad de tiempo, apenas menos limpia).</td></tr>
 <tr><td><strong>Tarjeta gráfica</strong></td><td>Usa la tarjeta gráfica para la separación. Activado por defecto. Si no se puede usar, una ventana lo indica (§5).</td></tr>
 <tr><td><strong>Conservar las pistas de audio originales</strong></td><td>Copia también las pistas de audio de la película, después de la nueva (no predeterminadas). Activado por defecto.</td></tr>
+<tr><td><strong>Mostrar por defecto los subtítulos forzados</strong></td><td>Si la película tiene subtítulos forzados (los que solo traducen los diálogos en otro idioma) en el idioma de la interfaz, pasan a ser la primera pista de subtítulos, marcada como «por defecto» y «forzados»: los reproductores los muestran solos. Se reconocen por su marca en el archivo o por su título («Forzados», «Forced»…). Activado por defecto. A la derecha se indica la pista encontrada. Desactivado (en gris) si la película no tiene subtítulos forzados en ese idioma o si el archivo es una banda sonora sin vídeo; los subtítulos se copian entonces sin cambios.</td></tr>
+<tr><td><strong>Conservar los demás subtítulos</strong></td><td>Copia también las demás pistas de subtítulos, después de los forzados. Activado por defecto. Sin marcar, solo quedan los subtítulos forzados en el archivo de salida. En gris en los mismos casos y si la casilla anterior está sin marcar.</td></tr>
 <tr><td><strong>Fragmento a partir de</strong> / <strong>Escuchar 30 s</strong></td><td>Ver §3.4.</td></tr>
 </table>
 
@@ -119,7 +121,8 @@
 <tr><td><strong>Preparar</strong></td><td>Realiza solo la separación de voces, el paso más largo, de una vez por todas. El botón pasa a «Separación hecha ✔». Después se pueden escuchar fragmentos y ajustar antes de exportar. <strong>No se escribe ningún archivo</strong>: el registro lo recuerda al final; haga clic después en «Iniciar la exportación», que reutiliza la separación.</td></tr>
 <tr><td><strong>Detener</strong></td><td>Detiene el trabajo en curso. Una separación detenida <strong>se reanuda donde se detuvo</strong> la próxima vez.</td></tr>
 <tr><td><strong>Ajustes avanzados…</strong></td><td>Ver §3.3.</td></tr>
-<tr><td><strong>Restablecer</strong></td><td>Vuelve a poner todos los ajustes en sus valores por defecto (el modelo y la carpeta de trabajo se conservan).</td></tr>
+<tr><td><strong>Guardar por defecto</strong></td><td>Guarda los ajustes actuales, incluidos los avanzados, como <strong>sus ajustes por defecto</strong>: la aplicación se inicia siempre con ellos, y un cambio hecho para una película solo dura hasta cerrarla. Mientras no haya ninguno guardado, se inicia con los últimos ajustes usados.</td></tr>
+<tr><td><strong>Restablecer</strong></td><td>Devuelve todos los ajustes a su valor por defecto. Si ha guardado los suyos, una ventana pide elegir entre <strong>Mis ajustes</strong> y <strong>Ajustes originales</strong>. Se conservan las Preferencias, el modelo y la carpeta de trabajo.</td></tr>
 <tr><td><strong>Mostrar el resultado</strong></td><td>Abre la carpeta del archivo de salida.</td></tr>
 <tr><td><strong>Limpiar</strong></td><td>Elimina los archivos de trabajo de esta película (unos 5 GB para 2 horas). Hágalo cuando el resultado le convenga: una nueva exportación exigiría repetir la separación. Un mensaje confirma la limpieza, con el nombre de la película.</td></tr>
 <tr><td><strong>Salir</strong></td><td>Cierra la aplicación. Los ajustes se guardan. Si hay un procesamiento en curso, una pregunta pide primero si se debe <strong>continuar el procesamiento</strong> o <strong>salir</strong> (una separación interrumpida se reanuda donde se quedó).</td></tr>
@@ -179,7 +182,8 @@
 
 <h2>6. Interfaz de línea de comandos (CLI)</h2>
 <pre><code>boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
+             [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEGUNDOS] [--language en|fr|de|es]
              [--model bandit.onnx] [--work CARPETA]</code></pre>
 <table>
@@ -190,6 +194,7 @@
 <tr><td><code>--overlap</code></td><td>4 = calidad máxima (por defecto), 2 = rápida.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (por defecto), eac3 o flac.</td></tr>
 <tr><td><code>--bitrate</code></td><td>source (por defecto: igual que la pista procesada), 640 o 448 (kb/s).</td></tr>
+<tr><td><code>--subtitles</code></td><td>forced (por defecto: subtítulos forzados primero y mostrados por defecto, los demás se conservan), forced-only (los demás se eliminan) o unchanged (copiados sin cambios).</td></tr>
 <tr><td><code>--cpu</code></td><td>No usa la tarjeta gráfica.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (por defecto: prueba de velocidad en la tarjeta gráfica), fp32, fp16 o fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Solo genera un fragmento de 30 s a partir de S segundos (dos archivos WAV: original y procesado).</td></tr>
@@ -206,6 +211,7 @@
 <tr><td><code>Película [voces+].mkv</code></td><td>La película con la nueva pista 5.1 en primer lugar (pista predeterminada), luego las pistas originales si se pide, la imagen, los subtítulos, los capítulos y los adjuntos, copiados sin recodificar.</td></tr>
 <tr><td><code>~/.cache/boost-voices/&lt;película&gt;/</code></td><td>Archivos de trabajo de una película: central extraído, voz y ambiente separados (<code>.f32</code>), estado de la separación para reanudarla, sonoridad medida, fragmentos de escucha. «Limpiar» los elimina.</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Ajustes, guardados al iniciar cada trabajo y al cerrar.</td></tr>
+<tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Sus ajustes por defecto («Guardar por defecto»). Borre este archivo para no tener ninguno. La línea de comandos no los usa.</td></tr>
 </table>
 
 <h2>8. Recomendaciones</h2>
