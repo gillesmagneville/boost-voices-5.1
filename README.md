@@ -154,14 +154,14 @@ A graphics card is not required, but voice separation is much faster with one. *
 
 | Graphics card | Linux | Windows | Expected gain over the processor |
 |:--|:--|:--|:--|
-| **NVIDIA GTX 900 and older** | ❌ runs on the processor | expected, from the GTX 600 on | uncertain, modest at best |
+| **NVIDIA GTX 900 and older** | ❌ runs on the processor | expected, from the GTX 600 on | on Windows: uncertain, modest at best |
 | **NVIDIA GTX 10xx, Titan X Pascal** | ✅ tried (GTX 1050 Ti, 4 GB) | expected | already clear; within a generation, a higher-end card is faster |
 | **NVIDIA GTX 16xx** | expected | expected | a little better than GTX 10xx cards of the same class: these cards compute fast in fp16 |
 | **NVIDIA RTX 20xx** | expected | expected | clearly better than the GTX 10xx: fast fp16 and computing units made for AI |
 | **NVIDIA RTX 30xx and 40xx** | expected | expected | large, growing with each generation |
 | **NVIDIA RTX 50xx** | expected; slower first start | expected | the largest, within the same class |
-| **AMD Radeon and Intel Arc** | ❌ runs on the processor | expected | depends on the model; the most recent ones are best placed |
-| **Graphics built into the processor** | ❌ runs on the processor | possible | small, sometimes none |
+| **AMD Radeon and Intel Arc** | ❌ runs on the processor | expected | on Windows: depends on the model; the most recent ones are best placed |
+| **Graphics built into the processor** | ❌ runs on the processor | possible | on Windows: small, sometimes none |
 
 **Tried**: the program has run on this card. **Expected**: the components used (ONNX Runtime, CUDA, DirectML) accept these cards according to their documentation or contents, but the program has not been tried on them yet; the gain given is deduced from their architecture, not measured. Is your card not "tried"? [Tell us how it behaves](CONTRIBUTING.md), with the log: it shows the computation time per block.
 
