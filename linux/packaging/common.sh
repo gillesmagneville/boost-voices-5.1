@@ -83,7 +83,7 @@ get_ort() {
     if [ ! -d "$wheel_dir/onnxruntime" ]; then
         echo ">>> Downloading ONNX Runtime $ORT_GPU_VERSION (CUDA 12, about 250 MB)..."
         local info url sha
-        info="$(curl -fsSL "https://pypi.org/pypi/onnxruntime-gpu/$ORT_GPU_VERSION/json")" || {
+        info="$(curl -fsSL --retry 5 "https://pypi.org/pypi/onnxruntime-gpu/$ORT_GPU_VERSION/json")" || {
             echo "Error: PyPI could not be reached." >&2; return 1; }
         read -r url sha < <(printf '%s' "$info" | python3 -c '
 import json, sys
