@@ -67,8 +67,9 @@ folder, `linux/` and `windows/`). The layout is described in
   writes it everywhere (both Cargo packages and locks, the READMEs, the
   AppStream metadata, the CHANGELOGs) and `--check` verifies it.
 - One workflow (`.github/workflows/build.yml`) builds and tests both systems
-  on every pull request; on `main` it prepares **one draft
-  release** with the `.deb`, the AppImage and the Windows installer.
+  on every pull request; the merge of a `release: X.Y.Z` pull request then
+  publishes **one release** with the `.deb`, the AppImage, the Windows
+  installer and the portable zip. An ordinary merge publishes nothing.
 - `tools/check-shared-code.sh` makes sure the audio modules are identical in
   `linux/src/` and `windows/engine/src/`.
 
@@ -159,7 +160,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
 | **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |
-| **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, the CI prepares a **draft** release that the maintainer publishes (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`, and nothing is published before the maintainer has tried it. Claude never pushes to `main`, never merges and never publishes |
+| **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, whose merge makes the CI **publish** the release (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`. Claude never pushes to `main`, never merges and never publishes |
+| **Releases published automatically** after the merge of the `release: X.Y.Z` pull request, without trying a draft first | Requested by the user (2026-12-25), instead of the draft published by hand. If a release is defective, the maintainer deletes it and reports the problem; the fix gets a new version number |
 | GPL-3.0-only | Choice of the user, as for the other projects of the author |
 
 ### 6.2 Linux

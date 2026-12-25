@@ -74,9 +74,10 @@ son dossier, `linux/` et `windows/`). L'organisation est décrite dans
   verrous, les README, les métadonnées AppStream, les CHANGELOG) et
   `--check` le vérifie.
 - Un seul workflow (`.github/workflows/build.yml`) compile et teste les deux
-  systèmes à chaque pull request ; sur `main`, il prépare
-  **une seule version brouillon** avec le `.deb`, l'AppImage et l'installeur
-  Windows.
+  systèmes à chaque pull request ; la fusion d'une pull request
+  `release: X.Y.Z` publie ensuite **une seule version** avec le `.deb`,
+  l'AppImage, l'installeur Windows et le zip portable. Une fusion ordinaire ne
+  publie rien.
 - `tools/check-shared-code.sh` vérifie que les modules audio sont identiques
   dans `linux/src/` et `windows/engine/src/`.
 
@@ -171,7 +172,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Gains de sonie mesurés une fois sur tout le film et mis en cache (`sonie.txt`, clé = réglages) | Deux passes ebur128 complètes ; l'extrait utilise ensuite les mêmes gains que l'export |
 | Niveaux finaux appliqués après le ducking et le limiteur | Exigence explicite : « le niveau de toutes les pistes en fin de traitement (après application de tous les effets, ducking, limiteur, etc.) doit être réglable » |
 | **Films stéréo et mono : pseudo-5.1** (`upmix_graph`) : avant = original moins la voix séparée, arrière = différence G−D + un peu d'ambiance retardées de 15 à 30 ms, LFE = graves < 120 Hz ; Centre = voix seule | Demandé par l'utilisateur (1.1.0) pour les films sans 5.1. Retirer la voix évite de l'entendre deux fois |
-| **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, la CI prépare une release **brouillon** que le mainteneur publie (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21) ; chaque modification est relue avant `main`, et rien n'est publié avant que le mainteneur l'ait essayé. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
+| **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, dont la fusion fait **publier** la version par la CI (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21) ; chaque modification est relue avant `main`. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
+| **Versions publiées automatiquement** après la fusion de la pull request `release: X.Y.Z`, sans essai préalable d'un brouillon | Demandé par l'utilisateur (2026-12-25), à la place du brouillon publié à la main. Si une version est défectueuse, le mainteneur la supprime et signale le problème ; la correction reçoit un nouveau numéro de version |
 | GPL-3.0-only | Choix de l'utilisateur, comme pour ses autres projets |
 
 ### 6.2 Linux

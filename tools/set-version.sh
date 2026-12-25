@@ -117,5 +117,5 @@ done
 
 echo "Version $OLD -> $NEW. Now:"
 echo "  - write or check the [$NEW] sections of CHANGELOG.md and CHANGELOG.fr.md;"
-echo "  - tools/release-notes.sh $NEW   (the notes of the draft release)"
+echo "  - tools/release-notes.sh $NEW   (the notes of the release)"
 echo "  - tools/set-version.sh --check"

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# Builds and tests Boost voices 5.1 for Linux and for Windows, and prepares
-# one draft release with every package.
+# Builds and tests Boost voices 5.1 for Linux and for Windows, and publishes
+# one release with every package when a release pull request is merged.
 #
 #   model            (Linux)   the separation model bandit.onnx and its fp16
 #                              variants: from the cache, else from the
@@ -24,16 +24,16 @@
 #                              from that folder
 #   windows-install  (Windows) installs, checks, starts, uninstalls; unzips
 #                              and starts the portable version
-#   release          (Linux)   on main, when vVERSION is not published
-#                              yet: prepares the DRAFT release
-#                              vVERSION with the .deb, the AppImage, the
+#   release          (Linux)   on main, only after the merge of a
+#                              "release: X.Y.Z" pull request and when all the
+#                              jobs above succeeded: publishes the release
+#                              vX.Y.Z with the .deb, the AppImage, the
 #                              Windows installer and the portable zip
-#                              (tools/draft-release.sh); the maintainer
-#                              reviews it, tries it, publishes it
+#                              (tools/publish-release.sh)
 
 name: Build
 
-# No run on tags: publishing the draft creates the tag vVERSION, on a commit
+# No run on tags: publishing the release creates the tag vVERSION, on a commit
 # of main that was already built.
 on:
   push:
@@ -48,8 +48,11 @@ permissions:
 # the packages): they are kept one day, since they count against the
 # Actions storage quota of the account (several GB per run).
 
+# A new push to a pull request replaces its running build. On main, every
+# commit keeps its own build: a merge that follows the one of a release must
+# not cancel its publication.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -439,34 +442,46 @@ jobs:
           exit 0
 
   release:
-    name: Draft release
+    name: Release
     needs: [linux, windows-install]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write # to create the release
+      pull-requests: read # to know which pull request was merged
     steps:
       - uses: actions/checkout@v4
 
+      # A new version is prepared by raising VERSION (tools/set-version.sh)
+      # and writing its CHANGELOG sections, in a release/X.Y.Z pull request
+      # titled "release: X.Y.Z". Its merge, and no other, publishes the
+      # release: the steps below are skipped for an ordinary merge.
+      - name: Is this the merge of a release pull request?
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release="$(bash ./tools/is-release-merge.sh)"
+          echo "Release to publish: $release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@v4
+        if: steps.merge.outputs.release == 'true'
         with:
           name: linux-packages
           path: dist
       - uses: actions/download-artifact@v4
+        if: steps.merge.outputs.release == 'true'
         with:
           name: windows-installer
           path: dist
 
-      # A new version is prepared by raising VERSION (tools/set-version.sh)
-      # and writing its CHANGELOG sections, in a release/X.Y.Z pull request.
-      # Once it is merged, a DRAFT release is prepared
-      # here with the packages of both systems; publishing it creates the
-      # tag. See tools/draft-release.sh.
-      - name: Prepare the draft release of this version
+      - name: Publish the release
+        if: steps.merge.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash ./tools/draft-release.sh "Boost voices 5.1" \
+          bash ./tools/publish-release.sh "Boost voices 5.1" \
             dist/*.deb dist/*.deb.sha256 dist/*.AppImage dist/*.AppImage.sha256 \
             dist/boost-voices-*-setup.exe dist/boost-voices-*-setup.exe.sha256 \
             dist/boost-voices-*-windows-portable.zip dist/boost-voices-*-windows-portable.zip.sha256
