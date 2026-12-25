@@ -173,7 +173,7 @@ dossier avec les runtimes .NET et Windows App SDK, et
 ```
 
 `tools/fetch-runtime.sh` récupère le contenu de `engine\` (paquet
-ONNX Runtime DirectML de PyPI, ffmpeg « gpl-shared » de BtbN, le modèle de
+ONNX Runtime DirectML de PyPI, ffmpeg « lgpl-shared » de BtbN, le modèle de
 la release du modèle) en vérifiant chaque SHA-256. `installer/installer.nsi`
 installe le dossier pour l'utilisateur, enregistre *Ouvrir avec* pour les
 fichiers vidéo, le raccourci du menu Démarrer et l'entrée de

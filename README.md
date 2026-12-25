@@ -164,7 +164,7 @@ All the processing happens on your computer, including the voice separation by t
 ## Legal use and redistribution
 
 - **Your rights to the files.** You must hold the necessary rights to the files you process, and comply with the law of your country. You are responsible for how you use the program.
-- **No circumvention of protection.** Boost voices 5.1 offers no function for obtaining films, or for circumventing protection or access-control measures (DRM, encryption of discs or of video services). It only processes files that you can already play.
+- **No circumvention of protection.** Boost voices 5.1 provides no means of obtaining films, or of circumventing protection or access-control measures (DRM, encryption of discs or of video services). It only processes files that you can already play.
 - **No right to distribute.** Exporting a new track gives you no right to distribute, share or make available the transformed film. The rights to the work remain with their holders, and the accessibility purpose of the program does not replace their permission where it is required.
 
 These points are about the films you process. They add no restriction to the license of the program itself (see [License](#license)).
@@ -206,7 +206,7 @@ Contributions are welcome: bug reports, listening reports on real films, transla
 
 Boost voices 5.1 is free software, distributed under the **GNU General Public License version 3** (GPL-3.0-only): see [LICENSE](LICENSE).
 
-The code of conduct is the Contributor Covenant 3.0 (CC BY-SA 4.0). The separation model and ONNX Runtime are under the MIT license; the ffmpeg builds shipped (BtbN) are under the GPL.
+The code of conduct is the Contributor Covenant 3.0 (CC BY-SA 4.0). The separation model and ONNX Runtime are under the MIT license; the ffmpeg builds shipped (BtbN) are under the LGPL version 3.
 
 ## Credits
 

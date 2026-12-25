@@ -23,15 +23,14 @@ BUILD_DIR="${APPIMAGE_BUILD_DIR:-$HOME/appimage-build/$PACKAGE_NAME}"
 QUICK_SHARUN_URL="${QUICK_SHARUN_URL:-https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/c667d37d4bb827d51cf7dca7d5a314b13aefae24/useful-tools/quick-sharun.sh}"
 QUICK_SHARUN_SHA256="${QUICK_SHARUN_SHA256:-4a99974f361fd3fb6367c8b6b054d8ee97b03710df8a029fa6e59af7ff5844b0}"
 
-# ffmpeg: static build of the 8.1 branch by BtbN
+# ffmpeg: static LGPL build of the 8.1 branch by BtbN
 # (https://github.com/BtbN/FFmpeg-Builds), checked against the checksum list
-# published with it. It only needs glibc 2.28 or later.
-FFMPEG_BUILD="${FFMPEG_BUILD:-ffmpeg-n8.1-latest-linux64-gpl-8.1}"
-FFMPEG_BASE="${FFMPEG_BASE:-https://github.com/BtbN/FFmpeg-Builds/releases/download/latest}"
-# When BtbN's files cannot be downloaded (their "latest" release is sometimes
-# missing), the same ffmpeg 8.1 is taken from our AppImage 1.4.1.
-FFMPEG_FALLBACK_URL="https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.4.1/Boost-voices-1.4.1-x86_64.AppImage"
-FFMPEG_FALLBACK_SHA256="db9345db109784079964392fd8f670bd94312f41b0d57abaeb41636d0af5c7b2"
+# published with it. It only needs glibc 2.28 or later. Not the "gpl" build:
+# that one contains libdvdcss, which decrypts protected DVDs.
+FFMPEG_BUILD="${FFMPEG_BUILD:-ffmpeg-n8.1-latest-linux64-lgpl-8.1}"
+# Where to take it, in this order: BtbN's "latest" release is sometimes
+# missing, our own copy (tools/publish-ffmpeg-copy.sh) then replaces it.
+FFMPEG_BASES="${FFMPEG_BASES:-https://github.com/BtbN/FFmpeg-Builds/releases/download/latest https://github.com/gillesmagneville/boost-voices-5.1/releases/download/ffmpeg-n8.1-lgpl}"
 # ===========================================================
 
 show_help() {
@@ -64,6 +63,7 @@ ENVIRONMENT VARIABLES:
   BANDIT_ONNX          Model to ship (otherwise model/bandit.onnx, otherwise
                        downloaded from the "model-bandit-plus-v3" release)
   FFMPEG_BUILD         BtbN build of ffmpeg to bundle
+  FFMPEG_BASES         Addresses to take it from, tried in order
   QUICK_SHARUN_URL     Address of quick-sharun
   QUICK_SHARUN_SHA256  Expected checksum of that script
 EOF
@@ -202,46 +202,33 @@ get_ort "$SHARE_DIR/lib"
 echo ">>> ffmpeg ($FFMPEG_BUILD)..."
 mkdir -p "$CACHE_DIR"
 FF_ARCHIVE="$CACHE_DIR/$FFMPEG_BUILD.tar.xz"
-FF_SOURCE=btbn
 if [ ! -f "$FF_ARCHIVE" ]; then
-    if ! curl -fsSL --retry 3 -o "$FF_ARCHIVE.part" "$FFMPEG_BASE/$FFMPEG_BUILD.tar.xz" \
-        || ! curl -fsSL --retry 3 -o "$FF_ARCHIVE.sums" "$FFMPEG_BASE/checksums.sha256"; then
-        rm -f "$FF_ARCHIVE.part"
-        FF_SOURCE=fallback
+    got=false
+    for base in $FFMPEG_BASES; do
+        if curl -fsSL --retry 3 -o "$FF_ARCHIVE.sums" "$base/checksums.sha256" \
+            && curl -fsSL --retry 3 -o "$FF_ARCHIVE.part" "$base/$FFMPEG_BUILD.tar.xz"; then
+            got=true
+            break
+        fi
+        echo "    $FFMPEG_BUILD cannot be downloaded from $base"
+    done
+    if [ "$got" != true ]; then
+        rm -f "$FF_ARCHIVE.part" "$FF_ARCHIVE.sums"
+        echo "Error: ffmpeg could not be downloaded."
+        exit 1
     fi
-fi
-if [ "$FF_SOURCE" = btbn ] && [ ! -f "$FF_ARCHIVE" ]; then
     expected="$(awk -v n="$FFMPEG_BUILD.tar.xz" '$2 == n { print $1 }' "$FF_ARCHIVE.sums")"
     if [ -z "$expected" ] || [ "$expected" != "$(sha256sum "$FF_ARCHIVE.part" | cut -d' ' -f1)" ]; then
         rm -f "$FF_ARCHIVE.part"
-        echo "Error: the checksum of the downloaded ffmpeg does not match the one published by BtbN."
+        echo "Error: the checksum of the downloaded ffmpeg does not match the one published with it."
         exit 1
     fi
     mv "$FF_ARCHIVE.part" "$FF_ARCHIVE"
 fi
-if [ "$FF_SOURCE" = btbn ]; then
-    tar -xJf "$FF_ARCHIVE" -C "$BUILD_DIR/tmp"
-    cp "$BUILD_DIR/tmp/$FFMPEG_BUILD"/bin/{ffmpeg,ffprobe,ffplay} "$SHARE_DIR/bin/"
-    cp "$BUILD_DIR/tmp/$FFMPEG_BUILD/LICENSE.txt" "$SHARE_DIR/bin/FFMPEG-LICENSE.txt" 2> /dev/null || true
-    rm -rf "$BUILD_DIR/tmp/$FFMPEG_BUILD"
-else
-    echo "    BtbN's build cannot be downloaded: taking the ffmpeg of $(basename "$FFMPEG_FALLBACK_URL")."
-    FF_OLD="$CACHE_DIR/$(basename "$FFMPEG_FALLBACK_URL")"
-    if [ ! -f "$FF_OLD" ]; then
-        curl -fsSL --retry 3 -o "$FF_OLD.part" "$FFMPEG_FALLBACK_URL"
-        if [ "$(sha256sum "$FF_OLD.part" | cut -d' ' -f1)" != "$FFMPEG_FALLBACK_SHA256" ]; then
-            rm -f "$FF_OLD.part"
-            echo "Error: the checksum of $(basename "$FFMPEG_FALLBACK_URL") is not the expected one."
-            exit 1
-        fi
-        mv "$FF_OLD.part" "$FF_OLD"
-    fi
-    chmod +x "$FF_OLD"
-    mkdir -p "$BUILD_DIR/tmp/old"
-    (cd "$BUILD_DIR/tmp/old" && "$FF_OLD" --appimage-extract > /dev/null)
-    cp "$BUILD_DIR"/tmp/old/AppDir/share/boost-voices/bin/{ffmpeg,ffprobe,ffplay,FFMPEG-LICENSE.txt} "$SHARE_DIR/bin/"
-    rm -rf "$BUILD_DIR/tmp/old"
-fi
+tar -xJf "$FF_ARCHIVE" -C "$BUILD_DIR/tmp"
+cp "$BUILD_DIR/tmp/$FFMPEG_BUILD"/bin/{ffmpeg,ffprobe,ffplay} "$SHARE_DIR/bin/"
+cp "$BUILD_DIR/tmp/$FFMPEG_BUILD/LICENSE.txt" "$SHARE_DIR/bin/FFMPEG-LICENSE.txt" 2> /dev/null || true
+rm -rf "$BUILD_DIR/tmp/$FFMPEG_BUILD"
 
 cp "$PROJECT_DIR"/docs/boost-voices-manual*.html "$SHARE_DIR/docs/"
 for extra in LICENSE CODE_OF_CONDUCT.md CODE_OF_CONDUCT.fr.md; do
@@ -315,6 +302,9 @@ if [ ! -f "$OUT_DIR/$APPIMAGE_NAME" ]; then
     echo "Error: $APPIMAGE_NAME was not produced (see $QS_LOG)."
     exit 1
 fi
+
+# The whole content, bundled system libraries included.
+"$REPO_DIR/tools/check-no-dvdcss.sh" "$APPDIR"
 
 # === 4. Delivery: the AppImage and its checksum, at the project root ===
 rm -f "$PROJECT_DIR"/*.AppImage "$PROJECT_DIR"/*.AppImage.sha256

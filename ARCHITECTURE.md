@@ -169,7 +169,7 @@ without which the window does not start.
 ```
 
 `tools/fetch-runtime.sh` fetches the runtime of `engine\` (ONNX Runtime
-DirectML wheel from PyPI, BtbN ffmpeg "gpl-shared" build, the model of the
+DirectML wheel from PyPI, BtbN ffmpeg "lgpl-shared" build, the model of the
 model release), checking every SHA-256. `installer/installer.nsi` installs
 the folder per user, registers *Open with* for video files, the Start menu
 shortcut and the *Settings › Apps* entry.
