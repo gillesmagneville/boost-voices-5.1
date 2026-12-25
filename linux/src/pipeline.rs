@@ -2,9 +2,10 @@
 
 use crate::dsp::{DuckDetector, Ducker, Limiter, db};
 use crate::ffmpeg::{self, AudioStream, Cut, MediaInfo, s};
+use crate::format::{self, Encoding, FileFormat};
 use crate::i18n::{t, tf};
 use crate::separate::{self, MODEL_SR, SepFiles};
-use crate::settings::{Codec, Precision, Settings};
+use crate::settings::{Precision, Settings};
 use anyhow::{Context, Result, anyhow, bail};
 use std::collections::VecDeque;
 use std::fs::{self, File};
@@ -151,18 +152,43 @@ impl Job {
     fn sr(&self) -> u32 {
         self.stream.sample_rate
     }
+    fn format(&self) -> Option<FileFormat> {
+        FileFormat::of(&self.output)
+    }
+    pub fn out_channels(&self) -> u32 {
+        format::out_channels(self.format(), &self.settings, &self.stream)
+    }
+    fn out_layout(&self) -> String {
+        self.stream.out_layout(self.out_channels())
+    }
+    fn encoding(&self) -> Encoding {
+        format::encoding(self.format(), &self.settings, &self.stream)
+    }
+    /// The forced subtitles to put first: in `language`, unless the user
+    /// declined or the output format cannot hold them.
+    fn forced_subtitles(&self, language: &str) -> Option<&ffmpeg::SubtitleStream> {
+        self.info.forced_subtitles(language).filter(|f| {
+            self.settings.forced_subtitles
+                && self.format().is_none_or(|o| o.keeps_subtitles(&f.codec))
+        })
+    }
     fn frames(&self) -> u64 {
         (self.info.duration * self.sr() as f64).round() as u64
     }
 }
 
-pub fn default_output(input: &Path, has_video: bool) -> PathBuf {
+/// `set` holds the format chosen for films and the one for sound files.
+pub fn default_output(input: &Path, has_video: bool, set: &Settings) -> PathBuf {
     let stem = input
         .file_stem()
         .map(|s| s.to_string_lossy().to_string())
         .unwrap_or_else(|| "film".into());
-    let ext = if has_video { "mkv" } else { "mka" };
-    input.with_file_name(format!("{stem} {}.{ext}", t("[voices+]")))
+    let format = if has_video {
+        set.video_format
+    } else {
+        set.sound_format
+    };
+    input.with_file_name(format!("{stem} {}.{}", t("[voices+]"), format.extension()))
 }
 
 /// Step 1: extract the Centre channel as raw f32 mono at 44.1 kHz.
@@ -179,7 +205,7 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     }
     if !job.stream.usable() {
         bail!(tf(
-            "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
+            "the chosen track has {n} channels: a 7.1, 5.1, stereo or mono track is needed",
             &[("n", &job.stream.channels)]
         ));
     }
@@ -261,7 +287,7 @@ const EXCERPT_MARGIN: f64 = 3.0;
 fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<Source> {
     if !job.stream.usable() {
         bail!(tf(
-            "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
+            "the chosen track has {n} channels: a 7.1, 5.1, stereo or mono track is needed",
             &[("n", &job.stream.channels)]
         ));
     }
@@ -944,6 +970,70 @@ fn upmix_graph(channels: u32, sr: u32) -> String {
     )
 }
 
+/// From the channels processed (5.1 or 7.1) to those of the track written.
+struct Mixer {
+    /// For each channel written, the gain of each processed channel.
+    gains: Vec<Vec<f32>>,
+}
+
+impl Mixer {
+    /// Orders: FL FR FC LFE BL BR, then SL SR.
+    /// - 7.1 from 5.1: the rears are shared between the sides and the back,
+    ///   3 dB lower in each (nothing else is made up).
+    /// - 5.1 from 7.1: the sides and the back are added, 3 dB lower.
+    /// - Stereo, as players do it (ITU): the Centre and the rears go to both
+    ///   sides 3 dB lower, the LFE is left out. The Centre is heard as loud as
+    ///   in 5.1. From a 5.1 built from stereo, the rears are left out too:
+    ///   they repeat what the fronts hold.
+    fn new(stream: &AudioStream, outputs: usize) -> Self {
+        const H: f32 = std::f32::consts::FRAC_1_SQRT_2;
+        let inputs = stream.work_channels();
+        let row = |gains: &[(usize, f32)]| {
+            let mut r = vec![0.0; inputs];
+            for &(c, g) in gains.iter().filter(|(c, _)| *c < inputs) {
+                r[c] = g;
+            }
+            r
+        };
+        let rear = if stream.is_upmix() { 0.0 } else { H };
+        let side = |c: usize| row(&[(c, 1.0), (2, H), (c + 4, rear), (c + 6, rear)]);
+        let gains = match (inputs, outputs) {
+            (_, 1) => {
+                let (l, r) = (side(0), side(1));
+                vec![l.iter().zip(&r).map(|(l, r)| H * (l + r)).collect()]
+            }
+            (_, 2) => vec![side(0), side(1)],
+            (6, 8) => (0..8)
+                .map(|c| match c {
+                    0..4 => row(&[(c, 1.0)]),
+                    4 | 6 => row(&[(4, H)]),
+                    _ => row(&[(5, H)]),
+                })
+                .collect(),
+            (8, 6) => (0..6)
+                .map(|c| match c {
+                    0..4 => row(&[(c, 1.0)]),
+                    _ => row(&[(c, H), (c + 2, H)]),
+                })
+                .collect(),
+            _ => (0..inputs).map(|c| row(&[(c, 1.0)])).collect(),
+        };
+        Mixer { gains }
+    }
+    fn outputs(&self) -> usize {
+        self.gains.len()
+    }
+    /// Whether a channel written is the sum of several.
+    fn adds(&self) -> bool {
+        self.gains
+            .iter()
+            .any(|r| r.iter().filter(|g| **g != 0.0).count() > 1)
+    }
+    fn output(&self, o: usize, frame: &[f32]) -> f32 {
+        self.gains[o].iter().zip(frame).map(|(g, x)| g * x).sum()
+    }
+}
+
 /// Mixes the original channels with the processed Centre, applies ducking,
 /// limiter and final levels, and streams the result into `writer_args`.
 fn mix(
@@ -1007,7 +1097,11 @@ fn mix(
     let la_main = 5.0f32;
     let la_lfe = 10.0f32;
     let delay = Limiter::lookahead(sr, la_main).max(Limiter::lookahead(sr, la_lfe));
-    let mut lims: Vec<Limiter> = (0..6)
+    // Channels of the track (5.1 or 7.1), then of the track written.
+    let nc = job.stream.work_channels();
+    let mixer = Mixer::new(&job.stream, job.out_channels() as usize);
+    let no = mixer.outputs();
+    let mut lims: Vec<Limiter> = (0..nc)
         .map(|c| {
             if c == 3 {
                 Limiter::new(sr, set.limiter_db, la_lfe, 250.0, delay)
@@ -1016,12 +1110,15 @@ fn mix(
             }
         })
         .collect();
-    let finals: Vec<f32> = set.final_db.iter().map(|&d| db(d)).collect();
+    // The rear levels also apply to the sides of a 7.1 track.
+    let final_db: Vec<f32> = (0..nc)
+        .map(|c| set.final_db[if c < 6 { c } else { c - 2 }])
+        .collect();
+    let finals: Vec<f32> = final_db.iter().map(|&d| db(d)).collect();
     // A safety limiter only for channels whose final level is raised above
     // the limiter ceiling; the others go through a plain delay to stay aligned.
     let sdelay = Limiter::lookahead(sr, 1.0);
-    let mut safety: Vec<Option<Limiter>> = set
-        .final_db
+    let mut safety: Vec<Option<Limiter>> = final_db
         .iter()
         .map(|&d| {
             if set.limiter_db + d > -0.1 {
@@ -1032,13 +1129,21 @@ fn mix(
         })
         .collect();
     let any_safety = safety.iter().any(|l| l.is_some());
-    let mut delays: Vec<VecDeque<f32>> = vec![VecDeque::new(); 6];
-    let mut outq: Vec<VecDeque<f32>> = vec![VecDeque::new(); 6];
+    let mut delays: Vec<VecDeque<f32>> = vec![VecDeque::new(); nc];
+    // Channels added together can exceed the ceiling: a last limiter.
+    let mdelay = Limiter::lookahead(sr, la_main);
+    let mut sums: Option<Vec<Limiter>> = mixer.adds().then(|| {
+        (0..no)
+            .map(|_| Limiter::new(sr, set.limiter_db.min(-0.1), la_main, 100.0, mdelay))
+            .collect()
+    });
+    let mut frame = vec![0f32; nc];
+    let mut outq: Vec<VecDeque<f32>> = vec![VecDeque::new(); no];
 
     const BLOCK: usize = 8192;
-    let mut ib = vec![0f32; BLOCK * 6];
+    let mut ib = vec![0f32; BLOCK * nc];
     let mut cb = vec![0f32; BLOCK];
-    let mut ob: Vec<u8> = Vec::with_capacity(BLOCK * 6 * 4 * 2);
+    let mut ob: Vec<u8> = Vec::with_capacity(BLOCK * no * 4 * 2);
     let mut pos: u64 = 0;
     let mut emitted: u64 = 0;
     let total = frames;
@@ -1048,7 +1153,7 @@ fn mix(
             let _ = enc.kill();
             bail!(t("stopped by the user"));
         }
-        let n = read_f32(&mut din, &mut ib)? / 6;
+        let n = read_f32(&mut din, &mut ib)? / nc;
         let m = if n > 0 {
             read_f32(&mut cin, &mut cb[..n])?
         } else {
@@ -1057,7 +1162,10 @@ fn mix(
         cb[m..n].fill(0.0);
         // after the input ends, flush the delay lines with zeros
         let feed_len = if n == 0 {
-            delay + if any_safety { sdelay } else { 0 } + 1
+            delay
+                + if any_safety { sdelay } else { 0 }
+                + if sums.is_some() { mdelay } else { 0 }
+                + 1
         } else {
             n
         };
@@ -1067,17 +1175,19 @@ fn mix(
             } else {
                 1.0
             };
-            for c in 0..6 {
+            let mut full = true;
+            for c in 0..nc {
                 let x = if k >= n {
                     0.0
                 } else if c == 2 {
                     cb[k]
                 } else if c == 3 {
-                    ib[k * 6 + c]
+                    ib[k * nc + c]
                 } else {
-                    ib[k * 6 + c] * duck
+                    ib[k * nc + c] * duck
                 };
                 let Some(y) = lims[c].process(x) else {
+                    full = false;
                     continue;
                 };
                 let y = y * finals[c];
@@ -1093,9 +1203,22 @@ fn mix(
                         None
                     }
                 };
-                if let Some(z) = z {
-                    outq[c].push_back(z);
+                match z {
+                    Some(z) => frame[c] = z,
+                    None => full = false,
                 }
+            }
+            // Every channel has the same delay: they are all there, or none.
+            if !full {
+                continue;
+            }
+            for (o, queue) in outq.iter_mut().enumerate() {
+                let y = mixer.output(o, &frame);
+                let y = match &mut sums {
+                    Some(limiters) => limiters[o].process(y),
+                    None => Some(y),
+                };
+                queue.extend(y);
             }
         }
         pos += n as u64;
@@ -1144,23 +1267,17 @@ fn mix(
 /// are kept. Otherwise every subtitle is copied as it is.
 fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
     let set = &job.settings;
-    let forced = job
-        .info
-        .forced_subtitles(language)
-        .filter(|_| set.forced_subtitles)
-        .map(|f| f.index);
+    let format = job.format();
+    let forced = job.forced_subtitles(language).map(|f| f.index);
     let mut tracks: Vec<_> = job
         .info
         .subtitles
         .iter()
         .filter(|t| forced.is_none() || Some(t.index) == forced || set.keep_other_subtitles)
+        .filter(|t| format.is_none_or(|f| f.keeps_subtitles(&t.codec)))
         .collect();
     // Stable sort: the others keep their order.
     tracks.sort_by_key(|t| Some(t.index) != forced);
-    let matroska = job
-        .output
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("mkv") || e.eq_ignore_ascii_case("mka"));
     let mut options = Vec::new();
     for (i, track) in tracks.iter().enumerate() {
         if forced.is_some() {
@@ -1171,20 +1288,38 @@ fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
             };
             options.extend([format!("-disposition:s:{i}"), s(mark)]);
         }
-        if matroska && track.codec == "mov_text" {
-            // The text subtitles of MP4 do not exist in Matroska.
-            options.extend([format!("-c:s:{i}"), s("srt")]);
+        if let Some(codec) = format.and_then(|f| f.subtitle_codec(&track.codec)) {
+            options.extend([format!("-c:s:{i}"), s(codec)]);
         }
+        options.extend(language_args(format, &format!("s:{i}"), &track.language));
     }
     let maps = tracks.iter().map(|t| format!("2:s:{}", t.index)).collect();
     (maps, options)
+}
+
+/// The language of a copied track, when the format needs another code for it.
+fn language_args(format: Option<FileFormat>, track: &str, language: &str) -> Vec<String> {
+    match format.map(|f| f.language_code(language)) {
+        Some(code) if code != language => {
+            vec![format!("-metadata:s:{track}"), format!("language={code}")]
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// `excerpt`: only this stretch of the film (where it starts, its length).
 fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> Vec<String> {
     let set = &job.settings;
     let (subtitles, subtitle_options) = subtitle_args(job, language);
-    let n_audio = job.info.audio.len();
+    let format = job.format();
+    let alone = format.is_some_and(|f| f.only_new_track());
+    // The original audio tracks to copy: all, or those the format can hold.
+    let originals: Vec<&AudioStream> = job
+        .info
+        .audio
+        .iter()
+        .filter(|a| set.keep_original_audio && format.is_none_or(|f| f.keeps_audio(&a.codec)))
+        .collect();
     let film = || {
         let mut f = Vec::new();
         if let Some((cut, len)) = excerpt {
@@ -1204,9 +1339,16 @@ fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> 
         // seconds later: without this, they would be out of step.
         a.extend([s("-itsoffset"), format!("{:.3}", -cut.lead)]);
     }
-    a.extend([s("-f"), s("f32le"), s("-ar"), s(job.sr()), s("-ac"), s("6")]);
-    if !job.stream.out_layout().is_empty() {
-        a.extend([s("-ch_layout"), job.stream.out_layout()]);
+    a.extend([
+        s("-f"),
+        s("f32le"),
+        s("-ar"),
+        s(job.sr()),
+        s("-ac"),
+        s(job.out_channels()),
+    ]);
+    if !job.out_layout().is_empty() {
+        a.extend([s("-ch_layout"), job.out_layout()]);
     }
     a.extend([s("-i"), s("pipe:0")]);
     // Subtitles, attached files and the cover are read from a second opening
@@ -1215,18 +1357,28 @@ fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> 
     // cover): it then writes the picture without waiting for the new track,
     // which ends up minutes further in the file, and players that read it in
     // order (TV boxes) load forever.
-    let extras = job.info.has_extras;
+    let extras = job.info.has_extras && !alone;
     if extras {
         a.extend(film());
     }
-    a.extend([s("-map"), s("0:V?"), s("-map"), s("1:a")]);
-    if set.keep_original_audio {
-        a.extend([s("-map"), s("0:a")]);
+    if !alone {
+        a.extend([s("-map"), s("0:V?")]);
+    }
+    a.extend([s("-map"), s("1:a")]);
+    for o in &originals {
+        a.extend([s("-map"), format!("0:a:{}", o.audio_index)]);
     }
     if extras {
         // The cover is a video stream that is not in `V`.
         let cover = ["2:v?", "-2:V?"].map(String::from);
-        for m in cover.into_iter().chain(subtitles).chain([s("2:t?")]) {
+        // MP4 and MOV hold no attached files, MOV no cover.
+        let cover = cover
+            .into_iter()
+            .filter(|_| format != Some(FileFormat::Mov));
+        let files = [s("2:t?")]
+            .into_iter()
+            .filter(|_| format.is_none_or(|f| f.is_matroska()));
+        for m in cover.chain(subtitles).chain(files) {
             a.extend([s("-map"), m]);
         }
     }
@@ -1238,23 +1390,27 @@ fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> 
         s("-c"),
         s("copy"),
     ]);
-    a.extend(set.codec_args(job.stream.bit_rate));
-    if set.codec != Codec::Flac && job.sr() != 48000 {
-        // The rate of films, which every player and amplifier reads.
-        a.extend([s("-ar:a:0"), s("48000")]);
+    if job.info.video_codec == "hevc" && matches!(format, Some(FileFormat::Mp4 | FileFormat::Mov)) {
+        // The mark that Apple players and many televisions expect.
+        a.extend([s("-tag:v:0"), s("hvc1")]);
     }
-    a.extend([s("-metadata:s:a:0"), format!("title={}", set.track_title())]);
-    if !job.stream.language.is_empty() {
+    a.extend(job.encoding().args);
+    if !alone {
+        // Alone in its file, the track would give its title to the file.
         a.extend([
             s("-metadata:s:a:0"),
-            format!("language={}", job.stream.language),
+            format!("title={}", set.track_title(job.out_channels())),
         ]);
     }
+    let language = job.stream.language.as_str();
+    if !language.is_empty() {
+        let code = format.map_or(language, |f| f.language_code(language));
+        a.extend([s("-metadata:s:a:0"), format!("language={code}")]);
+    }
     a.extend([s("-disposition:a:0"), s("default")]);
-    if set.keep_original_audio {
-        for i in 1..=n_audio {
-            a.extend([format!("-disposition:a:{i}"), s("0")]);
-        }
+    for (i, o) in originals.iter().enumerate() {
+        a.extend([format!("-disposition:a:{}", i + 1), s("0")]);
+        a.extend(language_args(format, &format!("a:{}", i + 1), &o.language));
     }
     a.extend(subtitle_options);
     a.push(job.output.to_string_lossy().into());
@@ -1350,6 +1506,57 @@ fn writable_output(job: &Job, progress: &Progress) -> Result<PathBuf> {
     )))
 }
 
+/// Writes one second of the film with silence for the new track, in the
+/// format of the output file, then deletes it: a film that this format cannot
+/// hold is refused now, not after hours of separation. MKV and MKA hold
+/// everything.
+pub fn check_format(job: &Job) -> Result<()> {
+    let Some(format) = job.format().filter(|f| !f.is_matroska()) else {
+        return Ok(());
+    };
+    if job.output == job.input {
+        bail!(t("the output file must differ from the original film"));
+    }
+    // Silent: the export says itself where it writes.
+    let trial = partial_name(&writable_output(job, &Progress::default())?);
+    let job = Job {
+        input: job.input.clone(),
+        info: job.info.clone(),
+        stream: job.stream.clone(),
+        output: trial.clone(),
+        settings: job.settings.clone(),
+    };
+    let start = Cut {
+        start: 0.0,
+        lead: 0.0,
+    };
+    let args = writer_for_export(&job, crate::i18n::language(), Some((start, 1.0)));
+    let result = ffmpeg::spawn_writer(&args).and_then(|mut c| {
+        // ffmpeg can stop before it has read everything: its message tells why.
+        let _ = c.stdin.take().unwrap().write_all(&vec![
+            0;
+            job.sr() as usize
+                * job.out_channels() as usize
+                * 4
+        ]);
+        Ok(c.wait_with_output()?)
+    });
+    let _ = fs::remove_file(&trial);
+    let out = result?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        bail!(tf(
+            "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
+            &[
+                ("format", &format.short()),
+                ("other", &if job.info.has_video { "MKV" } else { "MKA" }),
+                ("err", &err.lines().next().unwrap_or("").trim()),
+            ]
+        ));
+    }
+    Ok(())
+}
+
 /// Steps 3 to 5 for the whole film. Returns the file really written.
 pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     if job.output == job.input {
@@ -1383,26 +1590,29 @@ fn write_output(
     };
     let language = crate::i18n::language();
     let args = writer_for_export(&job2, language, excerpt);
-    if job.settings.forced_subtitles {
-        if let Some(f) = job.info.forced_subtitles(language) {
-            let track = f.describe();
-            let track: &[(&str, &dyn std::fmt::Display)] = &[("track", &track)];
-            progress.log(&if job.settings.keep_other_subtitles {
-                tf(
-                    "Forced subtitles shown by default: {track}. The other subtitles are kept.",
-                    track,
-                )
-            } else {
-                tf(
-                    "Forced subtitles shown by default: {track}. The other subtitles are removed.",
-                    track,
-                )
-            });
+    if let Some(notes) = job2.format().map(|f| f.notes(&job.info)) {
+        if !notes.is_empty() {
+            progress.log(&notes);
         }
+    }
+    if let Some(f) = job2.forced_subtitles(language) {
+        let track = f.describe();
+        let track: &[(&str, &dyn std::fmt::Display)] = &[("track", &track)];
+        progress.log(&if job.settings.keep_other_subtitles {
+            tf(
+                "Forced subtitles shown by default: {track}. The other subtitles are kept.",
+                track,
+            )
+        } else {
+            tf(
+                "Forced subtitles shown by default: {track}. The other subtitles are removed.",
+                track,
+            )
+        });
     }
     let label = tf(
         "Mixing and encoding ({codec})",
-        &[("codec", &job.settings.format_name(job.stream.bit_rate))],
+        &[("codec", &job2.encoding().name)],
     );
     progress.begin_step(&label);
     let r = mix(
@@ -1439,7 +1649,7 @@ fn write_output(
             ("dd", &format!("{dd:.1}")),
         ],
     ));
-    if first.channels != 6 || dd > allowed {
+    if first.channels != job2.out_channels() || dd > allowed {
         bail!(t(
             "the output file does not look right (channels or duration): check it before using it"
         ));
@@ -1580,9 +1790,16 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
         t("Original excerpt"),
     )?;
     render_centre(job, &src, &centre, Some((t0, len)), progress)?;
-    let mut w = vec![s("-f"), s("f32le"), s("-ar"), s(job.sr()), s("-ac"), s("6")];
-    if !job.stream.out_layout().is_empty() {
-        w.extend([s("-ch_layout"), job.stream.out_layout()]);
+    let mut w = vec![
+        s("-f"),
+        s("f32le"),
+        s("-ar"),
+        s(job.sr()),
+        s("-ac"),
+        s(job.out_channels()),
+    ];
+    if !job.out_layout().is_empty() {
+        w.extend([s("-ch_layout"), job.out_layout()]);
     }
     w.extend([
         s("-i"),
@@ -1669,7 +1886,7 @@ mod tests {
             title: String::new(),
         };
         assert!(st.usable() && st.is_upmix());
-        assert_eq!(st.out_layout(), "5.1");
+        assert_eq!(st.out_layout(6), "5.1");
     }
 
     #[test]
@@ -1727,6 +1944,47 @@ mod tests {
     }
 
     #[test]
+    fn channels_are_mixed_without_losing_the_voice() {
+        let track = |channels| AudioStream {
+            channels,
+            layout: "7.1".into(),
+            ..Default::default()
+        };
+        // What each channel written receives from one processed channel.
+        let from = |source, outputs, c: usize| -> Vec<f32> {
+            let s = track(source);
+            let m = Mixer::new(&s, outputs);
+            assert_eq!(m.outputs(), outputs);
+            let mut frame = vec![0.0; s.work_channels()];
+            frame[c] = 1.0;
+            (0..outputs)
+                .map(|o| (m.output(o, &frame) * 100.0).round() / 100.0)
+                .collect()
+        };
+        for (source, outputs) in [(6, 6), (2, 6), (1, 6), (8, 8)] {
+            assert!(!Mixer::new(&track(source), outputs).adds());
+            for c in 0..outputs {
+                let mut only = vec![0.0; outputs];
+                only[c] = 1.0;
+                assert_eq!(from(source, outputs, c), only);
+            }
+        }
+        // The Centre goes to both sides, as loud as alone (3 dB lower twice).
+        for source in [1, 2, 6, 8] {
+            assert_eq!(from(source, 2, 2), [0.71, 0.71]);
+            assert_eq!(from(source, 1, 2), [1.0]);
+            assert_eq!(from(source, 2, 3), [0.0, 0.0]);
+        }
+        assert_eq!(from(6, 2, 4), [0.71, 0.0]);
+        assert_eq!(from(8, 2, 7), [0.0, 0.71]);
+        assert_eq!(from(2, 2, 4), [0.0, 0.0]);
+        // The rears of 5.1 and 7.1.
+        assert_eq!(from(6, 8, 5), [0., 0., 0., 0., 0., 0.71, 0., 0.71]);
+        assert!(!Mixer::new(&track(6), 8).adds());
+        assert_eq!(from(8, 6, 6), [0., 0., 0., 0., 0.71, 0.]);
+    }
+
+    #[test]
     fn exporting_an_excerpt_again_keeps_the_first_one() {
         let dir = std::env::temp_dir().join(format!("bv-free-name-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
@@ -1779,7 +2037,7 @@ mod tests {
                 .collect()
         };
         let all = [
-            "0:V?", "1:a", "0:a", "2:v?", "-2:V?", "2:s:2", "2:s:0", "2:s:1", "2:t?",
+            "0:V?", "1:a", "0:a:0", "0:a:1", "2:v?", "-2:V?", "2:s:2", "2:s:0", "2:s:1", "2:t?",
         ];
         assert_eq!(maps(&job, "fr"), all);
         let args = writer_for_export(&job, "fr", None).join(" ");
@@ -1790,11 +2048,13 @@ mod tests {
         job.settings.keep_other_subtitles = false;
         assert_eq!(
             maps(&job, "fr"),
-            ["0:V?", "1:a", "0:a", "2:v?", "-2:V?", "2:s:2", "2:t?"]
+            [
+                "0:V?", "1:a", "0:a:0", "0:a:1", "2:v?", "-2:V?", "2:s:2", "2:t?"
+            ]
         );
         // Nothing forced in this language, or not asked: nothing is removed.
         let untouched = [
-            "0:V?", "1:a", "0:a", "2:v?", "-2:V?", "2:s:0", "2:s:1", "2:s:2", "2:t?",
+            "0:V?", "1:a", "0:a:0", "0:a:1", "2:v?", "-2:V?", "2:s:0", "2:s:1", "2:s:2", "2:t?",
         ];
         assert_eq!(maps(&job, "de"), untouched);
         job.settings.forced_subtitles = false;
@@ -1814,6 +2074,27 @@ mod tests {
         let args = writer_for_export(&job, "fr", Some((cut, 30.0))).join(" ");
         assert_eq!(args.matches("-ss 60.150 -t 29.850 -i film.mkv").count(), 2);
         assert!(args.contains("-itsoffset -0.150 -f f32le"));
+        // MP4: text subtitles only, no attached file, no audio it cannot hold.
+        job.settings.forced_subtitles = true;
+        job.output = "out.mp4".into();
+        job.info.video_codec = "hevc".into();
+        job.info.audio[0].codec = "truehd".into();
+        job.info.audio[1].codec = "ac3".into();
+        job.info.subtitles[0].codec = "subrip".into();
+        job.info.subtitles[2].codec = "hdmv_pgs_subtitle".into();
+        assert_eq!(
+            maps(&job, "fr"),
+            ["0:V?", "1:a", "0:a:1", "2:v?", "-2:V?", "2:s:0", "2:s:1"]
+        );
+        let args = writer_for_export(&job, "fr", None).join(" ");
+        assert!(args.contains("-c:s:0 mov_text") && !args.contains("-c:s:1"));
+        assert!(args.contains("-tag:v:0 hvc1") && !args.contains("+forced"));
+        job.output = "out.mov".into();
+        let args = writer_for_export(&job, "fr", None).join(" ");
+        assert!(args.contains("-metadata:s:s:1 language=fra"));
+        // Sound formats: the new track alone.
+        job.output = "out.mp3".into();
+        assert_eq!(maps(&job, "fr"), ["1:a"]);
     }
 
     #[test]

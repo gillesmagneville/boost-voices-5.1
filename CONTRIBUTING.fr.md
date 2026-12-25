@@ -76,7 +76,7 @@ La version ne se règle qu'avec `tools/set-version.sh`. Pour un paquet Linux loc
 - C# (fenêtre Windows) : construite en code, sans pages XAML ; la logique du moteur n'y a pas sa place (elle ne fait que lancer le moteur et afficher ce qu'il dit).
 - Gardez le code lisible et commentez le *pourquoi* quand il n'est pas évident (en particulier les choix de traitement audio).
 - Tout texte affiché passe par `t("...")` / `tf("...", &[...])` en Rust et `_t.T("...")` en C# (voir Traductions).
-- Le traitement audio est dans `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs` et `work.rs`, jamais dans la fenêtre (`linux/src/ui.rs`, `windows/app/`) ; ces fichiers doivent rester identiques dans `linux/src/` et `windows/engine/src/`.
+- Le traitement audio est dans `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs` et `work.rs`, jamais dans la fenêtre (`linux/src/ui.rs`, `windows/app/`) ; ces fichiers doivent rester identiques dans `linux/src/` et `windows/engine/src/`.
 
 ## Documentation
 

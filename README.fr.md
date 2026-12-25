@@ -23,7 +23,7 @@
 
 </p>
 
-Des voix noyées sous la musique et les effets, un volume de télé qu'on monte à chaque réplique et qu'on baisse à chaque explosion : Boost voices 5.1 ajoute à votre film une **nouvelle piste son 5.1 où les dialogues se suivent sans effort**, sans toucher à l'image ni aux pistes d'origine.
+Des voix noyées sous la musique et les effets, un volume de télé qu'on monte à chaque réplique et qu'on baisse à chaque explosion : Boost voices 5.1 ajoute à votre film une **nouvelle piste son 5.1 où les dialogues se suivent sans effort**, sans toucher à l'image ni aux pistes d'origine. Pas de home cinéma ? La nouvelle piste peut aussi être en **stéréo**.
 
 Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il construit une **pseudo-piste 5.1** : la voix séparée au Centre, le reste du son à l'avant, un peu d'ambiance à l'arrière.
 
@@ -90,7 +90,7 @@ Boost voices 5.1 fait ce que ferait un ingénieur du son : il **sépare la voix 
 Un déroulement typique :
 
 ```text
-Film.mkv (piste 5.1, stéréo ou mono)
+Film.mkv (piste 7.1, 5.1, stéréo ou mono)
         │
         ▼
   Boost voices 5.1
@@ -101,7 +101,7 @@ Film.mkv (piste 5.1, stéréo ou mono)
         │
         └──► Exporter : Film [voix+].mkv
                    │
-                   ├── nouvelle piste 5.1, dialogues clairs (en premier, par défaut)
+                   ├── nouvelle piste, dialogues clairs (en premier, par défaut) : 5.1, stéréo ou 7.1
                    └── vidéo, pistes d'origine, sous-titres, chapitres : intacts
 ```
 
@@ -112,7 +112,7 @@ Film.mkv (piste 5.1, stéréo ou mono)
 3. **Les pistes avant et arrière sont baissées pendant qu'on parle** (ducking, −12 dB par défaut, même algorithme que l'*Auto Duck* d'Audacity).
 4. **Chaque piste reçoit un limiteur de crête et un niveau final réglable**, appliqué après tous les effets (par défaut −3 dB sur les avant et arrière, 0 dB sur le Centre et le LFE).
 
-La vidéo, les sous-titres, les chapitres et les pistes audio d'origine sont copiés tels quels dans un nouveau fichier, `Film [voix+].mkv`, à côté de l'original. La nouvelle piste est en premier : les lecteurs la choisissent d'office. Si le film a des sous-titres forcés dans votre langue, ils sont eux aussi affichés d'office, et vous choisissez de garder ou non les autres.
+La vidéo, les sous-titres, les chapitres et les pistes audio d'origine sont copiés tels quels dans un nouveau fichier, `Film [voix+].mkv`, à côté de l'original (ou dans [un autre format](#formats-et-canaux)). La nouvelle piste est en premier : les lecteurs la choisissent d'office. Si le film a des sous-titres forcés dans votre langue, ils sont eux aussi affichés d'office, et vous choisissez de garder ou non les autres.
 
 Le traitement audio est le même code sous Linux et sous Windows : les mêmes réglages donnent le même son.
 
@@ -122,7 +122,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 - **Ducking seulement pendant qu'on parle** : les autres pistes baissent pendant les dialogues et reviennent entre les répliques ; les scènes d'action gardent leur puissance.
 - **Chaque niveau vous appartient** : le niveau final de chacune des six pistes s'applique après tous les effets, et un extrait, de la durée de votre choix, permet de comparer avant d'exporter le film entier.
 - **Rien n'est perdu** : une nouvelle piste est ajoutée ; l'image, les pistes d'origine, les sous-titres et les chapitres sont copiés tels quels.
-- **Les vieux films aussi** : les pistes stéréo ou mono deviennent une pseudo-5.1 avec la voix au Centre.
+- **Les vieux films aussi** : les pistes stéréo ou mono deviennent une pseudo-5.1 avec la voix au Centre, ou restent en stéréo.
 - **Tout se passe sur votre ordinateur** : ni compte, ni envoi de fichiers, ni abonnement ; la carte graphique est utilisée s'il y en a une.
 - **Logiciel libre** (GPL v3), pour **Linux et Windows**, en quatre langues.
 
@@ -140,6 +140,8 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 
 - **Tout se règle** dans la fenêtre, et un **extrait de la durée de votre choix** se compare (*Original* / *Traité*), ou s'exporte pour l'essayer sur votre téléviseur, avant de traiter le film entier.
 - Sortie en **AC3** (lu partout), **E-AC3** ou **FLAC**, au débit de la piste d'origine par défaut, ou à 640 ou 448 kb/s.
+- **Format de fichier au choix** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image.
+- **Stéréo, 5.1 ou 7.1** : pour un téléviseur ou un casque comme pour un home cinéma. Voir [Formats et canaux](#formats-et-canaux).
 - **Carte graphique** : sous Linux, les cartes NVIDIA avec CUDA 12 (GTX 10xx et plus récentes ; pas les GTX 900 ni les précédentes) ; sous Windows, toute carte DirectX 12 (NVIDIA, AMD, Intel) grâce à DirectML, sans rien installer d'autre que le pilote. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur. Voir [Quelle carte graphique ?](#quelle-carte-graphique-)
 - **La séparation ne se fait qu'une fois par film** et reprend là où elle s'est arrêtée ; un film garde les mêmes réglages du début à la fin, jugés avant sur un extrait et verrouillés jusqu'au clic sur *Nettoyer*.
 - **Journal clair** : heure de chaque ligne, durée de chaque étape, bouton pour le copier.
@@ -147,6 +149,24 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 - **Manuel complet** dans les quatre langues (onglet *Aide*).
 - **Ligne de commande** sous Linux, pour les scripts : `boost-voices --cli FILM`.
 - Ni Python ni Audacity : Rust pour le traitement, une fenêtre native sur chaque système (GTK 4 sous Linux, WinUI 3 sous Windows).
+
+## Formats et canaux
+
+| Fichier | Ce qui est gardé |
+|:--|:--|
+| **MKV** (par défaut pour un film) | tout : image, pistes son, sous-titres, chapitres, pièces jointes |
+| **MP4**, **MOV** | l'image, les chapitres, les sous-titres en texte et les pistes son les plus courantes ; pas les sous-titres faits d'images (Blu-ray, DVD), ni les pistes TrueHD, ni les pièces jointes |
+| **MKA** (par défaut pour un son) | toutes les pistes son |
+| **FLAC**, **WAV**, **M4A**, **OGG**, **MP3** | la nouvelle piste seule (MP3 : stéréo au maximum) |
+
+La fenêtre dit ce que le format choisi ne garde pas de votre film.
+
+| Canaux | |
+|:--|:--|
+| **5.1** (par défaut) | pour un home cinéma ; à partir d'une piste stéréo ou mono, c'est une pseudo-5.1 |
+| **Stéréo** | pour un téléviseur, un ordinateur, un casque, de la musique ; les voix restent aussi fortes qu'en 5.1 |
+| **7.1** | pour un film déjà en 7.1. **À partir d'une piste qui a moins de canaux, il est fabriqué** : les côtés et l'arrière se partagent l'arrière du 5.1, et rien de plus ne s'entend |
+| **Comme l'original** | autant que la piste traitée |
 
 ## Quelle carte graphique ?
 
@@ -169,7 +189,7 @@ Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les carte
 
 ## Utilisation
 
-1. **Choisissez le film**, puis la piste son à traiter (5.1, stéréo ou mono).
+1. **Choisissez le film**, puis la piste son à traiter (7.1, 5.1, stéréo ou mono), le format du nouveau fichier et son nombre de canaux.
 2. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<film>-test-voix-<durée>`.
 3. **Préparer** (facultatif, l'export le fait si besoin) : séparation des voix par l'IA, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-). À partir de là, les réglages sont verrouillés, pour que tout le film reçoive les mêmes.
 4. **Exporter** : le nouveau fichier est créé à côté de l'original.
@@ -212,8 +232,6 @@ La compilation de chaque version est expliquée dans [linux/README.fr.md](linux/
 - Mesurer et ajuster la vitesse sur carte graphique avec de vrais films (CUDA sous Linux, DirectML sous Windows).
 - Captures d'écran de la fenêtre Windows.
 - Choix de la carte graphique quand il y en a plusieurs.
-- Pistes 7.1.
-- Une option de réduction stéréo centrée sur les dialogues.
 
 Le [journal des modifications](CHANGELOG.fr.md) liste ce que chaque version a apporté.
 

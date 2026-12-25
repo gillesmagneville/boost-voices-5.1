@@ -102,6 +102,18 @@ Check("a clean-up keeps the settings of the film", !settings.Locked && settings.
 File.Delete(mineFile);
 File.Delete(file);
 
+settings = new Settings(new JsonObject { ["sound_format"] = "Mp3" }, defaults, null);
+settings.Lock(new JsonObject { ["sound_format"] = "Mka", ["channels"] = "Stereo" });
+Check("the format of the file is not locked", settings.Text("sound_format") == "Mp3" && settings.Text("channels") == "Stereo");
+
+// --- format of the output file
+Check("format of a file", FileFormats.Of(@"C:\f\A.M4V") == "mp4" && FileFormats.Of("a.avi") is null && FileFormats.Of("a") is null);
+Check("format applied", FileFormats.Apply("A [voix+].mkv", "mp4") == "A [voix+].mp4" && FileFormats.Apply("A.avi", "mov") == "A.mov"
+    && FileFormats.Apply("Film 2.0", "mp3") == "Film 2.0.mp3" && FileFormats.Apply("A.m4v", "mp4") == "A.m4v");
+Check("formats with the new track alone", FileFormats.OnlyNewTrack("mp3") && !FileFormats.OnlyNewTrack("mka") && !FileFormats.OnlyNewTrack("mp4") && !FileFormats.OnlyNewTrack(null));
+var noted = EngineEvent.Parse("{\"event\":\"probe\",\"has_video\":true,\"format_notes\":{\"mp4\":\"Lost\",\"mkv\":\"\"},\"tracks\":[{\"index\":0,\"channels\":8}]}") as Probed;
+Check("format notes", noted is { HasVideo: true } && noted.FormatNote("mp4") == "Lost" && noted.FormatNote("mkv") == "" && noted.Tracks[0].Channels == 8);
+
 // --- the real engine
 var enginePath = Environment.GetEnvironmentVariable(EngineCommand.EngineVariable);
 if (!string.IsNullOrEmpty(enginePath))
@@ -111,6 +123,11 @@ if (!string.IsNullOrEmpty(enginePath))
     Check("engine info", info is not null && info.Version.Length > 0 && info.Defaults.ContainsKey("final_db") && info.List("channels").Count == 6);
     Check("the engine gives the model it uses, not as a setting", info!.Model.EndsWith("bandit.onnx", StringComparison.Ordinal) && !info.Settings.ContainsKey("model_path"));
     Check("the engine gives the default work folder", info.Defaults["work_dir"]?.GetValue<string>() is { Length: > 0 });
+    Check("the engine offers the same file formats", new[] { true, false }.All(video =>
+        info.FileFormatLabels(video).Select(f => f.Format).SequenceEqual(FileFormats.Choices(video)) && info.FileFormatLabels(video).All(f => f.Label.Length > 0)
+        && info.Defaults[FileFormats.Setting(video)]?.GetValue<string>() == FileFormats.Id(FileFormats.Choices(video)[0])));
+    Check("the engine offers the same channels", info.List("channel_choices").Count == Settings.ChannelChoices.Count
+        && info.Defaults["channels"]?.GetValue<string>() == Settings.ChannelChoices[0] && info.DefaultTrackTitle(2) != info.DefaultTrackTitle(6) && info.ChannelsNote.Length > 0);
     foreach (var language in new[] { "fr", "de", "es" })
     {
         var t = Translator.Load(engine, language);

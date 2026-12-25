@@ -69,6 +69,9 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// <summary>The codecs in the engine's order: "Ac3", "Eac3", "Flac".</summary>
     public static readonly IReadOnlyList<string> Codecs = ["Ac3", "Eac3", "Flac"];
 
+    /// <summary>The numbers of channels in the engine's order: 5.1, that of the original, stereo, 7.1.</summary>
+    public static readonly IReadOnlyList<string> ChannelChoices = ["C51", "Source", "Stereo", "C71"];
+
     /// <summary>The bit rates in the engine's order: "Source", "K640", "K448".</summary>
     public static readonly IReadOnlyList<string> Bitrates = ["Source", "K640", "K448"];
 
@@ -97,11 +100,21 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// </summary>
     public bool Locked => _own is not null;
 
-    /// <summary>Uses the values of a film, setting the user's own aside.</summary>
+    /// <summary>
+    /// Uses the values of a film, setting the user's own aside. The format of
+    /// the file does not touch the processing: it is never locked.
+    /// </summary>
     public void Lock(JsonObject film)
     {
         _own ??= Values;
         Values = (JsonObject)film.DeepClone();
+        foreach (var name in new[] { "video_format", "sound_format" })
+        {
+            if (_own[name] is { } format)
+            {
+                Values[name] = format.DeepClone();
+            }
+        }
     }
 
     /// <summary>
