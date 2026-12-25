@@ -904,7 +904,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
-        "Devuelve todos los ajustes a su valor por defecto: los tuyos si los has guardado, o los originales (se conservan las Preferencias, el modelo y la carpeta de trabajo).",
+        "Devuelve todos los ajustes a su valor por defecto: los suyos si los ha guardado, o los originales (se conservan las Preferencias, el modelo y la carpeta de trabajo).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -1047,11 +1047,11 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.",
-        "Guarda los ajustes actuales, incluidos los avanzados, como tus ajustes por defecto: el programa se inicia con ellos y «Restablecer» los recupera.",
+        "Guarda los ajustes actuales, incluidos los avanzados, como sus ajustes por defecto: el programa se inicia con ellos y «Restablecer» los recupera.",
     ),
     (
         "Current settings saved as your default settings.",
-        "Ajustes actuales guardados como tus ajustes por defecto.",
+        "Ajustes actuales guardados como sus ajustes por defecto.",
     ),
     (
         "The default settings could not be saved: {err}",
@@ -1063,7 +1063,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
-        "Has guardado tus propios ajustes por defecto. ¿Recuperarlos o volver a los ajustes originales del programa? Tus ajustes guardados no se borran.",
+        "Ha guardado sus propios ajustes por defecto. ¿Recuperarlos o volver a los ajustes originales del programa? Sus ajustes guardados no se borran.",
     ),
     (
         "Original settings",

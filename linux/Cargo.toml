@@ -2,7 +2,7 @@
 description = "Boost dialogue in 5.1 movie soundtracks (AI voice separation, EQ, ducking, adjustable levels)"
 license = "GPL-3.0-only"
 name = "boost-voices"
-version = "1.5.0"
+version = "1.6.0"
 edition = "2024"
 
 [dependencies]

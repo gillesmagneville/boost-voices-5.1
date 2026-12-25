@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
 ### Added
 
 - **Save as default**: keeps the current settings, advanced ones included, as your default settings. The program then always starts with them, and **Reset** offers to bring back yours or the original ones.
@@ -17,6 +19,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 ### Changed
 
 - **Reset** is now under the voice settings, next to **Save as default**, and no longer changes the theme and the calculation precision chosen in the Preferences.
+- The French interface now uses the formal **"vous"**, like the German and Spanish ones and the manuals.
 
 ### Fixed
 

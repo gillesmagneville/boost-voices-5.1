@@ -69,7 +69,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Separation done ✔", "Séparation faite ✔"),
     (
         "Separation ready: listen to excerpts, adjust, then start the export.",
-        "Séparation prête : écoute des extraits, règle, puis lance l'export.",
+        "Séparation prête : écoutez des extraits, réglez, puis lancez l'export.",
     ),
     ("Cancel", "Annuler"),
     ("Continue on the processor", "Continuer sur le processeur"),
@@ -227,7 +227,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "the output file does not look right (channels or duration): check it before using it",
-        "le fichier produit ne semble pas correct (canaux ou durée) : vérifie-le avant de l'utiliser",
+        "le fichier produit ne semble pas correct (canaux ou durée) : vérifiez-le avant de l'utiliser",
     ),
     ("Original excerpt", "Extrait original"),
     ("Processed excerpt", "Extrait traité"),
@@ -289,7 +289,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "{tool} not found: put {tool} next to the program or install ffmpeg",
-        "{tool} est introuvable : place {tool} à côté du programme ou installe ffmpeg",
+        "{tool} est introuvable : placez {tool} à côté du programme ou installez ffmpeg",
     ),
     (
         "Track {n}: {codec} {layout} ({ch} channels, {sr} Hz)",
@@ -342,7 +342,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Help - Boost Voices 5.1", "Aide - Boost Voices 5.1"),
     (
         "Click the button below to open the full manual in your browser.",
-        "Clique sur le bouton ci-dessous pour ouvrir le manuel complet dans ton navigateur.",
+        "Cliquez sur le bouton ci-dessous pour ouvrir le manuel complet dans votre navigateur.",
     ),
     (
         "Open the full manual in the browser",
@@ -374,11 +374,11 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
-        "Coupe les graves de la voix et renforce la zone de 2 à 6 kHz. 100 % = la courbe des macros Audacity ; baisse-la si le résultat sonne trop aigu.",
+        "Coupe les graves de la voix et renforce la zone de 2 à 6 kHz. 100 % = la courbe des macros Audacity ; baissez-la si le résultat sonne trop aigu.",
     ),
     (
         "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-        "Séparation prête. Aucun fichier n'a encore été écrit : clique sur « {button} » pour créer le film avec la nouvelle piste.",
+        "Séparation prête. Aucun fichier n'a encore été écrit : cliquez sur « {button} » pour créer le film avec la nouvelle piste.",
     ),
     ("File written: {file}", "Fichier écrit : {file}"),
     (
@@ -437,7 +437,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Manual: {path}", "Manuel : {path}"),
     (
         "The manual could not be opened ({err}). Open this file in your browser: {path}",
-        "Le manuel n'a pas pu être ouvert ({err}). Ouvre ce fichier dans ton navigateur : {path}",
+        "Le manuel n'a pas pu être ouvert ({err}). Ouvrez ce fichier dans votre navigateur : {path}",
     ),
     (
         "Cannot open the folder: {err}",
@@ -446,7 +446,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("A processing is running", "Un traitement est en cours"),
     (
         "If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time.",
-        "Si tu quittes maintenant, il s'arrête. Une séparation des voix interrompue reprend là où elle s'est arrêtée la fois suivante.",
+        "Si vous quittez maintenant, il s'arrête. Une séparation des voix interrompue reprend là où elle s'est arrêtée la fois suivante.",
     ),
     ("Continue the processing", "Continuer le traitement"),
     ("Theme:", "Thème :"),
@@ -467,7 +467,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Choose a film (5.1, stereo or mono track)",
-        "Choisis un film (piste 5.1, stéréo ou mono)",
+        "Choisissez un film (piste 5.1, stéréo ou mono)",
     ),
     (
         "no 5.1, stereo or mono track in this file",
@@ -475,7 +475,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "This track cannot be used: choose a 5.1, stereo or mono track.",
-        "Cette piste ne peut pas servir : choisis une piste 5.1, stéréo ou mono.",
+        "Cette piste ne peut pas servir : choisissez une piste 5.1, stéréo ou mono.",
     ),
     (
         "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
@@ -516,7 +516,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "The film written with the processed track. You can also type another name or folder here.",
-        "Le film écrit avec la piste traitée. Tu peux aussi taper ici un autre nom ou un autre dossier.",
+        "Le film écrit avec la piste traitée. Vous pouvez aussi taper ici un autre nom ou un autre dossier.",
     ),
     (
         "How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre.",
@@ -536,7 +536,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Level of the separated voice above which it counts as speech. Lower it if quiet lines are missed; raise it if the ambiance drops while nobody speaks.",
-        "Niveau de la voix séparée au-dessus duquel on considère qu'on parle. Baisse-le si des répliques faibles sont manquées ; monte-le si l'ambiance baisse alors que personne ne parle.",
+        "Niveau de la voix séparée au-dessus duquel on considère qu'on parle. Baissez-le si des répliques faibles sont manquées ; montez-le si l'ambiance baisse alors que personne ne parle.",
     ),
     (
         "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged.",
@@ -586,7 +586,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
-        "Remet tous les réglages à leur valeur par défaut : les tiens si tu en as enregistré, ou ceux d'origine (les Préférences, le modèle et le dossier de travail sont gardés).",
+        "Remet tous les réglages à leur valeur par défaut : les vôtres si vous en avez enregistré, ou ceux d'origine (les Préférences, le modèle et le dossier de travail sont gardés).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -669,11 +669,11 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s.",
-        "Débit de la nouvelle piste, en AC3 et en E-AC3. Identique à la piste d'origine : celui de la piste que tu traites, mais au moins 384 kb/s. S'il dépasse ce que permet le format (640 kb/s en AC3, 1024 kb/s en E-AC3), une fenêtre te demande de choisir. Si un lecteur ne lit pas la nouvelle piste, essaie 448 kb/s.",
+        "Débit de la nouvelle piste, en AC3 et en E-AC3. Identique à la piste d'origine : celui de la piste que vous traitez, mais au moins 384 kb/s. S'il dépasse ce que permet le format (640 kb/s en AC3, 1024 kb/s en E-AC3), une fenêtre vous demande de choisir. Si un lecteur ne lit pas la nouvelle piste, essayez 448 kb/s.",
     ),
     (
         "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
-        "Débit trop élevé pour le format {codec}\n\nLa piste à traiter ({track}) dépasse ce que permet le format {codec} ({max} kb/s). Choisis le débit de la nouvelle piste pour ce film : 640 kb/s sonne un peu mieux, 448 kb/s est lu par davantage de lecteurs.",
+        "Débit trop élevé pour le format {codec}\n\nLa piste à traiter ({track}) dépasse ce que permet le format {codec} ({max} kb/s). Choisissez le débit de la nouvelle piste pour ce film : 640 kb/s sonne un peu mieux, 448 kb/s est lu par davantage de lecteurs.",
     ),
     ("French", "français"),
     ("German", "allemand"),
@@ -707,11 +707,11 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Save as default", "Enregistrer par défaut"),
     (
         "Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.",
-        "Garde les réglages actuels, réglages avancés compris, comme tes réglages par défaut : le programme démarre avec eux, et « Réinitialiser » les rétablit.",
+        "Garde les réglages actuels, réglages avancés compris, comme vos réglages par défaut : le programme démarre avec eux, et « Réinitialiser » les rétablit.",
     ),
     (
         "Current settings saved as your default settings.",
-        "Réglages actuels enregistrés comme tes réglages par défaut.",
+        "Réglages actuels enregistrés comme vos réglages par défaut.",
     ),
     (
         "The default settings could not be saved: {err}",
@@ -720,7 +720,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Which default settings?", "Quels réglages par défaut ?"),
     (
         "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
-        "Tu as enregistré tes propres réglages par défaut. Les rétablir, ou revenir aux réglages d'origine du programme ? Tes réglages enregistrés ne sont pas effacés.",
+        "Vous avez enregistré vos propres réglages par défaut. Les rétablir, ou revenir aux réglages d'origine du programme ? Vos réglages enregistrés ne sont pas effacés.",
     ),
     ("Original settings", "Réglages d'origine"),
     ("My settings", "Mes réglages"),
