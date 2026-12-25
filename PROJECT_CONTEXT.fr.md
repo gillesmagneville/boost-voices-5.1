@@ -182,6 +182,9 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | **Films stéréo et mono : pseudo-5.1** (`upmix_graph`) : avant = original moins la voix séparée, arrière = différence G−D + un peu d'ambiance retardées de 15 à 30 ms, LFE = graves < 120 Hz ; Centre = voix seule | Demandé par l'utilisateur (1.1.0) pour les films sans 5.1. Retirer la voix évite de l'entendre deux fois |
 | **L'extension du fichier produit décide de son format** ; les réglages `video_format` / `sound_format` donnent seulement le nom par défaut et retiennent le dernier choix | Une seule vérité, que le format soit choisi dans la liste, tapé ou donné à `--out` |
 | **Le format du fichier n'est pas verrouillé** avec les autres réglages ; le nombre de canaux et le format audio le sont | L'utilisateur veut un film = un jeu de réglages, pour un son homogène. Le format du fichier ne touche pas au traitement du son, et le fichier produit pouvait déjà être changé |
+| **Les noms et les langues des pistes ne sont pas verrouillés** et ne sont pas des réglages : ils appartiennent au film (`Job::tracks`, gardés dans `run.json`) | Demandé par l'utilisateur (2.2.0). Ils ne touchent pas au son : un nom à corriger ne doit pas coûter une nouvelle séparation. Une fenêtre à part évite de faire défiler la fenêtre principale |
+| En MP4 et en MOV, le nom est écrit deux fois : `title` et `handler_name` (255 octets au plus) | ffmpeg écrit le premier dans un champ qu'il ne relit pas lui-même, pas plus que les lecteurs qui s'appuient sur lui ; le second est celui qu'ils montrent (vérifié avec ffmpeg 6.1 et 8.1) |
+| Pas de nom de piste en FLAC, WAV, M4A, OGG et MP3 | ffmpeg y donne le nom au fichier, ou le perd |
 | **Canaux** : 5.1 par défaut, comme avant ; comme l'original, stéréo, 7.1 (`Channels`) | Demandé par l'utilisateur (2.0.0) : la plupart des bandes son sont en stéréo, et beaucoup de gens n'ont pas de home cinéma |
 | Réduction faite par le programme (`Mixer`), après le ducking et les niveaux finaux : Centre et arrière à −3 dB de chaque côté, pas de LFE, puis un limiteur. D'une pseudo-5.1, l'arrière est laissé de côté | La réduction automatique d'ffmpeg baisse tout pour éviter la saturation. L'arrière simulé est une copie retardée : ajouté à l'avant, il colorerait le son |
 | 7.1 fait à partir du 5.1 : les côtés et l'arrière reçoivent chacun l'arrière à −3 dB ; le manuel et l'infobulle disent qu'il n'apporte rien de plus | Même puissance qu'en 5.1 ; il n'est pas présenté comme un vrai 7.1 |
@@ -232,7 +235,9 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   (côtés + arrière) ; les autres dispositions à 7 ou 8 canaux ne sont pas
   proposées.
 - Le MP4 et le MOV ne contiennent ni sous-titres faits d'images, ni pistes
-  TrueHD, ni pièces jointes ; le MOV ne signale pas les sous-titres forcés.
+  TrueHD, ni pièces jointes ; le MOV ne signale pas les sous-titres forcés et
+  ne connaît pas toutes les langues. Certains lecteurs ne montrent pas les noms
+  des pistes du MP4 et du MOV.
 
 ## 8. Feuille de route
 

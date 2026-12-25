@@ -9,6 +9,8 @@ mod separate;
 mod settings;
 mod stft;
 mod thumbs;
+mod tracks;
+mod tracks_ui;
 mod ui;
 mod work;
 
@@ -97,6 +99,24 @@ pub fn ensure_ort() -> Result<()> {
     .map_err(|e| anyhow!(e))
 }
 
+/// "audio:2=English": which track (`new` for the track with the boosted
+/// voices), and what to give it.
+fn track_value(text: &str) -> Result<(tracks::Kind, usize, String)> {
+    let wrong = || anyhow!(tf("unknown argument: {arg}", &[("arg", &text)]));
+    let (track, value) = text.split_once('=').ok_or_else(wrong)?;
+    let (kind, number) = track.split_once(':').unwrap_or((track, "1"));
+    let kind = match kind {
+        "new" => tracks::Kind::New,
+        "video" => tracks::Kind::Video,
+        "audio" => tracks::Kind::Audio,
+        "subtitle" => tracks::Kind::Subtitle,
+        _ => return Err(wrong()),
+    };
+    let number: usize = number.parse().map_err(|_| wrong())?;
+    let index = number.checked_sub(1).ok_or_else(wrong)?;
+    Ok((kind, index, value.to_string()))
+}
+
 fn cli(args: Vec<String>) -> Result<()> {
     let mut input = None;
     let mut out = None;
@@ -104,6 +124,7 @@ fn cli(args: Vec<String>) -> Result<()> {
     let mut preview: Option<f64> = None;
     let mut excerpt: Option<f64> = None;
     let mut format: Option<format::FileFormat> = None;
+    let mut edits: Vec<tracks::Edit> = Vec::new();
     let mut set = settings::Settings::default();
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -168,6 +189,24 @@ fn cli(args: Vec<String>) -> Result<()> {
                     v => bail!(tf("unknown argument: {arg}", &[("arg", &v)])),
                 }
             }
+            "--track-name" => {
+                let (kind, index, name) = track_value(&val()?)?;
+                edits.push(tracks::Edit {
+                    kind,
+                    index,
+                    name: Some(name),
+                    language: None,
+                });
+            }
+            "--track-language" => {
+                let (kind, index, code) = track_value(&val()?)?;
+                edits.push(tracks::Edit {
+                    kind,
+                    index,
+                    name: None,
+                    language: Some(code),
+                });
+            }
             "--preview" => preview = Some(val()?.parse()?),
             "--export-excerpt" => excerpt = Some(val()?.parse()?),
             "--excerpt-length" => set.excerpt_seconds = val()?.parse()?,
@@ -178,7 +217,7 @@ fn cli(args: Vec<String>) -> Result<()> {
             _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
         }
     }
-    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]")))?;
+    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     for a in &info.audio {
@@ -200,13 +239,28 @@ fn cli(args: Vec<String>) -> Result<()> {
     if let Some(f) = format {
         output = f.apply_to(&output);
     }
-    let job = pipeline::Job {
+    let mut job = pipeline::Job {
         input,
         info,
         stream,
         output,
         settings: set,
+        tracks: Vec::new(),
     };
+    let rows = tracks::rows(&job, i18n::language());
+    for e in edits {
+        if !rows.iter().any(|r| r.kind == e.kind && r.index == e.index) {
+            bail!(tf("track {n} does not exist", &[("n", &(e.index + 1))]));
+        }
+        let same = |o: &&mut tracks::Edit| o.kind == e.kind && o.index == e.index;
+        match job.tracks.iter_mut().find(same) {
+            Some(o) => {
+                o.name = e.name.or(o.name.take());
+                o.language = e.language.or(o.language.take());
+            }
+            None => job.tracks.push(e),
+        }
+    }
     let progress = Progress::default();
     eprintln!(
         "{}",

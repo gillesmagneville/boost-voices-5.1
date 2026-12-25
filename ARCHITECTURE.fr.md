@@ -12,7 +12,7 @@ de ces choix sont dans [PROJECT_CONTEXT.fr.md](PROJECT_CONTEXT.fr.md).
 
 ```
 linux/                le programme Linux : un exécutable Rust avec une fenêtre GTK 4
-  src/                  main.rs, ui.rs, thumbs.rs + les modules audio communs
+  src/                  main.rs, ui.rs, tracks_ui.rs, thumbs.rs + les modules audio communs
   src/locales/          fr.rs, de.rs, es.rs (l'anglais sert de clé)
   docs/                 le manuel de la version Linux (fr, en, de, es)
   packaging/ debian/ metainfo/ screenshots/
@@ -45,8 +45,9 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
 | `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
 | `format.rs` | Les formats du fichier produit (`FileFormat`) : ce que la fenêtre propose, ce que chacun peut contenir (pistes, sous-titres, codecs) et ce qu'il faut dire à l'utilisateur qu'il ne garde pas ; codec et canaux de la nouvelle piste (`encoding`, `out_channels`) |
+| `tracks.rs` | Les noms et les langues des pistes du fichier produit : ce que la fenêtre montre (`rows`, `languages`), ce que l'utilisateur a changé (`Edit`, dans `Job::tracks`), les options ffmpeg de chaque format (`metadata`) et ce que le format en garde (`format_note`) |
 
-Ces sept fichiers sont **identiques** dans `linux/src/` et
+Ces huit fichiers sont **identiques** dans `linux/src/` et
 `windows/engine/src/` ; `tools/check-shared-code.sh` (lancé par le CI) échoue
 dès qu'ils diffèrent. `settings.rs` et `i18n.rs` sont presque identiques
 (Windows ajoute `settings_file()` et `table()` ; Linux enregistre lui-même
@@ -61,6 +62,7 @@ ligne de commande (`--cli`), qui appellent le même traitement.
 |---|---|
 | `main.rs` | Point d'entrée : langue, `--cli`, `--version`, film passé en argument ; `resource_dirs()` (à côté du programme, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) et `ort_library()` |
 | `ui.rs` | La fenêtre : onglets *Traitement*, *Aide*, *À propos*, menu ☰ → *Préférences* (langue), réglages avancés, lecteur d'extrait, journal, dialogue de repli sur le processeur |
+| `tracks_ui.rs` | La fenêtre *Noms des pistes* |
 | `thumbs.rs` | Vignettes manquantes du sélecteur de film, faites avec ffmpeg (et le contournement de GTK 4.22) |
 
 La fenêtre ne traite jamais le son : elle construit un `Job` et lance le
@@ -117,6 +119,7 @@ Windows :
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture | identique |
 | `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe, couper les extraits (`cut_before`) | identique |
 | `format.rs` | Les formats du fichier produit et ce que chacun garde | identique |
+| `tracks.rs` | Les noms et les langues des pistes du fichier produit | identique |
 | `settings.rs` | `Settings` (toutes les valeurs réglables), `%APPDATA%\boost-voices\config\settings.json` | identique, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Traductions : le texte anglais est la clé ; `fr.rs`, `de.rs`, `es.rs` | identique, plus `table()` ; le test parcourt aussi `app\*.cs` |
 
@@ -132,7 +135,8 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | `--version` | `boost-voices-engine X.Y.Z` |
 | `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "channel_choices", "video_formats", "sound_formats", "channels_note", "default_track_titles", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {anglais: traduction}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings","track_edits"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
+| `tracks FILM --track N [--out FICHIER] [--track-edits FICHIER]` | `{"event":"tracks","editable","note","languages":[{"code","label"}],"tracks":[{"kind","index","label","name","language","original_name","original_language","kept"}]}` |
 | `prepare FILM --track N` | des événements, puis `{"event":"done"}` |
 | `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
 | `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
@@ -144,6 +148,12 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 Dès que `prepare` ou `export` a commencé sur un film, le moteur utilise les
 réglages du début (`run.json`, donnés par `probe` dans `locked_settings`),
 quoi que dise `--settings`, jusqu'au nettoyage de ses fichiers de travail.
+
+Les noms et les langues de pistes changés par l'utilisateur ne sont pas
+verrouillés. La fenêtre les donne à `preview`, `export` et `export-excerpt` avec
+`--track-edits FICHIER` (une liste JSON de `{"kind","index","name","language"}`) ;
+sans cette option, ce sont ceux du dernier traitement du film (`run.json`, donnés
+par `probe` dans `track_edits`).
 
 Chaque commande de tâche accepte aussi `--settings FICHIER` (la fenêtre y
 enregistre d'abord ses réglages) et `--language L`. Pendant une tâche :
@@ -164,7 +174,7 @@ la tâche au bloc suivant. Si stdin est fermé, la réponse est `no`.
 |---|---|
 | `BoostVoices.Core` | Sans WinUI : `EngineRunner` (lance le moteur, lit ses événements, répond), `EngineEvent` (événements typés), `Translator` (charge la table `strings`, `T("anglais", ("nom", valeur))`), `Settings` (les réglages JSON du moteur, modifiés par nom de champ) |
 | `BoostVoices.Core.Tests` | Tests console du cœur, exécutés aussi avec le vrai moteur (`BOOST_VOICES_ENGINE`) |
-| `BoostVoices` | La fenêtre WinUI 3, construite en code (pas de pages XAML) : `MainWindow.cs` (onglets, réglages, boutons, journal, lecture des extraits par `engine\ffplay.exe`), `MainWindow.Dialogs.cs` (messages, choix de fichiers, réglages avancés, Préférences, Aide, À propos), `App.xaml.cs` (démarrage, journal d'erreurs `%TEMP%\boost-voices-app.log`) |
+| `BoostVoices` | La fenêtre WinUI 3, construite en code (pas de pages XAML) : `MainWindow.cs` (onglets, réglages, boutons, journal, lecture des extraits par `engine\ffplay.exe`), `MainWindow.Dialogs.cs` (messages, choix de fichiers, noms des pistes, réglages avancés, Préférences, Aide, À propos), `App.xaml.cs` (démarrage, journal d'erreurs `%TEMP%\boost-voices-app.log`) |
 
 La fenêtre est *non empaquetée* et *autonome* : `dotnet publish` produit un
 dossier avec les runtimes .NET et Windows App SDK, et
@@ -194,7 +204,7 @@ fichiers vidéo, le raccourci du menu Démarrer et l'entrée de
 
 | Quand vous modifiez… | …modifiez aussi |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `work.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `tracks.rs`, `work.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | le fichier de l'autre système, en gardant ses ajouts propres |
 | un réglage (`Settings`) | la fenêtre Linux (`ui.rs`), la fenêtre Windows (`MainWindow.cs`, réglages avancés), les manuels des deux systèmes |
 | un format de fichier (`format.rs`) | `FileFormats.cs`, le tableau des formats des manuels et du README, les formats essayés par le workflow |

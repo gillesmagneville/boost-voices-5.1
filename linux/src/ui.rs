@@ -5,7 +5,8 @@ use crate::format::{self, FileFormat};
 use crate::i18n::{t, tf};
 use crate::pipeline::{self, Job, Progress};
 use crate::settings::{Bitrate, Channels, Codec, Precision, Settings, channel_names};
-use crate::{ensure_ort, hms, version, work};
+use crate::tracks::Edit;
+use crate::{ensure_ort, hms, tracks_ui, version, work};
 use anyhow::Result;
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -49,6 +50,8 @@ struct State {
     input: Option<PathBuf>,
     info: Option<MediaInfo>,
     output: Option<PathBuf>,
+    /// The names and languages of tracks changed for this film.
+    tracks: Vec<Edit>,
     /// The last file written for this film, an excerpt or the whole film.
     written: Option<PathBuf>,
     running: Option<(Task, JoinHandle<Result<String>>)>,
@@ -99,6 +102,8 @@ struct W {
     file_format: gtk::DropDown,
     /// What the format of the file does not keep.
     format_note: gtk::Label,
+    /// Opens the window of the names of the tracks.
+    track_names: gtk::Button,
     channels: gtk::DropDown,
     codec: gtk::DropDown,
     bitrate: gtk::DropDown,
@@ -416,6 +421,12 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     format_row.append(&format_note);
     files.attach(&format_label, 0, 3, 1, 1);
     files.attach(&format_row, 1, 3, 3, 1);
+    let track_names = gtk::Button::with_label(t("Track names…"));
+    track_names.set_valign(gtk::Align::Start);
+    track_names.set_tooltip_text(Some(t(
+        "Changes the name and the language of each track of the output file: picture, sound, subtitles. They do not touch the sound: they can still be changed when the settings are locked.",
+    )));
+    files.attach(&track_names, 4, 3, 1, 1);
     page.append(&files);
 
     let s = Settings::load();
@@ -822,6 +833,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         ceiling,
         file_format,
         format_note,
+        track_names,
         channels,
         codec,
         bitrate,
@@ -859,6 +871,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         input: None,
         info: None,
         output: None,
+        tracks: Vec::new(),
         written: None,
         running: None,
         progress: Progress::default(),
@@ -1465,6 +1478,7 @@ fn update_lock(a: &App) {
                     stream: stream.clone(),
                     output: PathBuf::new(),
                     settings: st.settings.clone(),
+                    tracks: Vec::new(),
                 }
                 .work_dir(),
             ),
@@ -1544,6 +1558,7 @@ fn job(a: &App) -> Option<Job> {
         stream,
         output: st.output.clone()?,
         settings: st.settings.clone(),
+        tracks: st.tracks.clone(),
     })
 }
 
@@ -1581,7 +1596,11 @@ fn open_film(a: &App, p: PathBuf) {
             st.output = Some(out);
             st.previews = None;
             st.written = None;
+            st.tracks.clear();
             drop(st);
+            // Those of the last processing of this film.
+            let edits = job(a).map(|j| work::track_edits(&j.work_dir()));
+            a.1.borrow_mut().tracks = edits.unwrap_or_default();
             update_lock(a);
         }
         Err(e) => set_status(a, &format!("{e:#}"), true),
@@ -1674,6 +1693,7 @@ fn refresh(a: &App) {
     });
     w.preview_btn.set_sensitive(!busy && has_job);
     w.export_excerpt.set_sensitive(!busy && has_job);
+    w.track_names.set_sensitive(!busy && has_job);
     w.play_orig.set_sensitive(has_prev);
     w.play_proc.set_sensitive(has_prev);
     w.stop.set_sensitive(busy);
@@ -2144,6 +2164,16 @@ fn search_entry(w: &gtk::Widget) -> Option<gtk::SearchEntry> {
 #[allow(deprecated)]
 fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::Button) {
     let w = &a.0;
+    {
+        let a = a.clone();
+        w.track_names.connect_clicked(move |_| {
+            let Some(job) = job(&a) else { return };
+            let a2 = a.clone();
+            tracks_ui::dialog(&a.0.window, &job, move |edits| {
+                a2.1.borrow_mut().tracks = edits;
+            });
+        });
+    }
     {
         let a = a.clone();
         film_btn.connect_clicked(move |_| {

@@ -10,7 +10,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 status=0
-for m in dsp.rs ffmpeg.rs format.rs pipeline.rs separate.rs stft.rs work.rs; do
+for m in dsp.rs ffmpeg.rs format.rs pipeline.rs separate.rs stft.rs tracks.rs work.rs; do
     if ! cmp -s "$root/linux/src/$m" "$root/windows/engine/src/$m"; then
         echo "error: linux/src/$m and windows/engine/src/$m differ: the audio processing must be the same on both systems" >&2
         diff -u "$root/linux/src/$m" "$root/windows/engine/src/$m" | head -n 40 >&2 || true

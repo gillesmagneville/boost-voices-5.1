@@ -53,6 +53,14 @@ Check("locked settings", locked?.Tracks[0].LockedSettings?["duck_db"]?.GetValue<
 var left = EngineEvent.Parse("{\"event\":\"work_files\",\"films\":[{\"dir\":\"d\",\"description\":\"Film: 5 GB\",\"finished\":true}]}") as WorkFiles;
 Check("work files", left?.Films is [{ Folder: "d", Description: "Film: 5 GB", Finished: true }]);
 
+var named = EngineEvent.Parse("{\"event\":\"tracks\",\"editable\":true,\"note\":\"\",\"languages\":[{\"code\":\"und\",\"label\":\"Not specified\"}],\"tracks\":[{\"kind\":\"audio\",\"index\":1,\"label\":\"Track\",\"name\":\"VO\",\"language\":\"eng\",\"original_name\":\"\",\"original_language\":\"eng\",\"kept\":true}]}") as TrackNames;
+Check("tracks", named is { Editable: true, Note: "", Languages: [("und", "Not specified")], Tracks: [{ Kind: "audio", Index: 1, Name: "VO", OriginalName: "", Kept: true }] });
+Check("a track put back as it was is not a change", named!.Tracks[0].Edit(" ", "eng") is null);
+Check("a change holds only what differs", named.Tracks[0].Edit("VO ", "eng")?.ToJsonString() == "{\"kind\":\"audio\",\"index\":1,\"name\":\"VO\"}"
+    && named.Tracks[0].Edit("", "fre")?.ToJsonString() == "{\"kind\":\"audio\",\"index\":1,\"language\":\"fre\"}");
+var edited = EngineEvent.Parse("{\"event\":\"probe\",\"tracks\":[{\"index\":0,\"track_edits\":[{\"kind\":\"new\",\"index\":0,\"name\":\"Voices\"}]},{\"index\":1}]}") as Probed;
+Check("names kept with the film", edited?.Tracks[0].TrackEdits.Count == 1 && edited.Tracks[1].TrackEdits.Count == 0);
+
 // --- languages
 Check("resolve explicit", Translator.Resolve("de").Language == "de");
 Check("resolve system fr", Translator.Resolve("system", new CultureInfo("fr-FR")) == ("fr", null));

@@ -111,6 +111,7 @@
 <tr><td><strong>Pista de audio</strong></td><td>La pista que se va a procesar, si la película tiene varias (idiomas). La primera pista 5.1 se elige automáticamente. La duración de la película se muestra a la derecha. También se puede elegir una pista 7.1, estéreo o mono.</td></tr>
 <tr><td><strong>Archivo de salida</strong></td><td>Por defecto, junto a la película: «<code>Nombre de la película [voces+].mkv</code>». El botón «Elegir…» permite cambiarlo. Debe ser distinto de la película original.</td></tr>
 <tr><td><strong>Formato del archivo</strong></td><td>Para una película: <strong>MKV</strong> (por defecto, lo conserva todo), <strong>MP4</strong> o <strong>MOV</strong>. Para una banda sonora sin imagen: <strong>MKA</strong> (por defecto, conserva todas las pistas), <strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong> o <strong>MP3</strong>. Esta elección cambia la extensión del archivo de salida; a la inversa, si escribe otra extensión, la lista la sigue. Lo que el formato elegido no conserva de su película se indica junto a la lista. Consulte «¿Qué formato elegir?» más abajo. Este ajuste se puede cambiar aunque los demás estén bloqueados (§3.7).</td></tr>
+<tr><td><strong>Nombres de las pistas…</strong></td><td>Abre una ventana para cambiar el nombre y el idioma de cada pista del archivo de salida: imagen, sonido, subtítulos. Véase §3.8.</td></tr>
 <tr><td><strong>Canales</strong></td><td>Número de canales de la nueva pista: <strong>5.1</strong> (por defecto), <strong>como el original</strong>, <strong>estéreo</strong> o <strong>7.1</strong>. Consulte «¿Cuántos canales?» más abajo. En MP3, la pista está siempre en estéreo (o en mono si el original lo es y usted conserva sus canales): la lista aparece en gris.</td></tr>
 <tr><td><strong>Ambiente conservado en el central</strong></td><td>Nivel de la música y los efectos que se devuelven al central tras la separación (−40 a 0 dB, por defecto <strong>−12 dB</strong>). −8 dB suena más natural; −20 dB casi elimina el ambiente del central. Más alto, el central se parece más al original; más bajo, la voz destaca más.</td></tr>
 <tr><td><strong>Ecualizador de claridad en la voz</strong></td><td>Corta los graves inútiles de la voz separada y realza la zona de 2 a 6 kHz, la de la inteligibilidad. Activado por defecto. El control regula su intensidad: 100 % es la curva de las macros de Audacity (−12 dB a 80 Hz, +5 dB a 3,5 kHz), <strong>50 %</strong> (por defecto) aplica la mitad. Redúzcalo si el resultado suena demasiado agudo. El ambiente devuelto al central no se ecualiza.</td></tr>
@@ -225,6 +226,22 @@
 <p><strong>Para cambiar un ajuste</strong>, haga clic en <strong>Limpiar</strong>: se borran los archivos de trabajo de esa película y los ajustes se pueden volver a cambiar, conservando sus valores. El procesamiento empieza entonces desde el principio, incluida la separación de voces. Por eso conviene comprobar los ajustes con fragmentos antes de iniciar el procesamiento: ni «Escuchar el fragmento» ni «Exportar el fragmento» bloquean nada.</p>
 <p>Una película preparada con una versión anterior del programa solo se bloquea a partir del siguiente «Preparar» o «Iniciar la exportación»: sus ajustes iniciales no se habían conservado.</p>
 
+<h3>3.8 Nombres e idiomas de las pistas</h3>
+<p>El botón <strong>Nombres de las pistas…</strong>, a la derecha del formato del archivo, abre una ventana con todas las pistas: la imagen, la pista nueva con las voces reforzadas, las pistas de sonido originales y los subtítulos. En cada una puede cambiar:</p>
+<ul>
+<li><strong>el nombre</strong>, el que los reproductores muestran en sus menús, por ejemplo «Español», «Versión original» o «Comentarios del director». Un campo vacío deja la pista sin nombre, lo que permite borrar uno inútil;</li>
+<li><strong>el idioma</strong>, que muchos reproductores usan para elegir por sí mismos el sonido y los subtítulos. En Linux, puede escribir el principio de su nombre en la lista abierta y después hacer clic en él.</li>
+</ul>
+<p>La película original no se modifica nunca: solo el archivo de salida lleva estos nombres, incluido el fragmento exportado. Las pistas que no irán en el archivo de salida, por su formato o por sus ajustes, aparecen en gris. Cambiar el idioma de unos subtítulos no cambia los que el programa elige como subtítulos forzados.</p>
+<p>Los nombres no afectan al sonido: puede cambiarlos aunque los ajustes estén bloqueados (§3.7) y volver a iniciar la exportación sin separar de nuevo las voces. Son propios de cada película y se conservan con sus archivos de trabajo en cuanto empieza su procesamiento. <strong>Restablecer los nombres originales</strong> vuelve a poner los de la película. El nombre que recibe la pista nueva en todas las películas se elige en los ajustes avanzados (§3.3).</p>
+<table>
+<tr><th>Formato del archivo</th><th>Nombres</th><th>Idiomas</th></tr>
+<tr><td><strong>MKV</strong>, <strong>MKA</strong></td><td>Se conservan.</td><td>Se conservan.</td></tr>
+<tr><td><strong>MP4</strong></td><td>Se conservan, pero algunos reproductores no los muestran.</td><td>Se conservan.</td></tr>
+<tr><td><strong>MOV</strong></td><td>Se conservan, pero algunos reproductores no los muestran.</td><td>Se conservan, salvo algunos que este formato no conoce, como el gallego.</td></tr>
+<tr><td><strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong>, <strong>MP3</strong></td><td>Sin nombre de pista: la ventana no permite cambiarlos.</td><td>El de la pista procesada, si el formato lo permite.</td></tr>
+</table>
+
 <h2>4. El procesamiento en detalle</h2>
 <table>
 <tr><th>Paso</th><th>Qué se hace</th></tr>
@@ -270,6 +287,7 @@
 <pre><code>boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB]
              [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1]
              [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
+             [--track-name PISTA=NOMBRE] [--track-language PISTA=CÓDIGO]
              [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEGUNDOS] [--export-excerpt SEGUNDOS]
              [--excerpt-length SEGUNDOS] [--language en|fr|de|es]
@@ -285,6 +303,8 @@
 <tr><td><code>--codec</code></td><td>ac3 (por defecto), eac3 o flac.</td></tr>
 <tr><td><code>--bitrate</code></td><td>source (por defecto: igual que la pista procesada), 640 o 448 (kb/s).</td></tr>
 <tr><td><code>--subtitles</code></td><td>forced (por defecto: subtítulos forzados primero y mostrados por defecto, los demás se conservan), forced-only (los demás se eliminan) o unchanged (copiados sin cambios).</td></tr>
+<tr><td><code>--track-name PISTA=NOMBRE</code></td><td>Cambia el nombre de una pista del archivo de salida (§3.8). PISTA es <code>new</code> (la pista nueva), <code>video:1</code>, <code>audio:2</code> o <code>subtitle:1</code>. La opción se puede repetir; nada después del signo = borra el nombre.</td></tr>
+<tr><td><code>--track-language PISTA=CÓDIGO</code></td><td>Cambia el idioma de una pista, con su código de tres letras: <code>spa</code>, <code>eng</code>, <code>fre</code>, <code>ger</code>…</td></tr>
 <tr><td><code>--cpu</code></td><td>No usa la tarjeta gráfica.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (por defecto: prueba de velocidad en la tarjeta gráfica), fp32, fp16 o fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Solo genera un fragmento a partir de S segundos, para escucharlo (dos archivos WAV: original y procesado).</td></tr>
@@ -296,7 +316,8 @@
 <p>En la línea de comandos, los demás ajustes conservan sus valores por defecto, y el paso al procesador se indica en el registro sin preguntar.</p>
 <p>Ejemplo:</p>
 <pre><code>boost-voices --cli "Ballerina (2025).mkv" --ambiance -10 --codec eac3
-boost-voices --cli "Concierto.wav" --format mp3 --channels stereo</code></pre>
+boost-voices --cli "Concierto.wav" --format mp3 --channels stereo
+boost-voices --cli "Película.mkv" --track-name "audio:1=Versión original" --track-language audio:1=eng</code></pre>
 
 <h2>7. Archivos de salida y archivos de trabajo</h2>
 <table>

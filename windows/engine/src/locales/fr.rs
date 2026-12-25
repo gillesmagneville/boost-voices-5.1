@@ -1290,4 +1290,280 @@ pub const STRINGS: &[(&str, &str)] = &[
         "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
         "Ce film ne peut pas être écrit en {format} : choisissez {other}, qui accepte tout. ({err})",
     ),
+    (
+        "Track names…",
+        "Noms des pistes…",
+    ),
+    (
+        "Names of the tracks",
+        "Noms des pistes",
+    ),
+    (
+        "Name",
+        "Nom",
+    ),
+    (
+        "Language",
+        "Langue",
+    ),
+    (
+        "No name",
+        "Sans nom",
+    ),
+    (
+        "Not specified",
+        "Non précisée",
+    ),
+    (
+        "Picture",
+        "Image",
+    ),
+    (
+        "Sound",
+        "Son",
+    ),
+    (
+        "Subtitles",
+        "Sous-titres",
+    ),
+    (
+        "(not in the output file)",
+        "(absente du fichier produit)",
+    ),
+    (
+        "Picture {n}: {codec} {size}",
+        "Image {n} : {codec} {size}",
+    ),
+    (
+        "Original track {n}: {codec} {layout}",
+        "Piste d'origine {n} : {codec} {layout}",
+    ),
+    (
+        "Subtitles {n}: {codec}",
+        "Sous-titres {n} : {codec}",
+    ),
+    (
+        "New track, boosted voices: {format}",
+        "Nouvelle piste, voix renforcées : {format}",
+    ),
+    (
+        "Restore the original names",
+        "Rétablir les noms d'origine",
+    ),
+    (
+        "Puts back the names and languages of the film and, for the new track, the name of the advanced settings.",
+        "Remet les noms et les langues du film et, pour la nouvelle piste, le nom des réglages avancés.",
+    ),
+    (
+        "Changes the name and the language of each track of the output file: picture, sound, subtitles. They do not touch the sound: they can still be changed when the settings are locked.",
+        "Change le nom et la langue de chaque piste du fichier produit : image, son, sous-titres. Ils ne touchent pas au son : ils restent modifiables quand les réglages sont verrouillés.",
+    ),
+    (
+        "The names and languages that players show for each track of the output file. The original film is not changed, and neither is the sound.",
+        "Les noms et les langues que les lecteurs affichent pour chaque piste du fichier produit. Ni le film d'origine ni le son ne sont modifiés.",
+    ),
+    (
+        "The name shown in the menus of players. Empty: the track has no name.",
+        "Le nom affiché dans les menus des lecteurs. Vide : la piste n'a pas de nom.",
+    ),
+    (
+        "The language of the track: many players use it to choose the sound and the subtitles by themselves.",
+        "La langue de la piste : beaucoup de lecteurs s'en servent pour choisir eux-mêmes le son et les sous-titres.",
+    ),
+    (
+        "{format} does not keep the names of the tracks: choose MKV or MKA to keep them.",
+        "{format} ne garde pas les noms des pistes : choisissez MKV ou MKA pour les garder.",
+    ),
+    (
+        "{format} keeps the names, but some players do not show them. MKV is the safest choice.",
+        "{format} garde les noms, mais certains lecteurs ne les affichent pas. MKV est le choix le plus sûr.",
+    ),
+    (
+        "MOV does not know every language: Galician, for example, is not kept.",
+        "MOV ne connaît pas toutes les langues : le galicien, par exemple, n'est pas gardé.",
+    ),
+    (
+        "This format may not keep the names of the tracks. MKV is the safest choice.",
+        "Ce format ne garde peut-être pas les noms des pistes. MKV est le choix le plus sûr.",
+    ),
+    (
+        "Track changed: {track} → “{name}” [{language}]",
+        "Piste modifiée : {track} → « {name} » [{language}]",
+    ),
+    (
+        "Several languages",
+        "Plusieurs langues",
+    ),
+    (
+        "No dialogue",
+        "Sans dialogue",
+    ),
+    (
+        "Arabic",
+        "Arabe",
+    ),
+    (
+        "Basque",
+        "Basque",
+    ),
+    (
+        "Bulgarian",
+        "Bulgare",
+    ),
+    (
+        "Catalan",
+        "Catalan",
+    ),
+    (
+        "Chinese",
+        "Chinois",
+    ),
+    (
+        "Croatian",
+        "Croate",
+    ),
+    (
+        "Czech",
+        "Tchèque",
+    ),
+    (
+        "Danish",
+        "Danois",
+    ),
+    (
+        "Dutch",
+        "Néerlandais",
+    ),
+    (
+        "Estonian",
+        "Estonien",
+    ),
+    (
+        "Finnish",
+        "Finnois",
+    ),
+    (
+        "Galician",
+        "Galicien",
+    ),
+    (
+        "Greek",
+        "Grec",
+    ),
+    (
+        "Hebrew",
+        "Hébreu",
+    ),
+    (
+        "Hindi",
+        "Hindi",
+    ),
+    (
+        "Hungarian",
+        "Hongrois",
+    ),
+    (
+        "Icelandic",
+        "Islandais",
+    ),
+    (
+        "Indonesian",
+        "Indonésien",
+    ),
+    (
+        "Irish",
+        "Irlandais",
+    ),
+    (
+        "Italian",
+        "Italien",
+    ),
+    (
+        "Japanese",
+        "Japonais",
+    ),
+    (
+        "Korean",
+        "Coréen",
+    ),
+    (
+        "Latvian",
+        "Letton",
+    ),
+    (
+        "Lithuanian",
+        "Lituanien",
+    ),
+    (
+        "Malay",
+        "Malais",
+    ),
+    (
+        "Norwegian",
+        "Norvégien",
+    ),
+    (
+        "Persian",
+        "Persan",
+    ),
+    (
+        "Polish",
+        "Polonais",
+    ),
+    (
+        "Portuguese",
+        "Portugais",
+    ),
+    (
+        "Romanian",
+        "Roumain",
+    ),
+    (
+        "Russian",
+        "Russe",
+    ),
+    (
+        "Serbian",
+        "Serbe",
+    ),
+    (
+        "Slovak",
+        "Slovaque",
+    ),
+    (
+        "Slovenian",
+        "Slovène",
+    ),
+    (
+        "Swedish",
+        "Suédois",
+    ),
+    (
+        "Tamil",
+        "Tamoul",
+    ),
+    (
+        "Telugu",
+        "Télougou",
+    ),
+    (
+        "Thai",
+        "Thaï",
+    ),
+    (
+        "Turkish",
+        "Turc",
+    ),
+    (
+        "Ukrainian",
+        "Ukrainien",
+    ),
+    (
+        "Vietnamese",
+        "Vietnamien",
+    ),
+    (
+        "Welsh",
+        "Gallois",
+    ),
 ];

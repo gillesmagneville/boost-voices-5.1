@@ -157,20 +157,30 @@ impl FileFormat {
             _ => None,
         }
     }
-    /// MOV only knows one of the two codes of these languages.
-    pub fn language_code(self, code: &str) -> &str {
-        if self != FileFormat::Mov {
-            return code;
+    /// MOV only knows one of the two codes of a language, or a code of its own;
+    /// MP4 has no room for the short ones ("fr", "fr-FR").
+    pub fn language_code(self, code: &str) -> String {
+        let short = [FileFormat::Mp4, FileFormat::M4a].contains(&self) && code.len() != 3;
+        if code.is_empty() || !(short || self == FileFormat::Mov) {
+            return code.into();
         }
-        match code {
+        let code = crate::tracks::canonical(code);
+        let mov = match code.as_str() {
             "fre" => "fra",
-            "deu" => "ger",
-            "nld" => "dut",
-            "zho" => "chi",
             "cze" => "ces",
-            "ell" => "gre",
             "rum" => "ron",
+            "slo" => "slk",
+            "swe" => "sve",
+            "gle" => "iri",
+            // Three characters, the space included.
+            "hrv" => "hr ",
+            "srp" => "sr ",
             c => c,
+        };
+        if self == FileFormat::Mov {
+            mov.into()
+        } else {
+            code
         }
     }
 
@@ -334,6 +344,19 @@ mod tests {
         for f in FileFormat::VIDEO.into_iter().chain(FileFormat::SOUND) {
             assert_eq!(FileFormat::from_extension(f.extension()), Some(f));
         }
+    }
+
+    #[test]
+    fn languages_take_the_code_of_the_format() {
+        let of = |f: FileFormat, code: &str| f.language_code(code);
+        assert_eq!(of(FileFormat::Mkv, "fr-FR"), "fr-FR");
+        assert_eq!(of(FileFormat::Mp4, "fr-FR"), "fre");
+        assert_eq!(of(FileFormat::Mp4, "fra"), "fra");
+        assert_eq!(of(FileFormat::Mp4, "hrv"), "hrv");
+        assert_eq!(of(FileFormat::Mov, "fre"), "fra");
+        assert_eq!(of(FileFormat::Mov, "deu"), "ger");
+        assert_eq!(of(FileFormat::Mov, "hrv"), "hr ");
+        assert_eq!(of(FileFormat::Mov, ""), "");
     }
 
     #[test]

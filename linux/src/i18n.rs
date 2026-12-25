@@ -161,6 +161,8 @@ mod tests {
             include_str!("ffmpeg.rs"),
             include_str!("format.rs"),
             include_str!("settings.rs"),
+            include_str!("tracks.rs"),
+            include_str!("tracks_ui.rs"),
         ];
         let mut v = Vec::new();
         for src in sources {

@@ -19,6 +19,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
 - **Les pistes 7.1** peuvent être traitées.
 - **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
+- **Noms et langues des pistes** : le bouton « Noms des pistes… » ouvre une fenêtre pour changer le nom et la langue de chaque piste du fichier produit (image, nouvelle piste, pistes son d'origine, sous-titres), ou effacer un nom inutile. Le film d'origine n'est pas modifié. Les noms restent modifiables quand les réglages sont verrouillés, sans refaire la séparation, et sont gardés avec les fichiers de travail du film. La fenêtre prévient si le format choisi les garde mal. En ligne de commande sous Linux : `--track-name` et `--track-language`.
 - **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
 
 ### Modifié
@@ -30,6 +31,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Corrigé
 
+- **Noms des pistes en MP4 et en MOV** : ils sont écrits aussi à l'endroit où d'autres lecteurs les cherchent, et le nom des pistes d'un film MP4 est repris quand quelqu'un les a nommées.
+- **Langues en MOV** : le suédois, le croate, le serbe, le slovaque et l'irlandais n'étaient pas gardés.
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 

@@ -122,6 +122,8 @@ pub struct Job {
     pub stream: AudioStream,
     pub output: PathBuf,
     pub settings: Settings,
+    /// The names and languages of tracks changed by the user.
+    pub tracks: Vec<crate::tracks::Edit>,
 }
 
 impl Job {
@@ -161,7 +163,7 @@ impl Job {
     fn out_layout(&self) -> String {
         self.stream.out_layout(self.out_channels())
     }
-    fn encoding(&self) -> Encoding {
+    pub fn encoding(&self) -> Encoding {
         format::encoding(self.format(), &self.settings, &self.stream)
     }
     /// The forced subtitles to put first: in `language`, unless the user
@@ -1260,12 +1262,22 @@ fn mix(
     Ok(())
 }
 
-/// The subtitles to write: what to map from the second opening of the film,
-/// and the options of these tracks. When the film has forced subtitles in
-/// `language` (and unless the user declined), they come first, marked
-/// "default" and "forced"; the others follow, no longer "default", if they
-/// are kept. Otherwise every subtitle is copied as it is.
-fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
+/// The original audio tracks to copy: all, or those the format can hold.
+pub fn kept_audio(job: &Job) -> Vec<&AudioStream> {
+    let format = job.format();
+    job.info
+        .audio
+        .iter()
+        .filter(|a| {
+            job.settings.keep_original_audio && format.is_none_or(|f| f.keeps_audio(&a.codec))
+        })
+        .collect()
+}
+
+/// The subtitles to write, in order. When the film has forced subtitles in
+/// `language` (and unless the user declined), they come first; the others
+/// follow, if they are kept. Otherwise every subtitle is copied as it is.
+pub fn kept_subtitles<'a>(job: &'a Job, language: &str) -> Vec<&'a ffmpeg::SubtitleStream> {
     let set = &job.settings;
     let format = job.format();
     let forced = job.forced_subtitles(language).map(|f| f.index);
@@ -1278,9 +1290,19 @@ fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
         .collect();
     // Stable sort: the others keep their order.
     tracks.sort_by_key(|t| Some(t.index) != forced);
+    tracks
+}
+
+/// What to map from the second opening of the film for the subtitles, and
+/// the options of these tracks: the forced ones are marked "default" and
+/// "forced", the others are no longer "default".
+fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
+    let format = job.format();
+    let has_forced = job.forced_subtitles(language).is_some();
+    let tracks = kept_subtitles(job, language);
     let mut options = Vec::new();
     for (i, track) in tracks.iter().enumerate() {
-        if forced.is_some() {
+        if has_forced {
             let mark = if i == 0 {
                 "+default+forced"
             } else {
@@ -1291,35 +1313,17 @@ fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
         if let Some(codec) = format.and_then(|f| f.subtitle_codec(&track.codec)) {
             options.extend([format!("-c:s:{i}"), s(codec)]);
         }
-        options.extend(language_args(format, &format!("s:{i}"), &track.language));
     }
     let maps = tracks.iter().map(|t| format!("2:s:{}", t.index)).collect();
     (maps, options)
 }
 
-/// The language of a copied track, when the format needs another code for it.
-fn language_args(format: Option<FileFormat>, track: &str, language: &str) -> Vec<String> {
-    match format.map(|f| f.language_code(language)) {
-        Some(code) if code != language => {
-            vec![format!("-metadata:s:{track}"), format!("language={code}")]
-        }
-        _ => Vec::new(),
-    }
-}
-
 /// `excerpt`: only this stretch of the film (where it starts, its length).
 fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> Vec<String> {
-    let set = &job.settings;
     let (subtitles, subtitle_options) = subtitle_args(job, language);
     let format = job.format();
     let alone = format.is_some_and(|f| f.only_new_track());
-    // The original audio tracks to copy: all, or those the format can hold.
-    let originals: Vec<&AudioStream> = job
-        .info
-        .audio
-        .iter()
-        .filter(|a| set.keep_original_audio && format.is_none_or(|f| f.keeps_audio(&a.codec)))
-        .collect();
+    let originals = kept_audio(job);
     let film = || {
         let mut f = Vec::new();
         if let Some((cut, len)) = excerpt {
@@ -1395,22 +1399,11 @@ fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> 
         a.extend([s("-tag:v:0"), s("hvc1")]);
     }
     a.extend(job.encoding().args);
-    if !alone {
-        // Alone in its file, the track would give its title to the file.
-        a.extend([
-            s("-metadata:s:a:0"),
-            format!("title={}", set.track_title(job.out_channels())),
-        ]);
-    }
-    let language = job.stream.language.as_str();
-    if !language.is_empty() {
-        let code = format.map_or(language, |f| f.language_code(language));
-        a.extend([s("-metadata:s:a:0"), format!("language={code}")]);
-    }
+    // Names and languages of every track.
+    a.extend(crate::tracks::metadata(job, language));
     a.extend([s("-disposition:a:0"), s("default")]);
-    for (i, o) in originals.iter().enumerate() {
+    for i in 0..originals.len() {
         a.extend([format!("-disposition:a:{}", i + 1), s("0")]);
-        a.extend(language_args(format, &format!("a:{}", i + 1), &o.language));
     }
     a.extend(subtitle_options);
     a.push(job.output.to_string_lossy().into());
@@ -1525,6 +1518,7 @@ pub fn check_format(job: &Job) -> Result<()> {
         stream: job.stream.clone(),
         output: trial.clone(),
         settings: job.settings.clone(),
+        tracks: job.tracks.clone(),
     };
     let start = Cut {
         start: 0.0,
@@ -1587,6 +1581,7 @@ fn write_output(
         stream: job.stream.clone(),
         output: tmp_out.clone(),
         settings: job.settings.clone(),
+        tracks: job.tracks.clone(),
     };
     let language = crate::i18n::language();
     let args = writer_for_export(&job2, language, excerpt);
@@ -1594,6 +1589,9 @@ fn write_output(
         if !notes.is_empty() {
             progress.log(&notes);
         }
+    }
+    for change in crate::tracks::changes(&job2, language) {
+        progress.log(&change);
     }
     if let Some(f) = job2.forced_subtitles(language) {
         let track = f.describe();
@@ -1748,6 +1746,7 @@ pub fn export_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Resu
         stream: job.stream.clone(),
         output: excerpt_output(job, len),
         settings: job.settings.clone(),
+        tracks: job.tracks.clone(),
     };
     let output = free_name(writable_output(job, progress)?);
     progress.log(&tf(
@@ -1931,6 +1930,7 @@ mod tests {
             stream: AudioStream::default(),
             output: "/out/John Wick.mkv".into(),
             settings: Settings::default(),
+            tracks: Vec::new(),
         };
         assert_eq!(
             excerpt_output(&job, 30.0),
@@ -2028,6 +2028,7 @@ mod tests {
             stream: audio(1),
             output: "out.mkv".into(),
             settings: Settings::default(),
+            tracks: Vec::new(),
         };
         let maps = |job: &Job, language: &str| -> Vec<String> {
             let a = writer_for_export(job, language, None);

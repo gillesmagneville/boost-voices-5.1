@@ -202,6 +202,7 @@ mod tests {
             include_str!("ffmpeg.rs"),
             include_str!("format.rs"),
             include_str!("settings.rs"),
+            include_str!("tracks.rs"),
             include_str!("events.rs"),
         ]
         .iter()

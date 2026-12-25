@@ -227,6 +227,145 @@ public sealed partial class MainWindow
         }
     }
 
+    // ------------------------------------------------------ track names
+
+    /// <summary>
+    /// Shows the tracks of the output file with their names and languages;
+    /// the changes go in <see cref="_trackEdits"/>. The dialog counterpart of
+    /// linux/src/tracks_ui.rs.
+    /// </summary>
+    private async Task OpenTrackNamesAsync()
+    {
+        if (_dialogOpen || Busy || _probe is null || Content?.XamlRoot is null)
+        {
+            return;
+        }
+        SaveControls();
+        var film = _film.Text.Trim();
+        var arguments = FilmArguments("tracks", film);
+        TrackNames? found;
+        try
+        {
+            var result = await _engine.RunAsync(arguments);
+            found = result.First<TrackNames>();
+            if (found is null)
+            {
+                SetStatus(result.ErrorText, error: true);
+                return;
+            }
+        }
+        catch (EngineStartException e)
+        {
+            SetStatus(e.Message, error: true);
+            return;
+        }
+        // Another film or a processing may have come meanwhile.
+        if (_dialogOpen || Busy || _film.Text.Trim() != film)
+        {
+            return;
+        }
+
+        var languages = found.Languages;
+        int LanguageIndex(string code) => Math.Max(0, languages.ToList().FindIndex(l => l.Code == code));
+        var table = Ui.Columns(Ui.Pixels(230), Ui.Star(), Ui.Pixels(180));
+        table.Padding = new Thickness(0, 0, 16, 0);
+        var fields = new List<(NamedTrack Track, TextBox Name, ComboBox Language)>();
+        var section = "";
+        foreach (var track in found.Tracks)
+        {
+            var title = track.Kind switch
+            {
+                "video" => _t.T("Picture"),
+                "subtitle" => _t.T("Subtitles"),
+                _ => _t.T("Sound"),
+            };
+            if (title != section)
+            {
+                Ui.Rows(table, 1);
+                Ui.Place(table, Ui.Title(title), row: table.RowDefinitions.Count - 1);
+                if (section.Length == 0)
+                {
+                    // The titles of the columns, once.
+                    Ui.Place(table, Ui.Title(_t.T("Name")), row: 0, column: 1);
+                    Ui.Place(table, Ui.Title(_t.T("Language")), row: 0, column: 2);
+                }
+                section = title;
+            }
+            var usable = track.Kept && found.Editable;
+            var name = new TextBox { Text = track.Name, MaxLength = 200, PlaceholderText = _t.T("No name"), IsEnabled = usable };
+            var language = Ui.Combo(languages.Select(l => l.Label), LanguageIndex(track.Language));
+            language.HorizontalAlignment = HorizontalAlignment.Stretch;
+            language.IsEnabled = usable;
+            ToolTipService.SetToolTip(name, _t.T("The name shown in the menus of players. Empty: the track has no name."));
+            ToolTipService.SetToolTip(language, _t.T("The language of the track: many players use it to choose the sound and the subtitles by themselves."));
+            AutomationProperties.SetName(name, $"{track.Label}, {_t.T("Name")}");
+            AutomationProperties.SetName(language, $"{track.Label}, {_t.T("Language")}");
+            Ui.Rows(table, 1);
+            var row = table.RowDefinitions.Count - 1;
+            Ui.Place(table, Ui.Text(track.Kept ? track.Label : $"{track.Label}\n{_t.T("(not in the output file)")}", dim: !usable), row);
+            Ui.Place(table, name, row, column: 1);
+            Ui.Place(table, language, row, column: 2);
+            fields.Add((track, name, language));
+        }
+
+        var restore = new Button { Content = _t.T("Restore the original names"), IsEnabled = found.Editable };
+        ToolTipService.SetToolTip(restore, _t.T("Puts back the names and languages of the film and, for the new track, the name of the advanced settings."));
+        restore.Click += (_, _) =>
+        {
+            foreach (var (track, name, language) in fields)
+            {
+                name.Text = track.OriginalName;
+                language.SelectedIndex = LanguageIndex(track.OriginalLanguage);
+            }
+        };
+        var panel = new Grid { RowSpacing = 12, Width = 760 };
+        foreach (var height in new[] { GridLength.Auto, GridLength.Auto, Ui.Star(), GridLength.Auto })
+        {
+            panel.RowDefinitions.Add(new RowDefinition { Height = height });
+        }
+        Ui.Place(panel, Ui.Text(_t.T("The names and languages that players show for each track of the output file. The original film is not changed, and neither is the sound.")), row: 0);
+        if (found.Note.Length > 0)
+        {
+            Ui.Place(panel, Ui.Text("⚠ " + found.Note), row: 1);
+        }
+        // The tracks scroll on a small screen; the buttons stay visible.
+        Ui.Place(panel, new ScrollViewer { Content = table, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, row: 2);
+        Ui.Place(panel, restore, row: 3);
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = _t.T("Names of the tracks"),
+            Content = panel,
+            PrimaryButtonText = _t.T("OK"),
+            IsPrimaryButtonEnabled = found.Editable,
+            CloseButtonText = _t.T("Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        dialog.Resources["ContentDialogMaxWidth"] = 860.0;
+        _dialogOpen = true;
+        try
+        {
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            {
+                return;
+            }
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+        var edits = new System.Text.Json.Nodes.JsonArray();
+        foreach (var (track, name, language) in fields)
+        {
+            if (track.Edit(name.Text, languages[Math.Max(0, language.SelectedIndex)].Code) is { } edit)
+            {
+                edits.Add((System.Text.Json.Nodes.JsonNode)edit);
+            }
+        }
+        _trackEdits = edits;
+    }
+
     // ------------------------------------------------------ file dialogs
 
     private static readonly string[] FilmTypes = [".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".mka", ".ac3", ".eac3", ".dts", ".wav", ".flac"];

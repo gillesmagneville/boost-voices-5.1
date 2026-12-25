@@ -171,6 +171,9 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |
 | **The extension of the output file decides its format**; the settings `video_format` / `sound_format` only give the default name and remember the last choice | One truth whether the format is chosen in the list, typed or given to `--out` |
 | **The file format is not locked** with the other settings; the number of channels and the audio format are | The user wants one film = one set of settings, for a consistent sound. The file format does not touch the sound processing, and the output file could already be changed |
+| **Names and languages of the tracks are not locked** and are not settings: they belong to the film (`Job::tracks`, kept in `run.json`) | Asked by the user (2.2.0). They do not touch the sound: a wrong name must not cost a new separation. A separate window keeps the main one free of scrolling |
+| In MP4 and MOV, the name is written twice: `title` and `handler_name` (255 bytes at most) | ffmpeg writes the first in a field that it does not read back itself, nor do the players built on it; the second is the one they show (checked with ffmpeg 6.1 and 8.1) |
+| No track name in FLAC, WAV, M4A, OGG and MP3 | There, ffmpeg gives the name to the file, or drops it |
 | **Channels**: 5.1 by default, as before; as in the original, stereo, 7.1 (`Channels`) | Asked by the user (2.0.0): most sound files are stereo, and many people have no home cinema |
 | Our own downmix (`Mixer`), after the ducking and the final levels: Centre and rears at −3 dB on each side, no LFE, then a limiter. From a pseudo 5.1, the rears are left out | ffmpeg's automatic downmix lowers everything to avoid clipping. The simulated rears are delayed copies: summed with the fronts, they would colour the sound |
 | 7.1 made from 5.1: sides and back get the rears at −3 dB each; the manual and the tooltip say it brings nothing more | Same power as in 5.1; not presented as real 7.1 |
@@ -219,7 +222,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 - 7.1 tracks are processed when their layout is the usual one (sides + back);
   the other 7-channel or 8-channel layouts are not offered.
 - MP4 and MOV do not hold subtitles made of pictures, TrueHD tracks or
-  attachments; MOV does not mark forced subtitles.
+  attachments; MOV does not mark forced subtitles and does not know every
+  language. Some players do not show the names of the tracks of MP4 and MOV.
 
 ## 8. Roadmap
 
