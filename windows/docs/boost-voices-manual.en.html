@@ -109,6 +109,7 @@
 <tr><td><strong>Audio track</strong></td><td>The track to process, when the film has several (languages). The first 5.1 track is selected automatically. The film's duration is shown on the right. A 7.1, stereo or mono track can also be chosen.</td></tr>
 <tr><td><strong>Output file</strong></td><td>By default, next to the film: "<code>Film name [voices+].mkv</code>". The "Choose…" button changes it. It must differ from the original film.</td></tr>
 <tr><td><strong>File format</strong></td><td>For a film: <strong>MKV</strong> (default, keeps everything), <strong>MP4</strong> or <strong>MOV</strong>. For a soundtrack without picture: <strong>MKA</strong> (default, keeps every track), <strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong> or <strong>MP3</strong>. This choice changes the extension of the output file; conversely, if you type another extension, the list follows. What the chosen format does not keep of your film is written next to the list. See “Which format to choose?” below. This setting can still be changed when the others are locked (§3.7).</td></tr>
+<tr><td><strong>Track names…</strong></td><td>Opens a window to change the name and the language of each track of the output file: picture, sound, subtitles. See §3.8.</td></tr>
 <tr><td><strong>Channels</strong></td><td>Number of channels of the new track: <strong>5.1</strong> (default), <strong>as in the original</strong>, <strong>stereo</strong> or <strong>7.1</strong>. See “How many channels?” below. In MP3, the track is always in stereo (or in mono if the original is and you keep its channels): the list is greyed out.</td></tr>
 <tr><td><strong>Ambiance kept in the Centre</strong></td><td>Level of the music and effects put back into the Centre after the separation (−40 to 0 dB, default <strong>−12 dB</strong>). −8 dB sounds more natural; −20 dB almost removes the ambiance from the Centre. Higher, the Centre is closer to the original; lower, the voice stands out more.</td></tr>
 <tr><td><strong>Clarity EQ on the voice</strong></td><td>Cuts the useless low frequencies of the separated voice and boosts the 2 to 6 kHz range, the one of intelligibility. On by default. The slider sets its strength: 100 % is the curve of the Audacity macros (−12 dB at 80 Hz, +5 dB at 3.5 kHz), <strong>50 %</strong> (default) applies half of it. Lower it if the result sounds too bright. The ambiance put back into the Centre is not equalised.</td></tr>
@@ -224,6 +225,22 @@
 <p>They stay locked after the processing, and also if you close the program and open it again: when you choose this film again, the window shows the settings its processing began with, even if you have used others for another film in the meantime. You can still resume the processing, listen to excerpts, choose the output file and its format, and export: the format of the file does not touch the processing. You can thus export the same film in MKV, then in MP4, without separating the voices again.</p>
 <p><strong>To change a setting</strong>, click <strong>Clean up</strong>: the work files of this film are deleted and the settings can be changed again, keeping their values. The processing then starts from the beginning, voice separation included. It is therefore better to judge the settings on excerpts before starting the processing: neither "Listen to the excerpt" nor "Export the excerpt" locks anything.</p>
 <p>A film begun with an older version of the program is only locked from the next "Start the export": the settings it began with had not been kept.</p>
+
+<h3>3.8 Names and languages of the tracks</h3>
+<p>The <strong>Track names…</strong> button, to the right of the file format, opens a window that lists every track: the picture, the new track with the boosted voices, the original audio tracks and the subtitles. For each of them you can change:</p>
+<ul>
+<li><strong>the name</strong>, the one players show in their menus, for example “English”, “Original” or “Director's commentary”. An empty field gives a track without a name, which lets you remove a useless one;</li>
+<li><strong>the language</strong>, which many players use to choose the sound and the subtitles by themselves.</li>
+</ul>
+<p>The original film is never changed: only the output file carries these names, the exported excerpt included. Tracks that will not go into the output file, because of its format or of your settings, are greyed out. Changing the language of subtitles does not change which ones the program picks as forced subtitles.</p>
+<p>The names do not touch the sound: you can change them even when the settings are locked (§3.7), then start the export again without separating the voices again. They belong to each film and are kept with its work files as soon as its processing begins. <strong>Restore the original names</strong> brings back those of the film. The name given to the new track for every film is chosen in the advanced settings (§3.3).</p>
+<table>
+<tr><th>File format</th><th>Names</th><th>Languages</th></tr>
+<tr><td><strong>MKV</strong>, <strong>MKA</strong></td><td>Kept.</td><td>Kept.</td></tr>
+<tr><td><strong>MP4</strong></td><td>Kept, but some players do not show them.</td><td>Kept.</td></tr>
+<tr><td><strong>MOV</strong></td><td>Kept, but some players do not show them.</td><td>Kept, except a few that this format does not know, such as Galician.</td></tr>
+<tr><td><strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong>, <strong>MP3</strong></td><td>No track name: the window does not let you change them.</td><td>That of the processed track, if the format allows it.</td></tr>
+</table>
 
 <h2>4. The processing in detail</h2>
 <table>

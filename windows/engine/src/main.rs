@@ -5,7 +5,7 @@
 //! program for each task and reads what it writes on its standard output, one
 //! JSON event per line (see `events.rs` and the commands below). The audio
 //! processing (`pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`,
-//! `ffmpeg.rs`, `work.rs`, `report.rs`) is the same code as in linux/src (Linux version): a change there
+//! `ffmpeg.rs`, `tracks.rs`, `work.rs`, `report.rs`) is the same code as in linux/src (Linux version): a change there
 //! must be carried over here, and the other way round.
 //!
 //! Commands:
@@ -15,9 +15,10 @@
 //! boost-voices-engine info     [--language L]
 //! boost-voices-engine strings  --language L
 //! boost-voices-engine probe    FILM [--language L]
+//! boost-voices-engine tracks   FILM --track N [--out FILE] [--settings FILE] [--track-edits FILE] [--language L]
 //! boost-voices-engine preview  FILM --track N --start SECONDS [--settings FILE] [--language L]
-//! boost-voices-engine export-excerpt FILM --track N --start SECONDS [--out FILE] [--settings FILE] [--language L]
-//! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--language L]
+//! boost-voices-engine export-excerpt FILM --track N --start SECONDS [--out FILE] [--settings FILE] [--track-edits FILE] [--language L]
+//! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--track-edits FILE] [--language L]
 //! boost-voices-engine clean    FILM [--language L]
 //! boost-voices-engine work-files       [--language L]
 //! boost-voices-engine clean-work-files --dir FOLDER... [--language L]
@@ -30,6 +31,11 @@
 //! Once `export` has begun on a film, the settings it began with
 //! are used whatever `--settings` says, until its work files are cleaned up
 //! (see `work.rs`); `probe` gives them to the window.
+//!
+//! `tracks` lists the tracks of the output file with their names and
+//! languages; `--track-edits` is a JSON file with those the user changed (a
+//! list of `tracks::Edit`). Without it, those of the last processing of the
+//! film are used: `probe` gives them to the window too.
 //!
 //! The length of the excerpt is a setting (`excerpt_seconds`); `--out` is the
 //! output file of the whole film, the excerpt goes in the same folder.
@@ -51,6 +57,7 @@ mod report;
 mod separate;
 mod settings;
 mod stft;
+mod tracks;
 mod work;
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -139,6 +146,8 @@ struct Options {
     settings: Option<PathBuf>,
     /// Replaces the setting for this run (answer to `bitrate_questions`).
     bitrate: Option<settings::Bitrate>,
+    /// JSON file with the names and languages of tracks that were changed.
+    track_edits: Option<PathBuf>,
     /// Folders of work files to delete (`clean-work-files`).
     dirs: Vec<PathBuf>,
 }
@@ -165,6 +174,7 @@ fn parse_options(args: &[String]) -> Result<Options> {
                     v => bail!(tf("unknown argument: {arg}", &[("arg", &v)])),
                 })
             }
+            "--track-edits" => o.track_edits = Some(PathBuf::from(val()?)),
             "--settings" => o.settings = Some(PathBuf::from(val()?)),
             // Read in `main`, before anything else.
             "--language" | "--system-language" => {
@@ -230,6 +240,14 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
         stream,
         output,
         settings,
+        tracks: Vec::new(),
+    };
+    job.tracks = match &o.track_edits {
+        Some(file) => std::fs::read_to_string(file)
+            .map_err(anyhow::Error::from)
+            .and_then(|text| Ok(serde_json::from_str(&text)?))
+            .with_context(|| tf("cannot read {file}", &[("file", &file.display())]))?,
+        None => work::track_edits(&job.work_dir()),
     };
     if let Some(locked) = work::remembered(&job.work_dir(), &job.settings) {
         job.settings = locked;
@@ -324,6 +342,7 @@ fn probe(o: &Options) -> Result<()> {
                 stream: a.clone(),
                 output: PathBuf::new(),
                 settings: settings.clone(),
+                tracks: Vec::new(),
             }
             .work_dir()
         })
@@ -353,6 +372,9 @@ fn probe(o: &Options) -> Result<()> {
             // The settings its processing began with: the window locks its
             // own on them until the clean-up (null: not begun).
             "locked_settings": work::remembered(dir, &settings),
+            // The names and languages of tracks changed when it was last
+            // processed: not locked.
+            "track_edits": work::track_edits(dir),
             // Shown when the track is chosen: a 5.1 track is built from it.
             "note": match a.channels {
                 1 => t("Mono track: for a 5.1 or 7.1 output, the missing channels will be built from it."),
@@ -369,6 +391,24 @@ fn probe(o: &Options) -> Result<()> {
         "first_usable": first_usable,
         "default_output": pipeline::default_output(&input, info.has_video, &settings),
         "prepared": prepared,
+    }));
+    Ok(())
+}
+
+/// The tracks of the output file, for the window that changes their names.
+fn tracks(o: &Options) -> Result<()> {
+    let job = job_for(o)?;
+    let format = format::FileFormat::of(&job.output);
+    let rows = tracks::rows(&job, i18n::language());
+    events::emit(json!({
+        "event": "tracks",
+        "editable": tracks::editable(format),
+        "note": tracks::format_note(format),
+        "languages": tracks::languages(&rows)
+            .iter()
+            .map(|(code, label)| json!({"code": code, "label": label}))
+            .collect::<Vec<_>>(),
+        "tracks": rows,
     }));
     Ok(())
 }
@@ -487,7 +527,7 @@ fn main() {
     i18n::init(&lang, value_of("--system-language").as_deref());
     let Some(command) = args.first().cloned() else {
         eprintln!(
-            "usage: boost-voices-engine info|strings|probe|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
+            "usage: boost-voices-engine info|strings|probe|tracks|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
         );
         std::process::exit(2);
     };
@@ -501,6 +541,7 @@ fn main() {
                 Ok(())
             }
             "probe" => probe(&o),
+            "tracks" => tracks(&o),
             "preview" | "export" | "export-excerpt" => run_task(&command, &o),
             "clean" => clean(&o),
             "work-files" => work_files(),

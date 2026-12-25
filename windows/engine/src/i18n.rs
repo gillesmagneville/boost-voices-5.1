@@ -160,7 +160,7 @@ mod tests {
         " {} kb/s",
         "{} {k} kb/s",
         "boost-voices-engine {}",
-        "usage: boost-voices-engine info|strings|probe|preview|export|export-excerpt|clean|work-files|clean-work-files ...",
+        "usage: boost-voices-engine info|strings|probe|tracks|preview|export|export-excerpt|clean|work-files|clean-work-files ...",
         "{} ({}).txt",
         "non forc",
         "not forc",
