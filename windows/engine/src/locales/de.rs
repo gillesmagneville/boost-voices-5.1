@@ -1113,4 +1113,64 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The folder window could not be opened ({err}).",
         "Das Fenster zur Ordnerauswahl konnte nicht geöffnet werden ({err}).",
     ),
+    (
+        "exported",
+        "exportiert",
+    ),
+    (
+        "voices separated, not exported yet",
+        "Stimmen getrennt, noch nicht exportiert",
+    ),
+    (
+        "processing unfinished",
+        "Bearbeitung nicht abgeschlossen",
+    ),
+    (
+        "excerpts only",
+        "nur Ausschnitte",
+    ),
+    (
+        "{film}: {size}, {state}",
+        "{film}: {size}, {state}",
+    ),
+    (
+        "{n} MB",
+        "{n} MB",
+    ),
+    (
+        "{n} GB",
+        "{n} GB",
+    ),
+    (
+        "Clean up the work files?",
+        "Arbeitsdateien aufräumen?",
+    ),
+    (
+        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
+        "Der Arbeitsordner enthält noch die Dateien dieser Filme. Markieren Sie die, die vor dem Beenden aufgeräumt werden sollen.",
+    ),
+    (
+        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+        "Nach dem Aufräumen beginnt eine erneute Bearbeitung des Films ganz von vorn, einschließlich der Stimmtrennung. Die exportierten Filme werden nicht gelöscht.",
+    ),
+    (
+        "Clean up and quit",
+        "Aufräumen und beenden",
+    ),
+    (
+        "Quit without cleaning up",
+        "Beenden ohne Aufräumen",
+    ),
+    (
+        "The work files could not be deleted: {err}",
+        "Die Arbeitsdateien konnten nicht gelöscht werden: {err}",
+    ),
+    (
+        "Settings locked while the processing runs.",
+        "Einstellungen während der Bearbeitung gesperrt.",
+    ),
+    (
+        "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+        "Einstellungen gesperrt: Dieser Film behält die Einstellungen vom Beginn seiner Bearbeitung, damit der Ton von Anfang bis Ende gleich bleibt. Um sie zu ändern, klicken Sie auf „Aufräumen“: Die Bearbeitung beginnt dann von vorn.",
+    ),
 ];

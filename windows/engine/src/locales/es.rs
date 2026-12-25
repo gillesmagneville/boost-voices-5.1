@@ -1113,4 +1113,64 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The folder window could not be opened ({err}).",
         "No se pudo abrir la ventana de selección de carpeta ({err}).",
     ),
+    (
+        "exported",
+        "exportada",
+    ),
+    (
+        "voices separated, not exported yet",
+        "voces separadas, aún sin exportar",
+    ),
+    (
+        "processing unfinished",
+        "procesamiento sin terminar",
+    ),
+    (
+        "excerpts only",
+        "solo fragmentos",
+    ),
+    (
+        "{film}: {size}, {state}",
+        "{film}: {size}, {state}",
+    ),
+    (
+        "{n} MB",
+        "{n} MB",
+    ),
+    (
+        "{n} GB",
+        "{n} GB",
+    ),
+    (
+        "Clean up the work files?",
+        "¿Limpiar los archivos de trabajo?",
+    ),
+    (
+        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
+        "La carpeta de trabajo todavía contiene los archivos de estas películas. Marque las que quiera limpiar antes de salir.",
+    ),
+    (
+        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+        "Después de la limpieza, volver a procesar la película empieza desde el principio, incluida la separación de voces. Las películas exportadas no se borran.",
+    ),
+    (
+        "Clean up and quit",
+        "Limpiar y salir",
+    ),
+    (
+        "Quit without cleaning up",
+        "Salir sin limpiar",
+    ),
+    (
+        "The work files could not be deleted: {err}",
+        "No se pudieron borrar los archivos de trabajo: {err}",
+    ),
+    (
+        "Settings locked while the processing runs.",
+        "Ajustes bloqueados durante el procesamiento.",
+    ),
+    (
+        "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+        "Ajustes bloqueados: esta película conserva los del inicio de su procesamiento, para que el sonido sea el mismo de principio a fin. Para cambiarlos, haga clic en «Limpiar»: el procesamiento volverá a empezar desde el principio.",
+    ),
 ];

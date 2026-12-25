@@ -1113,4 +1113,64 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The folder window could not be opened ({err}).",
         "La fenêtre de choix du dossier n'a pas pu s'ouvrir ({err}).",
     ),
+    (
+        "exported",
+        "exporté",
+    ),
+    (
+        "voices separated, not exported yet",
+        "voix séparées, pas encore exporté",
+    ),
+    (
+        "processing unfinished",
+        "traitement inachevé",
+    ),
+    (
+        "excerpts only",
+        "extraits seulement",
+    ),
+    (
+        "{film}: {size}, {state}",
+        "{film} : {size}, {state}",
+    ),
+    (
+        "{n} MB",
+        "{n} Mo",
+    ),
+    (
+        "{n} GB",
+        "{n} Go",
+    ),
+    (
+        "Clean up the work files?",
+        "Nettoyer les fichiers de travail ?",
+    ),
+    (
+        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
+        "Le dossier de travail contient encore les fichiers de ces films. Cochez ceux à nettoyer avant de quitter.",
+    ),
+    (
+        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+        "Après un nettoyage, traiter de nouveau le film reprend tout depuis le début, séparation des voix comprise. Les films exportés ne sont pas supprimés.",
+    ),
+    (
+        "Clean up and quit",
+        "Nettoyer et quitter",
+    ),
+    (
+        "Quit without cleaning up",
+        "Quitter sans nettoyer",
+    ),
+    (
+        "The work files could not be deleted: {err}",
+        "Les fichiers de travail n'ont pas pu être supprimés : {err}",
+    ),
+    (
+        "Settings locked while the processing runs.",
+        "Réglages verrouillés pendant le traitement.",
+    ),
+    (
+        "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+        "Réglages verrouillés : ce film garde ceux du début de son traitement, pour que le son reste le même du début à la fin. Pour les modifier, cliquez sur « Nettoyer » : le traitement reprendra alors depuis le début.",
+    ),
 ];
