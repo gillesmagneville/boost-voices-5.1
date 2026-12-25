@@ -21,6 +21,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Number of channels**: 5.1 (default, as before), as in the original, stereo or 7.1. In stereo, for those who have no home cinema, the voices stay as loud as in 5.1. From a track with fewer channels, 7.1 is made up and brings nothing more to hear: the manual explains it. On the Linux command line: `--channels`.
 - **7.1 tracks** can be processed.
 - **The format is tried before the voice separation**: if the film does not fit in it, the program says so at once and advises MKV.
+- **Names and languages of the tracks**: the “Track names…” button opens a window to change the name and the language of each track of the output file (picture, new track, original audio tracks, subtitles), or to remove a useless name. The original film is not changed. The names can still be changed when the settings are locked, without separating the voices again, and are kept with the work files of the film. The window warns when the chosen format does not keep them well. On the Linux command line: `--track-name` and `--track-language`.
 - **Clean-up offered when closing**: if work files are left, a window lists the films, with the space they take and how far their processing got. Films already exported are ticked in advance.
 
 ### Changed
@@ -38,6 +39,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Fixed
 
+- **Names of the tracks in MP4 and MOV**: they are also written where other players look for them, and the names of the tracks of an MP4 film are taken up when somebody named them.
+- **Languages in MOV**: Swedish, Croatian, Serbian, Slovak and Irish were not kept.
 - **Channel names, formats and other lists on Windows**: they stayed in English when the window was in another language.
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.

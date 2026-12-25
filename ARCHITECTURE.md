@@ -12,7 +12,7 @@ reasons behind it are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ```
 linux/                the Linux program: one Rust executable with a GTK 4 window
-  src/                  main.rs, ui.rs, thumbs.rs + the shared audio modules
+  src/                  main.rs, ui.rs, tracks_ui.rs, thumbs.rs + the shared audio modules
   src/locales/          fr.rs, de.rs, es.rs (English is the key)
   docs/                 the manual of the Linux version (fr, en, de, es)
   packaging/ debian/ metainfo/ screenshots/
@@ -46,6 +46,7 @@ The audio processing is the same Rust code on both systems:
 | `dsp.rs` | Auto Duck and the look-ahead peak limiter |
 | `ffmpeg.rs` | Finding ffmpeg / ffprobe / ffplay (bundled first, then `PATH`), probing the film, finding where an excerpt can be cut without re-encoding (`cut_before`), running ffmpeg with progress |
 | `format.rs` | The formats of the output file (`FileFormat`): what the window offers, what each one can hold (tracks, subtitles, codecs) and what to tell the user it does not keep; codec and channels of the new track (`encoding`, `out_channels`) |
+| `tracks.rs` | The names and languages of the tracks of the output file: what the window shows (`rows`, `languages`), what the user changed (`Edit`, in `Job::tracks`), the ffmpeg options of each format (`metadata`) and what the format keeps of them (`format_note`) |
 
 These files are **identical** in `linux/src/` and `windows/engine/src/`;
 `tools/check-shared-code.sh` (run by the CI) fails as soon as they differ.
@@ -62,6 +63,7 @@ line (`--cli`), both calling the same pipeline.
 | `main.rs` | Entry point: language, `--cli`, `--version`, film given as argument; `resource_dirs()` (next to the program, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) and `ort_library()` |
 | `ui.rs` | The window: *Processing*, *Help*, *About* tabs, ☰ menu → *Preferences* (language), advanced settings, excerpt player, log, CPU-fallback dialog. The settings are in three columns; `fit_width` moves the third one below the others when the window is too narrow for the language and the font |
 | `logs.rs` | The logs the user chose to save, one text file each in `~/.local/state/boost-voices/logs` (outside the work folder) |
+| `tracks_ui.rs` | The *Names of the tracks* window |
 | `thumbs.rs` | Missing thumbnails of the film chooser, made with ffmpeg (and the GTK 4.22 workaround) |
 
 The window never processes audio: it builds a `Job` and runs the pipeline
@@ -117,6 +119,7 @@ Two separate programs, on purpose, as in Planche-Contact for Windows:
 | `report.rs` | What the log says at the start of each task: the film, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there | identical |
 | `ffmpeg.rs` | Finding and running ffmpeg / ffprobe, cutting excerpts (`cut_before`) | identical |
 | `format.rs` | The formats of the output file and what each one keeps | identical |
+| `tracks.rs` | The names and languages of the tracks of the output file | identical |
 | `settings.rs` | `Settings` (every adjustable value), `%APPDATA%\boost-voices\config\settings.json` | identical, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Translations: English text is the key; `fr.rs`, `de.rs`, `es.rs` | identical, plus `table()`; the test also scans `app\*.cs` |
 
@@ -131,7 +134,8 @@ and by `build-installer.sh`).
 | `--version` | `boost-voices-engine X.Y.Z` |
 | `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "channel_choices", "video_formats", "sound_formats", "channels_note", "default_track_titles", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {english: translation}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings","track_edits"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
+| `tracks FILM --track N [--out FILE] [--track-edits FILE]` | `{"event":"tracks","editable","note","languages":[{"code","label"}],"tracks":[{"kind","index","label","name","language","original_name","original_language","kept"}]}` |
 | `preview FILM --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files); the length is the setting `excerpt_seconds` |
 | `export-excerpt FILM --track N --start S [--out FILE]` | events, then `{"event":"done","output"}`: `<film>-voice-test-<length>` in the folder of `--out` |
 | `export FILM --track N [--out FILE]` | events, then `{"event":"done","output"}` |
@@ -142,6 +146,12 @@ and by `build-installer.sh`).
 Once `export` has begun on a film, the engine uses the settings
 it began with (`run.json`, given as `locked_settings` by `probe`), whatever
 `--settings` says, until its work files are cleaned up.
+
+The names and languages of tracks changed by the user are not locked. The
+window gives them to `preview`, `export` and `export-excerpt` with
+`--track-edits FILE` (a JSON list of `{"kind","index","name","language"}`);
+without it, those of the last processing of the film are used (`run.json`,
+given as `track_edits` by `probe`).
 
 Every task command also takes `--settings FILE` (the window saves its
 settings there first) and `--language L`. While a task runs:
@@ -162,7 +172,7 @@ task at the next block. If stdin is closed, the answer is `no`.
 |---|---|
 | `BoostVoices.Core` | No WinUI: `LogStore` (the logs the user chose to save, in the `logs_folder` given by `info`; same files as `linux/src/logs.rs`), `EngineRunner` (starts the engine, reads its events, answers), `EngineEvent` (typed events), `Translator` (loads the `strings` table, `T("english", ("name", value))`), `Settings` (the engine's JSON settings, edited by field name), `FileFormats` (extension of the output file, what a format greys out) |
 | `BoostVoices.Core.Tests` | Console tests of the core, also run against the real engine (`BOOST_VOICES_ENGINE`) |
-| `BoostVoices` | The WinUI 3 window, built in code (no XAML pages): `MainWindow.cs` (tabs, settings, buttons, log, excerpt player through `engine\ffplay.exe`; `Arrange` and `LimitFormHeight` adapt the three columns of settings to the size of the window), `MainWindow.Dialogs.cs` (messages, file pickers, advanced settings, Preferences, Help, About), `LogsWindow.cs` (the saved logs), `App.xaml.cs` (start, crash log `%TEMP%\boost-voices-app.log`) |
+| `BoostVoices` | The WinUI 3 window, built in code (no XAML pages): `MainWindow.cs` (tabs, settings, buttons, log, excerpt player through `engine\ffplay.exe`; `Arrange` and `LimitFormHeight` adapt the three columns of settings to the size of the window), `MainWindow.Dialogs.cs` (messages, file pickers, names of the tracks, advanced settings, Preferences, Help, About), `LogsWindow.cs` (the saved logs), `App.xaml.cs` (start, crash log `%TEMP%\boost-voices-app.log`) |
 
 The window is *unpackaged* and *self-contained*: `dotnet publish` gives a
 folder with the .NET and Windows App SDK runtimes, and
@@ -191,7 +201,7 @@ shortcut and the *Settings › Apps* entry.
 
 | When you change… | …also change |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `work.rs`, `report.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `tracks.rs`, `work.rs`, `report.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | the other system's file, keeping its own additions |
 | a setting (`Settings`) | the Linux window (`ui.rs`), the Windows window (`MainWindow.cs`, advanced settings), the manuals of both systems |
 | a file format (`format.rs`) | `FileFormats.cs`, the table of formats in the manuals and the README, the formats tried by the workflow |

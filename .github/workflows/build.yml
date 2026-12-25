@@ -326,6 +326,17 @@ jobs:
             Write-Host "$case -> $written, $found channels"
             if ([int]("$found".Trim(',')) -ne $expected) { Write-Host "::error::${case}: $found channels, $expected expected"; exit 1 }
           }
+          # Names and languages of the tracks changed by the user.
+          Set-Content -Path smoke\edits.json -Encoding utf8NoBOM -Value '[{"kind":"video","index":0,"name":""},{"kind":"new","index":0,"name":"Voix d\u0027été"},{"kind":"audio","index":0,"name":"VO","language":"jpn"}]'
+          foreach ($format in 'mkv', 'mp4', 'mov') {
+            $out = & "$engine\boost-voices-engine.exe" export-excerpt smoke\picture.mkv --track 1 --start 5 --settings smoke\excerpt.json --track-edits smoke\edits.json --out "smoke\out.$format"
+            if ($LASTEXITCODE -ne 0) { $out | Select-Object -Last 5; exit $LASTEXITCODE }
+            $written = ($out | Select-Object -Last 1 | ConvertFrom-Json).output
+            $tags = (& "$engine\ffprobe.exe" -v error -select_streams a -show_entries stream_tags=title,handler_name,language -of json $written | ConvertFrom-Json).streams.tags
+            $names = $tags | ForEach-Object { if ($_.title) { $_.title } else { $_.handler_name } }
+            Write-Host "$format names: $($names -join ' | '), language: $($tags[1].language)"
+            if ($names[1] -ne 'VO' -or $names[0] -notlike 'Voix d*t*' -or $tags[1].language -ne 'jpn') { Write-Host "::error::${format}: the names of the tracks are not in the file"; exit 1 }
+          }
 
       - name: Build the window
         shell: pwsh

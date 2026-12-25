@@ -112,6 +112,7 @@
 <tr><td><strong>Tonspur</strong></td><td>Die zu bearbeitende Spur, wenn der Film mehrere hat (Sprachen). Die erste 5.1-Spur wird automatisch gewählt. Rechts wird die Dauer des Films angezeigt. Auch eine 7.1-, Stereo- oder Mono-Spur lässt sich wählen.</td></tr>
 <tr><td><strong>Ausgabedatei</strong></td><td>Standardmäßig neben dem Film: „<code>Filmname [Stimmen+].mkv</code>“. Mit „Auswählen…“ lässt sie sich ändern. Sie muss sich vom Originalfilm unterscheiden.</td></tr>
 <tr><td><strong>Dateiformat</strong></td><td>Für einen Film: <strong>MKV</strong> (Standard, behält alles), <strong>MP4</strong> oder <strong>MOV</strong>. Für eine Tonspur ohne Bild: <strong>MKA</strong> (Standard, behält alle Spuren), <strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong> oder <strong>MP3</strong>. Diese Wahl ändert die Endung der Ausgabedatei; umgekehrt folgt die Liste, wenn Sie eine andere Endung eingeben. Was das gewählte Format von Ihrem Film nicht behält, steht neben der Liste. Siehe „Welches Format wählen?“ weiter unten. Diese Einstellung lässt sich auch ändern, wenn die anderen gesperrt sind (§3.7).</td></tr>
+<tr><td><strong>Spurnamen…</strong></td><td>Öffnet ein Fenster, in dem Sie den Namen und die Sprache jeder Spur der Ausgabedatei ändern können: Bild, Ton, Untertitel. Siehe §3.8.</td></tr>
 <tr><td><strong>Kanäle</strong></td><td>Anzahl der Kanäle der neuen Spur: <strong>5.1</strong> (Standard), <strong>wie im Original</strong>, <strong>Stereo</strong> oder <strong>7.1</strong>. Siehe „Wie viele Kanäle?“ weiter unten. In MP3 ist die Spur immer in Stereo (oder in Mono, wenn das Original es ist und Sie seine Kanäle behalten): Die Liste ist ausgegraut.</td></tr>
 <tr><td><strong>Im Center behaltene Atmosphäre</strong></td><td>Pegel von Musik und Effekten, die nach der Trennung wieder in den Center gegeben werden (−40 bis 0 dB, Standard <strong>−12 dB</strong>). −8 dB klingt natürlicher; −20 dB entfernt die Atmosphäre fast ganz aus dem Center. Höher klingt der Center eher wie das Original; niedriger tritt die Stimme deutlicher hervor.</td></tr>
 <tr><td><strong>Klarheits-EQ auf der Stimme</strong></td><td>Senkt die unnötigen tiefen Frequenzen der getrennten Stimme ab und hebt den Bereich von 2 bis 6 kHz an, den Bereich der Verständlichkeit. Standardmäßig aktiv. Der Regler bestimmt die Stärke: 100 % entspricht der Kurve der Audacity-Makros (−12 dB bei 80 Hz, +5 dB bei 3,5 kHz), <strong>50 %</strong> (Standard) wendet die Hälfte an. Verringern Sie ihn, wenn das Ergebnis zu hell klingt. Die in den Center zurückgegebene Atmosphäre wird nicht entzerrt.</td></tr>
@@ -228,6 +229,22 @@
 <p><strong>Um eine Einstellung zu ändern</strong>, klicken Sie auf <strong>Aufräumen</strong>: Die Arbeitsdateien dieses Films werden gelöscht, und die Einstellungen lassen sich wieder ändern, wobei ihre Werte erhalten bleiben. Die Bearbeitung beginnt dann von vorn, einschließlich der Stimmtrennung. Prüfen Sie die Einstellungen daher besser an Ausschnitten, bevor Sie die Bearbeitung starten: Weder „Ausschnitt anhören“ noch „Ausschnitt exportieren“ sperrt etwas.</p>
 <p>Ein mit einer älteren Version des Programms begonnener Film wird erst ab dem nächsten „Export starten“ gesperrt: Seine anfänglichen Einstellungen wurden nicht aufbewahrt.</p>
 
+<h3>3.8 Namen und Sprachen der Spuren</h3>
+<p>Die Schaltfläche <strong>Spurnamen…</strong> rechts neben dem Dateiformat öffnet ein Fenster mit allen Spuren: Bild, neue Spur mit den verstärkten Stimmen, ursprüngliche Tonspuren und Untertitel. Für jede können Sie ändern:</p>
+<ul>
+<li><strong>den Namen</strong>, den Abspielgeräte in ihren Menüs anzeigen, zum Beispiel „Deutsch“, „Originalton“ oder „Kommentar des Regisseurs“. Ein leeres Feld ergibt eine Spur ohne Namen; so lässt sich ein unnützer Name entfernen;</li>
+<li><strong>die Sprache</strong>, nach der viele Abspielgeräte Ton und Untertitel selbst auswählen. Unter Linux können Sie in der geöffneten Liste den Anfang ihres Namens eingeben und sie dann anklicken.</li>
+</ul>
+<p>Der Originalfilm wird nie verändert: Nur die Ausgabedatei trägt diese Namen, auch der exportierte Ausschnitt. Spuren, die wegen des Formats oder Ihrer Einstellungen nicht in die Ausgabedatei gelangen, sind ausgegraut. Wenn Sie die Sprache von Untertiteln ändern, ändert das nicht, welche das Programm als erzwungene Untertitel auswählt.</p>
+<p>Die Namen berühren den Ton nicht: Sie können sie auch bei gesperrten Einstellungen (§3.7) ändern und den Export dann erneut starten, ohne die Stimmen noch einmal zu trennen. Sie gehören zu jedem einzelnen Film und werden mit seinen Arbeitsdateien aufbewahrt, sobald seine Bearbeitung beginnt. <strong>Ursprüngliche Namen wiederherstellen</strong> bringt die des Films zurück. Den Namen, den die neue Spur bei allen Filmen erhält, wählen Sie in den erweiterten Einstellungen (§3.3).</p>
+<table>
+<tr><th>Dateiformat</th><th>Namen</th><th>Sprachen</th></tr>
+<tr><td><strong>MKV</strong>, <strong>MKA</strong></td><td>Bleiben erhalten.</td><td>Bleiben erhalten.</td></tr>
+<tr><td><strong>MP4</strong></td><td>Bleiben erhalten, aber manche Abspielgeräte zeigen sie nicht an.</td><td>Bleiben erhalten.</td></tr>
+<tr><td><strong>MOV</strong></td><td>Bleiben erhalten, aber manche Abspielgeräte zeigen sie nicht an.</td><td>Bleiben erhalten, bis auf einige, die dieses Format nicht kennt, etwa Galicisch.</td></tr>
+<tr><td><strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong>, <strong>MP3</strong></td><td>Kein Spurname: Im Fenster lassen sie sich nicht ändern.</td><td>Die der bearbeiteten Spur, sofern das Format es zulässt.</td></tr>
+</table>
+
 <h2>4. Die Bearbeitung im Einzelnen</h2>
 <table>
 <tr><th>Schritt</th><th>Was geschieht</th></tr>
@@ -273,6 +290,7 @@
 <pre><code>boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB]
              [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1]
              [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
+             [--track-name SPUR=NAME] [--track-language SPUR=CODE]
              [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEKUNDEN] [--export-excerpt SEKUNDEN]
              [--excerpt-length SEKUNDEN] [--language en|fr|de|es]
@@ -288,6 +306,8 @@
 <tr><td><code>--codec</code></td><td>ac3 (Standard), eac3 oder flac.</td></tr>
 <tr><td><code>--bitrate</code></td><td>source (Standard: wie die bearbeitete Spur), 640 oder 448 (kb/s).</td></tr>
 <tr><td><code>--subtitles</code></td><td>forced (Standard: erzwungene Untertitel zuerst und standardmäßig angezeigt, die anderen bleiben), forced-only (die anderen werden entfernt) oder unchanged (unverändert kopiert).</td></tr>
+<tr><td><code>--track-name SPUR=NAME</code></td><td>Ändert den Namen einer Spur der Ausgabedatei (§3.8). SPUR ist <code>new</code> (die neue Spur), <code>video:1</code>, <code>audio:2</code> oder <code>subtitle:1</code>. Die Option kann wiederholt werden; nichts nach dem Zeichen = entfernt den Namen.</td></tr>
+<tr><td><code>--track-language SPUR=CODE</code></td><td>Ändert die Sprache einer Spur, mit ihrem dreistelligen Code: <code>ger</code>, <code>eng</code>, <code>fre</code>, <code>spa</code>…</td></tr>
 <tr><td><code>--cpu</code></td><td>Verwendet die Grafikkarte nicht.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (Standard: Geschwindigkeitstest auf der Grafikkarte), fp32, fp16 oder fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Erzeugt nur einen Ausschnitt ab S Sekunden zum Anhören (zwei WAV-Dateien: Original und bearbeitet).</td></tr>
@@ -299,7 +319,8 @@
 <p>In der Kommandozeile behalten die übrigen Einstellungen ihre Standardwerte, und ein Rückfall auf den Prozessor wird ohne Rückfrage im Protokoll gemeldet.</p>
 <p>Beispiel:</p>
 <pre><code>boost-voices --cli "Ballerina (2025).mkv" --ambiance -10 --codec eac3
-boost-voices --cli "Konzert.wav" --format mp3 --channels stereo</code></pre>
+boost-voices --cli "Konzert.wav" --format mp3 --channels stereo
+boost-voices --cli "Film.mkv" --track-name "audio:1=Originalton" --track-language audio:1=eng</code></pre>
 
 <h2>7. Ausgabedateien und Arbeitsdateien</h2>
 <table>

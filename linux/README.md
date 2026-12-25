@@ -37,6 +37,7 @@ The model is shipped in fp32 and in fp16. In automatic mode (the default, *☰ �
 boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance -12] [--overlap 4]
              [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1]
              [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
+             [--track-name TRACK=NAME] [--track-language TRACK=CODE]
              [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS]
              [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]
 boost-voices [FILM]          # opens the window, on that film
@@ -44,6 +45,8 @@ boost-voices --version
 ```
 
 The extension given to `--out` decides the format of the file; without `--out`, `--format` does.
+
+`--track-name` and `--track-language` change the name and the language of a track of the output file: `new` (the new track), `video:1`, `audio:2`, `subtitle:1`… Example: `--track-name "audio:1=Original" --track-language audio:1=eng`.
 
 ## Building from source
 

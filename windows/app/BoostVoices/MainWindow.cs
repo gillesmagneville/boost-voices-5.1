@@ -43,6 +43,10 @@ public sealed partial class MainWindow : Window
     private string _lastDefaultOutput = "";
     private (string Original, string Processed)? _excerpt;
 
+    // The names and languages of tracks changed for this film, as the engine
+    // reads them (engine/src/tracks.rs).
+    private System.Text.Json.Nodes.JsonArray _trackEdits = [];
+
     // The last file written for this film, an excerpt or the whole film.
     private string? _written;
 
@@ -94,6 +98,7 @@ public sealed partial class MainWindow : Window
     private readonly ComboBox _fileFormat = new() { MinWidth = 160 };
     private readonly TextBlock _formatNote = Ui.Text("");
     private bool _showingFormat;
+    private readonly Button _trackNames = new();
     private readonly ComboBox _channels;
     private readonly ComboBox _codec;
     private readonly ComboBox _bitrate;
@@ -120,6 +125,7 @@ public sealed partial class MainWindow : Window
     private Button? _chooseOutput;
     private TextBlock? _formatLabel;
     private Border? _formatArea;
+    private Border? _trackNamesArea;
     private bool _wide = true;
     private double _thirdColumnShare = 1;
     private double _widthForThreeColumns = double.PositiveInfinity;
@@ -451,11 +457,17 @@ public sealed partial class MainWindow : Window
         _formatNote.Visibility = Visibility.Collapsed;
         Ui.Place(_files, formatLabel, row: 1, column: 3);
         Ui.Place(_files, formatArea, row: 1, column: 4);
+        _trackNames.Content = _t.T("Track names…");
+        _trackNames.Click += async (_, _) => await OpenTrackNamesAsync();
+        Tip(_t.T("Changes the name and the language of each track of the output file: picture, sound, subtitles. They do not touch the sound: they can still be changed when the settings are locked."), _trackNames);
+        var trackNamesArea = WithTip(_trackNames);
+        Ui.Place(_files, trackNamesArea, row: 1, column: 5);
         Ui.Place(_files, _formatNote, row: 2, column: 1, columnSpan: 5);
         _chooseOutput = chooseOutput;
         _outputLabel = outputLabel;
         _formatLabel = formatLabel;
         _formatArea = formatArea;
+        _trackNamesArea = trackNamesArea;
         form.Children.Add(_files);
 
         // For screen readers: the label beside a field is not its name.
@@ -816,6 +828,7 @@ public sealed partial class MainWindow : Window
         Put(_chooseOutput, wide ? 1 : 2, wide ? 2 : 5);
         Put(_formatLabel, wide ? 1 : 3, wide ? 3 : 0);
         Put(_formatArea, wide ? 1 : 3, wide ? 4 : 1, wide ? 1 : 4);
+        Put(_trackNamesArea, wide ? 1 : 3, 5);
         Put(_formatNote, wide ? 2 : 4, 1, 5);
 
         Grid.SetRow(_thirdColumn, wide ? 0 : 1);
@@ -1051,6 +1064,8 @@ public sealed partial class MainWindow : Window
             _track.Items.Add(track.Description);
         }
         _track.SelectedIndex = Math.Max(0, probe.FirstUsable);
+        // Those of the last processing of this film.
+        _trackEdits = (System.Text.Json.Nodes.JsonArray?)probe.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.TrackEdits.DeepClone() ?? [];
         _duration.Text = _t.T("Duration {d}", ("d", probe.DurationText));
         LimitExcerptStart();
         _excerptStart.Value = Math.Min(_excerptStart.Maximum, probe.Duration / 3);
@@ -1274,6 +1289,7 @@ public sealed partial class MainWindow : Window
         _export.IsEnabled = ready;
         _listen.IsEnabled = ready;
         _exportExcerpt.IsEnabled = ready;
+        _trackNames.IsEnabled = ready;
         _clean.IsEnabled = _probe is not null && idle;
         _stop.IsEnabled = Busy;
         _showResult.IsEnabled = File.Exists(ResultFile);
@@ -1318,6 +1334,41 @@ public sealed partial class MainWindow : Window
         await StartTaskAsync(command, bitrate);
     }
 
+    /// <summary>Gives the engine the names of the tracks; deleted when the window closes.</summary>
+    private static string TrackEditsFile => Path.Combine(Path.GetTempPath(), $"boost-voices-tracks-{Environment.ProcessId}.json");
+
+    /// <summary>
+    /// The arguments of <paramref name="command"/> on this film: the track,
+    /// the settings, the output file and the names of the tracks.
+    /// </summary>
+    private List<string> FilmArguments(string command, string film)
+    {
+        var arguments = new List<string>
+        {
+            command, film, "--track", (_track.SelectedIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--language", _t.Language,
+        };
+        if (_settings.File is { } file && File.Exists(file))
+        {
+            arguments.AddRange(["--settings", file]);
+        }
+        if (_output.Text.Trim() is { Length: > 0 } output)
+        {
+            arguments.AddRange(["--out", output]);
+        }
+        try
+        {
+            File.WriteAllText(TrackEditsFile, _trackEdits.ToJsonString());
+            arguments.AddRange(["--track-edits", TrackEditsFile]);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Never lost in silence: the names would be the original ones.
+            AppendLog($"{_t.T("ERROR:")} {e.Message}");
+        }
+        return arguments;
+    }
+
     /// <summary>
     /// Starts the engine for <paramref name="command"/> (preview,
     /// export-excerpt, export, clean) on the film and track of the form, with the current
@@ -1340,22 +1391,10 @@ public sealed partial class MainWindow : Window
             }
         }
         SaveControls();
-        var arguments = new List<string>
-        {
-            command, film, "--track", (_track.SelectedIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
-            "--language", _t.Language,
-        };
-        if (_settings.File is { } file && File.Exists(file))
-        {
-            arguments.AddRange(["--settings", file]);
-        }
+        var arguments = FilmArguments(command, film);
         if (bitrate is not null)
         {
             arguments.AddRange(["--bitrate", bitrate]);
-        }
-        if (command is "export" or "export-excerpt" or "preview" && _output.Text.Trim() is { Length: > 0 } output)
-        {
-            arguments.AddRange(["--out", output]);
         }
         if (command is "preview" or "export-excerpt")
         {
@@ -1785,5 +1824,13 @@ public sealed partial class MainWindow : Window
         _logsWindow?.Close();
         _run?.Kill();
         SaveControls();
+        try
+        {
+            File.Delete(TrackEditsFile);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A small file left in the temporary folder.
+        }
     }
 }

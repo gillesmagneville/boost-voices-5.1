@@ -95,6 +95,27 @@ try {
     Invoke-Button (Find $window 'Button' 'Cancel')
     Start-Sleep -Seconds 1
 
+    # The names of the tracks are not locked, and are kept by the window.
+    function Open-TrackNames {
+        Invoke-Button (Find $window 'Button' 'Track names…')
+        $field = Find $window 'Edit' 'New track*'
+        Start-Sleep -Seconds 1
+        $field.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    }
+    $name = Open-TrackNames
+    Check "the name of the new track is shown ($($name.Current.Value))" ($name.Current.Value -eq '5.1 boosted voices')
+    $name.SetValue('My voices')
+    Save-Screen 'lock-track-names'
+    Invoke-Button (Find $window 'Button' 'OK')
+    Start-Sleep -Seconds 1
+    $name = Open-TrackNames
+    Check "the new name is kept ($($name.Current.Value))" ($name.Current.Value -eq 'My voices')
+    Invoke-Button (Find $window 'Button' 'Restore the original names')
+    Start-Sleep -Milliseconds 500
+    Check 'the original name comes back' ($name.Current.Value -eq '5.1 boosted voices')
+    Invoke-Button (Find $window 'Button' 'Cancel')
+    Start-Sleep -Seconds 1
+
     # The format of the file is not locked; MP3 is stereo and leaves no choice.
     $formats = Find $window 'ComboBox' 'File format'
     Check 'the format of the file is not locked' $formats.Current.IsEnabled
