@@ -91,6 +91,8 @@ if (!string.IsNullOrEmpty(enginePath))
     var engine = new EngineRunner(EngineCommand.Default());
     var info = engine.Run(["info"]).First<EngineInfo>();
     Check("engine info", info is not null && info.Version.Length > 0 && info.Defaults.ContainsKey("final_db") && info.List("channels").Count == 6);
+    Check("the engine gives the model it uses, not as a setting", info!.Model.EndsWith("bandit.onnx", StringComparison.Ordinal) && !info.Settings.ContainsKey("model_path"));
+    Check("the engine gives the default work folder", info.Defaults["work_dir"]?.GetValue<string>() is { Length: > 0 });
     foreach (var language in new[] { "fr", "de", "es" })
     {
         var t = Translator.Load(engine, language);

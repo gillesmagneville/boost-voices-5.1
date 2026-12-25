@@ -41,6 +41,10 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
         Values[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s
         : Defaults[name] is JsonValue dv && dv.TryGetValue<string>(out var ds) ? ds : "";
 
+    /// <summary>The program's own value of <paramref name="name"/>, whatever the user chose.</summary>
+    public string DefaultText(string name) =>
+        Defaults[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+
     public void SetText(string name, string value) => Values[name] = value;
 
     /// <summary>The final level of channel <paramref name="index"/> (0 to 5), in dB.</summary>

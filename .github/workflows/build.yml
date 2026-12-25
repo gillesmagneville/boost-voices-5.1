@@ -337,6 +337,21 @@ jobs:
           Stop-Process -Id $window.Id -Force
           if ((Test-Path $log) -and (Get-Content $log -Raw).Trim()) { Get-Content $log; Write-Host "::error::the window logged an unhandled error"; exit 1 }
 
+      # Every advanced setting shows its tooltip and fits in its window.
+      - name: Check the advanced settings
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File tools\check-advanced-settings.ps1 -App dist\boost-voices\BoostVoices.exe -Screenshots screenshots
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: windows/screenshots
+          retention-days: 1
+          if-no-files-found: ignore
+
       # Only when a step above failed: the errors Windows itself recorded.
       - name: Show the errors recorded by Windows
         if: failure()

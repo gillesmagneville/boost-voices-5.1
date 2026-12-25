@@ -237,8 +237,13 @@ fn db_scale(min: f64, max: f64, step: f64, value: f64, unit: &'static str) -> gt
     s.set_value_pos(gtk::PositionType::Right);
     s.set_hexpand(true);
     s.set_width_request(120);
-    s.set_digits(if step < 1.0 { 1 } else { 0 });
-    s.set_format_value_func(move |_, v| format!("{v:.1} {unit}"));
+    let digits = match step {
+        s if s < 0.1 => 2,
+        s if s < 1.0 => 1,
+        _ => 0,
+    };
+    s.set_digits(digits);
+    s.set_format_value_func(move |_, v| format!("{v:.0$} {unit}", digits as usize));
     s
 }
 
@@ -448,7 +453,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             &tf("{name}:", &[("name", name)]),
             &sc,
             t(
-                "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged.",
+                "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged. Above 0 dB the channel is made louder; a safety limiter then keeps it from clipping, but loud scenes may sound crushed.",
             ),
         );
         finals.push(sc);
@@ -574,7 +579,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let stop = gtk::Button::with_label(t("Stop"));
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
-    advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder.")));
+    advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track, work folder, and where the separation model is.")));
     let results = gtk::Button::with_label(t("Show the result"));
     results.set_tooltip_text(Some(t(
         "Opens the folder of the file produced by the last export.",
@@ -1590,7 +1595,7 @@ fn stop_player(a: &App) {
 /// typed while the search has the results selected goes to the search.
 #[allow(deprecated)]
 fn file_chooser(
-    parent: &gtk::ApplicationWindow,
+    parent: &impl IsA<gtk::Window>,
     title: &str,
     action: gtk::FileChooserAction,
     accept: &str,
@@ -2063,6 +2068,33 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
 }
 
+/// Lets the user choose a folder, shown in `field`; starts in the current one
+/// (or in its closest parent that exists: it is only created when used).
+#[allow(deprecated)]
+fn choose_folder(parent: &gtk::Window, field: &gtk::Entry) {
+    let dlg = file_chooser(
+        parent,
+        t("Choose the work folder"),
+        gtk::FileChooserAction::SelectFolder,
+        t("Choose the work folder"),
+    );
+    let current = PathBuf::from(field.text().to_string());
+    if let Some(d) = current.ancestors().find(|d| d.is_dir()) {
+        let _ = dlg.set_current_folder(Some(&gio::File::for_path(d)));
+    }
+    let field = field.clone();
+    dlg.connect_response(move |d, r| {
+        let path = (r == gtk::ResponseType::Accept)
+            .then(|| d.file().and_then(|f| f.path()))
+            .flatten();
+        d.destroy();
+        if let Some(p) = path {
+            field.set_text(&p.to_string_lossy());
+        }
+    });
+    dlg.present();
+}
+
 fn advanced_dialog(a: &App) {
     read_settings(a);
     let s = a.1.borrow().settings.clone();
@@ -2070,7 +2102,7 @@ fn advanced_dialog(a: &App) {
         .title(t("Advanced settings"))
         .transient_for(&a.0.window)
         .modal(true)
-        .default_width(620)
+        .default_width(960)
         .build();
     let g = gtk::Grid::builder()
         .row_spacing(6)
@@ -2080,84 +2112,109 @@ fn advanced_dialog(a: &App) {
         .margin_start(16)
         .margin_end(16)
         .build();
-    let mut r = 0;
-    let mut add = |text: &str, w: &gtk::Widget, tip_text: &str| {
+    let r = std::cell::Cell::new(0);
+    let section = |text: &str| {
+        g.attach(&title(text), 0, r.get(), 2, 1);
+        r.set(r.get() + 1);
+    };
+    let add = |text: &str, w: &gtk::Widget, tip_text: &str| {
         let l = label(text);
         tip(&[l.upcast_ref(), w], tip_text);
-        g.attach(&l, 0, r, 1, 1);
-        g.attach(w, 1, r, 1, 1);
-        r += 1;
+        g.attach(&l, 0, r.get(), 1, 1);
+        g.attach(w, 1, r.get(), 1, 1);
+        r.set(r.get() + 1);
     };
+    section(t("Voice (when “Even voice level” is ticked)"));
     let l1 = db_scale(-40.0, -10.0, 0.5, s.loudness1_lufs as f64, "LUFS");
     add(
         t("Voice loudness before compression:"),
         l1.upcast_ref(),
-        t("Voice loudness aimed at before the compressor (average over the whole film)."),
+        t(
+            "Average loudness given to the voice before the compressor. Higher: the voice is compressed more, its level is more even. Lower: it is compressed less. Original value: −23 LUFS.",
+        ),
     );
     let ct = db_scale(-60.0, 0.0, 0.5, s.comp_threshold_db as f64, "dB");
     add(
         t("Compressor threshold:"),
         ct.upcast_ref(),
-        t("Level above which the compressor reduces the voice."),
+        t(
+            "Level above which the compressor holds the voice back. Lower: quiet and loud lines come closer together. Higher: only the loudest lines are held back. Original value: −30 dB.",
+        ),
     );
     let cr = db_scale(1.0, 10.0, 0.1, s.comp_ratio as f64, ": 1");
     add(
         t("Compression ratio:"),
         cr.upcast_ref(),
         t(
-            "How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.",
+            "How strongly the voice is held back above the threshold: at 3 : 1, a line 3 dB louder comes out only 1 dB louder. 1 : 1 = no compression; very high, the voice loses its natural variations. Original value: 3 : 1.",
         ),
     );
     let ca = db_scale(1.0, 100.0, 1.0, s.comp_attack_ms as f64, "ms");
     add(
         t("Attack:"),
         ca.upcast_ref(),
-        t("How fast the compressor reacts when the voice gets louder."),
+        t(
+            "Time the compressor takes to react when the voice gets louder. Shorter: shouts are held back at once, but words can sound dull. Longer: words keep their bite, but the start of a shout gets through. Original value: 15 ms.",
+        ),
     );
     let crl = db_scale(20.0, 1000.0, 10.0, s.comp_release_ms as f64, "ms");
     add(
         t("Release:"),
         crl.upcast_ref(),
-        t("How fast the compressor lets go when the voice gets quieter."),
+        t(
+            "Time the compressor takes to let go when the voice gets quieter. Too short: the level wavers between words. Too long: a quiet line right after a shout stays too quiet. Original value: 250 ms.",
+        ),
     );
     let l2 = db_scale(-40.0, -10.0, 0.5, s.loudness2_lufs as f64, "LUFS");
     add(
         t("Final voice loudness:"),
         l2.upcast_ref(),
-        t("Voice loudness aimed at after the compressor."),
+        t(
+            "Average loudness given to the voice after the compressor: the main setting for the volume of the dialogue. Raise it by 1 or 2 dB if the voices are still too quiet, lower it if they are too loud. Original value: −18 LUFS.",
+        ),
     );
     let vl = db_scale(-12.0, 0.0, 0.5, s.voice_limit_db as f64, "dB");
     add(
         t("Voice limiter threshold:"),
         vl.upcast_ref(),
         t(
-            "Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.",
+            "Voice peaks above this level are held back; the whole voice is then moved so that this level becomes the “Voice peak level”. Lower: a louder, denser voice, crushed if too low. Original value: −3 dB.",
         ),
     );
     let vc = db_scale(-6.0, 0.0, 0.1, s.voice_ceiling_db as f64, "dB");
     add(
         t("Voice peak level:"),
         vc.upcast_ref(),
-        t("Highest peak of the processed voice."),
+        t(
+            "Highest peak of the processed voice. The whole voice moves with it: 1 dB lower here makes the dialogue 1 dB quieter. Original value: −1 dB.",
+        ),
     );
+    section(t("Ducking (when “Enable ducking” is ticked)"));
     let mp = db_scale(0.2, 5.0, 0.1, s.duck_max_pause as f64, "s");
     add(
         t("Ducking: longest pause within dialogue:"),
         mp.upcast_ref(),
-        t("Silences between lines shorter than this do not raise the ambiance again."),
+        t(
+            "Longest silence between two lines during which the ambiance stays lowered. Longer: it stays low through the whole conversation. Shorter: it comes back up in each pause and may seem to pump. Original value: 1.5 s.",
+        ),
     );
     let fd = db_scale(0.0, 2.0, 0.05, s.duck_fade_down as f64, "s");
     add(
         t("Ducking: fade-down time:"),
         fd.upcast_ref(),
-        t("Time taken to lower the ambiance when speech starts."),
+        t(
+            "Time the ambiance takes to go down, just before the first word. Shorter: a more abrupt drop. Longer: a gentler drop, which starts earlier. Original value: 0.4 s.",
+        ),
     );
     let fu = db_scale(0.0, 2.0, 0.05, s.duck_fade_up as f64, "s");
     add(
         t("Ducking: fade-up time:"),
         fu.upcast_ref(),
-        t("Time taken to raise the ambiance again after the speech."),
+        t(
+            "Time the ambiance takes to come back up after the last word. Shorter: a more abrupt return. Longer: a gentler, less noticeable one. Original value: 0.5 s.",
+        ),
     );
+    section(t("New track and folders"));
     let title_e = gtk::Entry::builder()
         .text(s.track_title())
         .hexpand(true)
@@ -2165,17 +2222,55 @@ fn advanced_dialog(a: &App) {
     add(
         t("Name of the new track:"),
         title_e.upcast_ref(),
-        t("Name of the new audio track, shown by players."),
+        t(
+            "Name of the new audio track, shown in the audio menu of players. If you empty this field, the program's own name is used again.",
+        ),
     );
+    // Chosen in a dialog, never typed: the field only shows the folder.
     let work_e = gtk::Entry::builder()
         .text(s.work_dir.to_string_lossy().as_ref())
+        .editable(false)
+        .hexpand(true)
+        .build();
+    let work_btn = gtk::Button::with_label(t("Choose…"));
+    let work_default = gtk::Button::with_label(t("Default folder"));
+    let work_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    work_row.append(&work_e);
+    work_row.append(&work_btn);
+    work_row.append(&work_default);
+    add(
+        t("Work folder:"),
+        work_row.upcast_ref(),
+        t(
+            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
+        ),
+    );
+    work_btn.set_tooltip_text(Some(t("Opens a window to choose the work folder.")));
+    work_default.set_tooltip_text(Some(t(
+        "Goes back to the work folder the program uses when none is chosen.",
+    )));
+    {
+        let work_e = work_e.clone();
+        let win = win.clone();
+        work_btn.connect_clicked(move |_| choose_folder(&win, &work_e));
+    }
+    {
+        let work_e = work_e.clone();
+        work_default.connect_clicked(move |_| {
+            work_e.set_text(&crate::settings::default_work_dir().to_string_lossy());
+        });
+    }
+    // For information: the model is the one supplied with the program.
+    let model_e = gtk::Entry::builder()
+        .text(s.model_path.to_string_lossy().as_ref())
+        .editable(false)
         .hexpand(true)
         .build();
     add(
-        t("Work folder:"),
-        work_e.upcast_ref(),
+        t("Separation model:"),
+        model_e.upcast_ref(),
         t(
-            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
+            "The separation model used, supplied with the program. For information only: it cannot be changed. Its fp16 variants are in the same folder.",
         ),
     );
     let ok = gtk::Button::with_label(t("OK"));
@@ -2185,8 +2280,20 @@ fn advanced_dialog(a: &App) {
     bb.set_halign(gtk::Align::End);
     bb.append(&cancel);
     bb.append(&ok);
-    g.attach(&bb, 0, r, 2, 1);
-    win.set_child(Some(&g));
+    // The settings scroll on a small screen; the buttons stay visible.
+    let scroll = gtk::ScrolledWindow::builder()
+        .child(&g)
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_height(true)
+        .vexpand(true)
+        .build();
+    bb.set_margin_top(10);
+    bb.set_margin_bottom(16);
+    bb.set_margin_end(16);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    content.append(&scroll);
+    content.append(&bb);
+    win.set_child(Some(&content));
     {
         let w2 = win.clone();
         cancel.connect_clicked(move |_| w2.close());

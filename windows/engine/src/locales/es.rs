@@ -847,8 +847,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Nivel de la voz separada a partir del cual se considera que se habla. Bájelo si se pierden frases débiles; súbalo si el ambiente baja sin que nadie hable.",
     ),
     (
-        "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged.",
-        "Nivel de este canal en la pista final, aplicado después de todos los efectos (ducking, limitador). 0 dB = sin cambio.",
+        "Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged. Above 0 dB the channel is made louder; a safety limiter then keeps it from clipping, but loud scenes may sound crushed.",
+        "Nivel de este canal en la pista final, aplicado después de todos los efectos (ducking, limitador). 0 dB = sin cambios. Por encima de 0 dB el canal se refuerza; un limitador de seguridad evita entonces la saturación, pero las escenas fuertes pueden sonar aplastadas.",
     ),
     (
         "Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips.",
@@ -895,8 +895,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Detiene el procesamiento en curso. Una separación de voces interrumpida continúa donde se quedó la próxima vez.",
     ),
     (
-        "Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder.",
-        "Ajustes más finos: sonoridad y compresor de la voz, tiempos del ducking, nombre de la nueva pista y carpeta de trabajo.",
+        "Finer settings: voice loudness and compressor, ducking timings, name of the new track, work folder, and where the separation model is.",
+        "Ajustes más finos: sonoridad y compresor de la voz, tiempos del ducking, nombre de la nueva pista, carpeta de trabajo y ubicación del modelo de separación.",
     ),
     (
         "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences and the work folder are kept).",
@@ -919,52 +919,52 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Formato numérico que usa el modelo de separación en la tarjeta gráfica. Automático elige el más rápido para este ordenador.",
     ),
     (
-        "Voice loudness aimed at before the compressor (average over the whole film).",
-        "Sonoridad buscada para la voz antes del compresor (media de toda la película).",
+        "Average loudness given to the voice before the compressor. Higher: the voice is compressed more, its level is more even. Lower: it is compressed less. Original value: −23 LUFS.",
+        "Sonoridad media que se da a la voz antes del compresor. Más alta: la voz se comprime más y su nivel es más uniforme. Más baja: se comprime menos. Valor original: −23 LUFS.",
     ),
     (
-        "Level above which the compressor reduces the voice.",
-        "Nivel a partir del cual el compresor reduce la voz.",
+        "Level above which the compressor holds the voice back. Lower: quiet and loud lines come closer together. Higher: only the loudest lines are held back. Original value: −30 dB.",
+        "Nivel a partir del cual el compresor contiene la voz. Más bajo: las frases débiles y fuertes se acercan. Más alto: solo se contienen las más fuertes. Valor original: −30 dB.",
     ),
     (
-        "How strongly the voice is compressed above the threshold: at 3 : 1, 3 dB more in gives 1 dB more out.",
-        "Fuerza de la compresión por encima del umbral: a 3 : 1, 3 dB más de entrada dan 1 dB más de salida.",
+        "How strongly the voice is held back above the threshold: at 3 : 1, a line 3 dB louder comes out only 1 dB louder. 1 : 1 = no compression; very high, the voice loses its natural variations. Original value: 3 : 1.",
+        "Fuerza con la que se contiene la voz por encima del umbral: a 3 : 1, una frase 3 dB más fuerte sale solo 1 dB más fuerte. 1 : 1 = sin compresión; muy alta, la voz pierde sus matices naturales. Valor original: 3 : 1.",
     ),
     (
-        "How fast the compressor reacts when the voice gets louder.",
-        "Rapidez con la que reacciona el compresor cuando la voz sube.",
+        "Time the compressor takes to react when the voice gets louder. Shorter: shouts are held back at once, but words can sound dull. Longer: words keep their bite, but the start of a shout gets through. Original value: 15 ms.",
+        "Tiempo que tarda el compresor en reaccionar cuando la voz sube. Más corto: los gritos se contienen enseguida, pero las palabras pueden sonar apagadas. Más largo: las palabras siguen nítidas, pero pasa el inicio de un grito. Valor original: 15 ms.",
     ),
     (
-        "How fast the compressor lets go when the voice gets quieter.",
-        "Rapidez con la que el compresor suelta cuando la voz baja.",
+        "Time the compressor takes to let go when the voice gets quieter. Too short: the level wavers between words. Too long: a quiet line right after a shout stays too quiet. Original value: 250 ms.",
+        "Tiempo que tarda el compresor en soltar la voz cuando esta baja. Demasiado corto: el nivel oscila entre las palabras. Demasiado largo: una frase débil justo después de un grito queda demasiado débil. Valor original: 250 ms.",
     ),
     (
-        "Voice loudness aimed at after the compressor.",
-        "Sonoridad buscada para la voz después del compresor.",
+        "Average loudness given to the voice after the compressor: the main setting for the volume of the dialogue. Raise it by 1 or 2 dB if the voices are still too quiet, lower it if they are too loud. Original value: −18 LUFS.",
+        "Sonoridad media que se da a la voz después del compresor: es el ajuste principal del volumen de los diálogos. Súbala 1 o 2 dB si las voces siguen siendo débiles, bájela si son demasiado fuertes. Valor original: −18 LUFS.",
     ),
     (
-        "Voice peaks above this level are held back by the limiter; the voice is then raised so that its peaks reach the “Voice peak level”.",
-        "Los picos de la voz por encima de este nivel los contiene el limitador; después se sube la voz para que sus picos alcancen el «Nivel de pico de la voz».",
+        "Voice peaks above this level are held back; the whole voice is then moved so that this level becomes the “Voice peak level”. Lower: a louder, denser voice, crushed if too low. Original value: −3 dB.",
+        "Los picos de la voz por encima de este nivel se contienen; después se desplaza toda la voz para que este nivel pase a ser el «Nivel de pico de la voz». Más bajo: voz más fuerte y densa, aplastada si es demasiado bajo. Valor original: −3 dB.",
     ),
     (
-        "Highest peak of the processed voice.",
-        "Pico máximo de la voz procesada.",
+        "Highest peak of the processed voice. The whole voice moves with it: 1 dB lower here makes the dialogue 1 dB quieter. Original value: −1 dB.",
+        "Pico más alto de la voz procesada. Toda la voz sigue este ajuste: 1 dB menos aquí baja los diálogos 1 dB. Valor original: −1 dB.",
     ),
     (
-        "Silences between lines shorter than this do not raise the ambiance again.",
-        "Los silencios entre frases más cortos que esto no vuelven a subir el ambiente.",
+        "Longest silence between two lines during which the ambiance stays lowered. Longer: it stays low through the whole conversation. Shorter: it comes back up in each pause and may seem to pump. Original value: 1.5 s.",
+        "Silencio más largo entre dos frases durante el cual el ambiente sigue bajado. Más largo: sigue bajo durante toda la conversación. Más corto: vuelve a subir en cada pausa y puede parecer que «bombea». Valor original: 1,5 s.",
     ),
     (
-        "Time taken to lower the ambiance when speech starts.",
-        "Tiempo que se tarda en bajar el ambiente cuando empieza el habla.",
+        "Time the ambiance takes to go down, just before the first word. Shorter: a more abrupt drop. Longer: a gentler drop, which starts earlier. Original value: 0.4 s.",
+        "Tiempo que tarda el ambiente en bajar, justo antes de la primera palabra. Más corto: bajada más brusca. Más largo: bajada más suave, que empieza antes. Valor original: 0,4 s.",
     ),
     (
-        "Time taken to raise the ambiance again after the speech.",
-        "Tiempo que se tarda en volver a subir el ambiente después del habla.",
+        "Time the ambiance takes to come back up after the last word. Shorter: a more abrupt return. Longer: a gentler, less noticeable one. Original value: 0.5 s.",
+        "Tiempo que tarda el ambiente en volver a subir después de la última palabra. Más corto: vuelta más brusca. Más largo: vuelta más suave, que se nota menos. Valor original: 0,5 s.",
     ),
     (
-        "Name of the new audio track, shown by players.",
-        "Nombre de la nueva pista de audio, que muestran los reproductores.",
+        "Name of the new audio track, shown in the audio menu of players. If you empty this field, the program's own name is used again.",
+        "Nombre de la nueva pista de audio, que aparece en el menú de audio de los reproductores. Si vacía este campo, se vuelve a usar el nombre previsto por el programa.",
     ),
     (
         "The model {old}, saved in the settings by an earlier version, is no longer used: the program uses the one supplied with it ({new}).",
@@ -975,8 +975,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "No se encontraron las variantes fp16 del modelo junto a {file}: sin prueba de velocidad, se usa el modelo fp32.",
     ),
     (
-        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",
-        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película).",
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
+        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película). Elija un disco con espacio suficiente. Tras un cambio, las películas ya preparadas deben separarse de nuevo.",
     ),
     (
         "Bit rate:",
@@ -1072,5 +1072,45 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "My settings",
         "Mis ajustes",
+    ),
+    (
+        "Choose the work folder",
+        "Elegir la carpeta de trabajo",
+    ),
+    (
+        "Opens a window to choose the work folder.",
+        "Abre una ventana para elegir la carpeta de trabajo.",
+    ),
+    (
+        "Default folder",
+        "Carpeta predeterminada",
+    ),
+    (
+        "Goes back to the work folder the program uses when none is chosen.",
+        "Vuelve a la carpeta de trabajo que usa el programa cuando no se elige ninguna.",
+    ),
+    (
+        "Separation model:",
+        "Modelo de separación:",
+    ),
+    (
+        "The separation model used, supplied with the program. For information only: it cannot be changed. Its fp16 variants are in the same folder.",
+        "El modelo de separación utilizado, suministrado con el programa. Solo a título informativo: no se puede cambiar. Sus variantes fp16 están en la misma carpeta.",
+    ),
+    (
+        "Voice (when “Even voice level” is ticked)",
+        "Voz (si «Nivel de voz uniforme» está marcado)",
+    ),
+    (
+        "Ducking (when “Enable ducking” is ticked)",
+        "Ducking (si «Activar el ducking» está marcado)",
+    ),
+    (
+        "New track and folders",
+        "Nueva pista y carpetas",
+    ),
+    (
+        "The folder window could not be opened ({err}).",
+        "No se pudo abrir la ventana de selección de carpeta ({err}).",
     ),
 ];

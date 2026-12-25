@@ -127,6 +127,8 @@ public sealed record EngineInfo(JsonObject Json) : EngineEvent
     public string? UserDefaultsFile => Str(Json, "user_defaults_file");
     /// <summary>What to say in the log when a saved model path is not used, already translated, or null.</summary>
     public string? ModelNote => Str(Json, "model_note");
+    /// <summary>The separation model used, supplied with the program: shown, never changed.</summary>
+    public string Model => Str(Json, "model") ?? "";
     public string DefaultTrackTitle => Str(Json, "default_track_title") ?? "";
     /// <summary>Result of the last speed test of the graphics card, already translated, or null.</summary>
     public string? SpeedTest => Str(Json, "speed_test");

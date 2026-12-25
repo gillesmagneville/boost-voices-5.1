@@ -444,7 +444,7 @@ public sealed partial class MainWindow : Window
         for (var i = 0; i < 6; i++)
         {
             _finalLevels[i] = SliderRow(right, i + 1, _t.T("{name}:", ("name", names[i])), null, -24, 6, 0.5, "dB",
-                tip: _t.T("Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged."));
+                tip: _t.T("Level of this channel in the final track, applied after every effect (ducking, limiter). 0 dB = unchanged. Above 0 dB the channel is made louder; a safety limiter then keeps it from clipping, but loud scenes may sound crushed."));
         }
         SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS",
             tip: _t.T("Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips."));
@@ -465,22 +465,22 @@ public sealed partial class MainWindow : Window
         var codecLabel = Ui.Text(_t.T("Format:"), wrap: false);
         Tip(_t.T("Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file."), codecLabel, _codec);
         format.Children.Add(codecLabel);
-        format.Children.Add(_codec);
+        format.Children.Add(WithTip(_codec));
         var bitrateLabel = Ui.Text(_t.T("Bit rate:"), wrap: false);
         Tip(_t.T("Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s."), bitrateLabel, _bitrate);
         format.Children.Add(bitrateLabel);
-        format.Children.Add(_bitrate);
+        format.Children.Add(WithTip(_bitrate));
         form.Children.Add(format);
         var qualityLabel = Ui.Text(_t.T("Separation quality:"), wrap: false);
         Tip(_t.T("Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean."), qualityLabel, _quality);
         options.Children.Add(qualityLabel);
-        options.Children.Add(_quality);
+        options.Children.Add(WithTip(_quality));
         _gpu.Content = _t.T("Graphics card");
         Tip(_t.T("Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it."), _gpu);
         _keepOriginal.Content = _t.T("Keep the original audio tracks");
         Tip(_t.T("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one)."), _keepOriginal);
-        options.Children.Add(_gpu);
-        options.Children.Add(_keepOriginal);
+        options.Children.Add(WithTip(_gpu));
+        options.Children.Add(WithTip(_keepOriginal));
         form.Children.Add(options);
 
         // Subtitles: greyed out for a sound file, or when the film has no
@@ -492,8 +492,8 @@ public sealed partial class MainWindow : Window
         _forcedSubtitles.Unchecked += (_, _) => UpdateSubtitles();
         _keepSubtitles.Content = _t.T("Keep the other subtitles");
         Tip(_t.T("Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file."), _keepSubtitles);
-        subtitles.Children.Add(_forcedSubtitles);
-        subtitles.Children.Add(_keepSubtitles);
+        subtitles.Children.Add(WithTip(_forcedSubtitles));
+        subtitles.Children.Add(WithTip(_keepSubtitles));
         subtitles.Children.Add(_subtitlesNote);
         form.Children.Add(subtitles);
 
@@ -517,10 +517,10 @@ public sealed partial class MainWindow : Window
         Ui.Place(excerpt, excerptLabel, row: 0);
         Ui.Place(excerpt, _excerptStart, row: 0, column: 1);
         Ui.Place(excerpt, _excerptTime, row: 0, column: 2);
-        Ui.Place(excerpt, _listen, row: 0, column: 3);
-        Ui.Place(excerpt, _playOriginal, row: 0, column: 4);
-        Ui.Place(excerpt, _playProcessed, row: 0, column: 5);
-        Ui.Place(excerpt, _stopPlaying, row: 0, column: 6);
+        Ui.Place(excerpt, WithTip(_listen), row: 0, column: 3);
+        Ui.Place(excerpt, WithTip(_playOriginal), row: 0, column: 4);
+        Ui.Place(excerpt, WithTip(_playProcessed), row: 0, column: 5);
+        Ui.Place(excerpt, WithTip(_stopPlaying), row: 0, column: 6);
         Ui.Place(_processingTab, excerpt, row: 1);
 
         // Buttons.
@@ -536,7 +536,7 @@ public sealed partial class MainWindow : Window
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
         var advanced = new Button { Content = _t.T("Advanced settings…") };
         advanced.Click += async (_, _) => await OpenAdvancedSettingsAsync();
-        Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder."), advanced);
+        Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track, work folder, and where the separation model is."), advanced);
         _showResult.Content = _t.T("Show the result");
         _showResult.Click += (_, _) => ShowInExplorer(_output.Text.Trim());
         Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
@@ -545,7 +545,7 @@ public sealed partial class MainWindow : Window
         _clean.Click += (_, _) => StartTask("clean");
         foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, _showResult, _clean })
         {
-            leftButtons.Children.Add(element);
+            leftButtons.Children.Add(WithTip(element));
         }
         var quit = new Button { Content = _t.T("Quit"), HorizontalAlignment = HorizontalAlignment.Right };
         quit.Click += async (_, _) => await RequestCloseAsync();
@@ -592,6 +592,17 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
+    /// The element inside an area that carries its tooltip: a greyed-out
+    /// control shows none by itself.
+    /// </summary>
+    private static Border WithTip(FrameworkElement element)
+    {
+        var area = new Border { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), Child = element };
+        ToolTipService.SetToolTip(area, ToolTipService.GetToolTip(element));
+        return area;
+    }
+
+    /// <summary>
     /// A label, a slider and its value. With <paramref name="setting"/>, the
     /// slider is bound to that setting (read by <see cref="LoadControls"/>,
     /// written at once when it moves).
@@ -622,7 +633,10 @@ public sealed partial class MainWindow : Window
         var header = labelElement ?? Ui.Text(label ?? "", wrap: false);
         if (tip is not null)
         {
-            Tip(tip, header, slider);
+            // Also over the gaps and the value, and when the slider is greyed out.
+            var area = new Border { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+            Tip(tip, area, header, slider, value);
+            Ui.Place(grid, area, row: row, columnSpan: 3);
         }
         Ui.Place(grid, header, row: row);
         Ui.Place(grid, slider, row: row, column: 1);

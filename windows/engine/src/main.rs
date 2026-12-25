@@ -234,6 +234,8 @@ fn info() -> Result<()> {
         "default_track_title": t("5.1 boosted voices"),
         // Said in the log when a saved model path is not used (null otherwise).
         "model_note": current.ignored_model_note(),
+        // Shown read-only in the advanced settings.
+        "model": current.model_path,
         "model_found": current.model_path.exists(),
         // Calculation precision (☰ → Preferences): ids as saved in the
         // settings, their labels, and the last speed test.
