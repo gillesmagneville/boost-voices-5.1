@@ -98,7 +98,7 @@ try {
         $element = Find $window $setting[0] $setting[1]
         $box = $element.Current.BoundingRectangle
         # Scrolls down until the setting is well inside the area.
-        for ($i = 0; $i -lt 20 -and $scroll.Current.VerticallyScrollable -and $box.Bottom -gt $bounds.Bottom - 10 -and $scroll.Current.VerticalScrollPercent -lt 100; $i++) {
+        for ($i = 0; $i -lt 20 -and $scroll.Current.VerticallyScrollable -and ($box.IsEmpty -or $box.Bottom -gt $bounds.Bottom - 10) -and $scroll.Current.VerticalScrollPercent -lt 100; $i++) {
             $scroll.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::SmallIncrement)
             Start-Sleep -Milliseconds 300
             $box = $element.Current.BoundingRectangle

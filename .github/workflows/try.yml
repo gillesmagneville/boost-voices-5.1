@@ -1,0 +1,31 @@
+name: Try
+on:
+  push:
+    branches: [claude/project-thread-8s07ia]
+permissions: { contents: read, actions: read }
+jobs:
+  try:
+    runs-on: windows-2025
+    strategy: { fail-fast: false, matrix: { ref: [origin/main, HEAD] } }
+    defaults: { run: { working-directory: windows, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: windows/global.json }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-windows, path: windows/engine-windows, run-id: 51823875435, github-token: "${{ github.token }}" }
+      - run: |
+          Copy-Item tools\try.ps1 ..\..\try.ps1
+          git checkout -q ${{ matrix.ref }} -- app
+          dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o dist/boost-voices | Select-Object -Last 3
+          Copy-Item -Recurse engine-windows dist\boost-voices\engine
+      - run: |
+          foreach ($pause in 700, 2500) {
+            Write-Host "=== pause $pause"
+            pwsh -NoProfile -File ..\..\try.ps1 -App dist\boost-voices\BoostVoices.exe -Screenshots s$pause -Pause $pause
+          }
+          Add-Type -AssemblyName System.Drawing
+          $i = [System.Drawing.Image]::FromFile("$PWD\s700\advanced.png"); $i.Save("$PWD\a.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          Write-Host "IMG try $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\a.jpg")))"
+          exit 0
