@@ -18,6 +18,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type @'
+using System.Runtime.InteropServices;
+public static class Mouse {
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, int data, nuint extra);
+}
+'@
 New-Item -ItemType Directory -Force $Screenshots | Out-Null
 $App = (Resolve-Path $App).Path
 $engine = Join-Path (Split-Path $App) 'engine\boost-voices-engine.exe'
@@ -59,18 +66,28 @@ function Get-Places($form, [string] $type) {
 }
 # The third column ends with the quality of the separation, the last list of the
 # form: right of every slider ('right'), or under them ('below').
-function Get-ThirdColumn($form) {
+function Get-ThirdColumn($window, $form) {
     if (Test-Scrolls $form) {
         $scroll = $form.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
         $scroll.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
         Start-Sleep -Seconds 1
+        Write-Host "scrolled to: $($scroll.Current.VerticalScrollPercent) %, in sight: $($scroll.Current.VerticalViewSize) %"
+        if ($scroll.Current.VerticalScrollPercent -lt 99) {
+            # As a user does, with the wheel, over the title of the first column.
+            $place = $form.Current.BoundingRectangle
+            [Mouse]::SetCursorPos([int]$place.Left + 60, [int]$place.Top + 182) | Out-Null
+            for ($i = 0; $i -lt 15; $i++) { [Mouse]::mouse_event(0x0800, 0, 0, -120, 0); Start-Sleep -Milliseconds 100 }
+            Start-Sleep -Seconds 1
+            Write-Host "after the wheel: $($scroll.Current.VerticalScrollPercent) %"
+        }
     }
     $last = @($form.FindAll($descendants, (OfType 'ComboBox')))[-1].Current.BoundingRectangle
     $sliders = @(Get-Places $form 'Slider')
-    $area = $form.Current.BoundingRectangle
-    Write-Host "quality list: $last; sliders in sight: $($sliders.Count); form: $area"
+    # The form counts what goes past the window: compared with the window.
+    $area = $window.Current.BoundingRectangle
+    Write-Host "quality list: $last; sliders in sight: $($sliders.Count); window: $area"
     if ($last.IsEmpty -or $last.Width -le 0) { return 'out of sight' }
-    if ($last.Right -gt $area.Right) { return 'cut' }
+    if ($last.Right -gt $area.Right - 24) { return 'cut' }
     if (-not $sliders) { return 'below' }
     if ($last.Left -gt ($sliders | Measure-Object -Property Right -Maximum).Maximum) { return 'right' }
     if ($last.Top -ge ($sliders | Measure-Object -Property Bottom -Maximum).Maximum) { return 'below' }
@@ -119,7 +136,7 @@ foreach ($language in 'en', 'fr', 'de', 'es') {
         Start-Sleep -Seconds 2
         Save-Screen "layout-$language"
         Check "${language}: every setting is visible without scrolling" (-not (Test-Scrolls $form))
-        Check "${language}: three columns" ((Get-ThirdColumn $form) -eq 'right')
+        Check "${language}: three columns" ((Get-ThirdColumn $window $form) -eq 'right')
         Check "${language}: the channels are named in this language" ($null -ne $form.FindFirst($descendants, (New-Condition $A::NameProperty $frontLeft[$language])))
         if ($language -ne 'en') {
             $table = (& $engine strings --language $language | ConvertFrom-Json -AsHashtable).strings
@@ -135,11 +152,11 @@ foreach ($language in 'en', 'fr', 'de', 'es') {
         $transform.Resize(1000, 700)
         Start-Sleep -Seconds 1
         Check "${language}: the settings scroll in a low window" (Test-Scrolls $form)
-        Check "${language}: the third column is below in a narrow window" ((Get-ThirdColumn $form) -eq 'below')
+        Check "${language}: the third column is below in a narrow window" ((Get-ThirdColumn $window $form) -eq 'below')
         Save-Screen "layout-$language-narrow"
         $transform.Resize(1360, 900)
         Start-Sleep -Seconds 1
-        Check "${language}: three columns again" ((Get-ThirdColumn $form) -eq 'right')
+        Check "${language}: three columns again" ((Get-ThirdColumn $window $form) -eq 'right')
     }
     catch {
         Save-Screen "layout-$language-failure"
