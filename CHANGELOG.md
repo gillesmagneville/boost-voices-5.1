@@ -8,15 +8,15 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- **The program always uses the separation model supplied with it.** An earlier version saved the path of the model in the settings, so the program could keep using an old copy, without its fp16 variants, and skip the speed test without a word. A path saved this way is no longer used and is named in the log, missing fp16 variants are too, and the "Model (bandit.onnx)" field is gone from the advanced settings.
+
 ## [1.6.1] - 2026-12-25
 
 ### Changed
 
 - **ffmpeg without libdvdcss**: the ffmpeg shipped with the AppImage and with the Windows version no longer contains this library, which decrypts protected DVDs and which the program did not use. The sound and the formats read do not change. The `.deb` package still uses the ffmpeg of the system.
-
-### Fixed
-
-- **The program always uses the separation model supplied with it.** An earlier version saved the path of the model in the settings, so the program could keep using an old copy, without its fp16 variants, and skip the speed test without a word. A path saved this way is no longer used and is named in the log, missing fp16 variants are too, and the "Model (bandit.onnx)" field is gone from the advanced settings.
 
 ## [1.6.0] - 2026-12-25
 
