@@ -57,6 +57,6 @@ dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o publish
 | `app/` | La fenêtre (C#, WinUI 3) : `BoostVoices`, `BoostVoices.Core`, `BoostVoices.Core.Tests` |
 | `installer/` | `installer.nsi` (NSIS, quatre langues) |
 | `docs/` | Le manuel d'utilisation : [français](docs/boost-voices-manual.html), [anglais](docs/boost-voices-manual.en.html), [allemand](docs/boost-voices-manual.de.html), [espagnol](docs/boost-voices-manual.es.html) |
-| `tools/` | `fetch-runtime.sh` (ONNX Runtime, ffmpeg, modèle), `check-install.ps1` (test d'installation), `check-advanced-settings.ps1` (infobulles et taille des réglages avancés) |
+| `tools/` | `fetch-runtime.sh` (ONNX Runtime, ffmpeg, modèle), `check-install.ps1` (test d'installation), `check-advanced-settings.ps1` (infobulles et taille des réglages avancés), `check-lock.ps1` (réglages verrouillés, nettoyage à la fermeture) |
 | `build-installer.sh` | L'installeur |
 | [`CHANGELOG.fr.md`](CHANGELOG.fr.md) | Historique de la version Windows jusqu'à la 1.2.1 (depuis la 1.3.0 : [`../CHANGELOG.fr.md`](../CHANGELOG.fr.md)) |

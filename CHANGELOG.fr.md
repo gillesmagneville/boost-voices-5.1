@@ -16,13 +16,17 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Durée de l'extrait de test** : elle se choisit dans la fenêtre, de 5 à 600 secondes (30 par défaut, gardée pour la fois suivante). En ligne de commande sous Linux : `--excerpt-length`.
 - **Exporter l'extrait** : écrit l'extrait dans un fichier nommé `<film>-test-voix-<durée>`, comme l'export le ferait pour le film entier, pour essayer les réglages sur votre téléviseur ou votre ampli avant le traitement complet. Un extrait précédent n'est jamais remplacé. En ligne de commande sous Linux : `--export-excerpt`.
 
+- **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
+
 ### Modifié
 
-- **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, et aussi sur les commandes grisées.
+- **Un film, un seul jeu de réglages** : dès le début du traitement complet, tous les réglages sont verrouillés, sous Windows comme sous Linux, et le restent jusqu'au nettoyage des fichiers de travail. À la réouverture du même film, la fenêtre reprend les réglages du début de son traitement. Sous Windows, ils restaient modifiables pendant le traitement. Écouter un extrait ne verrouille rien.
+- **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, sur le bouton des curseurs, et aussi sur les commandes grisées.
 - **Fenêtre des réglages avancés élargie**, et réglages regroupés par thème. Sous Windows, le contenu était coupé à droite.
 
 ### Corrigé
 
+- **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 
 ## [1.6.2] - 2026-12-25

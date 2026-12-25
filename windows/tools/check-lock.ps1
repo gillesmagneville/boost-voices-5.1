@@ -54,6 +54,10 @@ function Check([string] $what, [bool] $ok) {
 # The films that have work files, as the engine lists them.
 function Get-WorkFiles { (& $engine work-files | ConvertFrom-Json).films }
 
+# Nothing left from another run.
+foreach ($old in @(Get-WorkFiles)) { & $engine clean-work-files --dir $old.dir | Out-Null }
+Check 'the work folder is clean' (@(Get-WorkFiles).Count -eq 0)
+
 # The whole processing, on the processor, with a reduction of -7 dB and a
 # rear right level of -5 dB.
 $settings = Join-Path $Screenshots 'film.json'
@@ -74,6 +78,8 @@ try {
     $rear = Find $window 'Slider' 'Rear right'
     Check 'the ducking of the film is shown' ((Get-Value $duck) -eq -7)
     Check 'the final level of the film is shown' ((Get-Value $rear) -eq -5)
+    # The Centre is at 0 dB, the position a slider starts from.
+    Check 'the value of every final level is written' (@($window.FindAll($descendants, (OfType 'Text')) | Where-Object { $_.Current.Name -match '^-24.0 dB$' }).Count -eq 0)
     foreach ($name in 'Reduction during dialogue', 'Rear right', 'Anti-clipping ceiling', 'Ambiance kept in the Centre') {
         Check "$name is locked" (-not (Find $window 'Slider' $name).Current.IsEnabled)
     }

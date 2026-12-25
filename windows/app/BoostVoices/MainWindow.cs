@@ -636,6 +636,38 @@ public sealed partial class MainWindow : Window
         foreach (var element in elements)
         {
             ToolTipService.SetToolTip(element, text);
+            if (element is Slider slider)
+            {
+                TipOnThumb(slider, text);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The thumb of a slider has a tooltip of its own (the value), which hides
+    /// that of the slider even when it is turned off: replaced by the same text.
+    /// </summary>
+    private static void TipOnThumb(Slider slider, string text)
+    {
+        slider.Loaded += (_, _) =>
+        {
+            slider.ApplyTemplate();
+            foreach (var thumb in Thumbs(slider))
+            {
+                ToolTipService.SetToolTip(thumb, new ToolTip { Content = text });
+            }
+        };
+    }
+
+    private static IEnumerable<Thumb> Thumbs(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            foreach (var thumb in child is Thumb found ? [found] : Thumbs(child))
+            {
+                yield return thumb;
+            }
         }
     }
 
@@ -668,7 +700,9 @@ public sealed partial class MainWindow : Window
             MinWidth = 140,
             IsThumbToolTipEnabled = false,
         };
-        var value = Ui.Text(Settings.Format(minimum, unit, decimals), dim: true, wrap: false);
+        // ValueChanged does not come when the setting is the value the slider
+        // already has (0 dB for a final level).
+        var value = Ui.Text(Settings.Format(slider.Value, unit, decimals), dim: true, wrap: false);
         value.HorizontalAlignment = HorizontalAlignment.Right;
         slider.ValueChanged += (_, e) =>
         {

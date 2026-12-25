@@ -395,12 +395,6 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     files.attach(&out_btn, 4, 2, 1, 1);
     page.append(&files);
 
-    // Says why the settings are greyed out, and how to change them.
-    let lock_note = label("");
-    lock_note.set_wrap(true);
-    lock_note.set_visible(false);
-    page.append(&lock_note);
-
     let s = Settings::load();
     let settings_grid = gtk::Grid::builder()
         .row_spacing(6)
@@ -680,6 +674,11 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     bottom.set_margin_end(20);
     bottom.append(&excerpt_place);
     bottom.append(&excerpt_buttons);
+    // Says why the settings are greyed out, and how to change them.
+    let lock_note = label("");
+    lock_note.set_wrap(true);
+    lock_note.set_visible(false);
+    bottom.append(&lock_note);
     bottom.append(&btns);
     let status = gtk::Label::new(None);
     status.set_wrap(true);
@@ -713,7 +712,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let scroll = gtk::ScrolledWindow::builder()
         .child(&log)
         .vexpand(true)
-        .min_content_height(80)
+        .min_content_height(74)
         .build();
     bottom.append(&scroll);
 
@@ -1457,7 +1456,7 @@ fn refresh(a: &App) {
     };
     let sep_done = !busy
         && job(a)
-            .map(|j| j.work_dir().join("separation.ok").exists())
+            .map(|j| work::separated(&j.work_dir()))
             .unwrap_or(false);
     for i in &w.inputs {
         i.set_sensitive(!busy);

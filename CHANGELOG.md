@@ -16,13 +16,17 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Length of the test excerpt**: choose it in the window, from 5 to 600 seconds (30 by default, kept for the next time). On the Linux command line: `--excerpt-length`.
 - **Export the excerpt**: writes the excerpt to a file named `<film>-voice-test-<length>`, as the export would write the whole film, to try the settings on your television or amplifier before the full processing. An earlier excerpt is never replaced. On the Linux command line: `--export-excerpt`.
 
+- **Clean-up offered when closing**: if work files are left, a window lists the films, with the space they take and how far their processing got. Films already exported are ticked in advance.
+
 ### Changed
 
-- **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, and over greyed-out controls too.
+- **One film, one set of settings**: as soon as the full processing begins, all the settings are locked, on Windows as on Linux, and stay so until the work files are cleaned up. When the same film is opened again, the window brings back the settings its processing began with. On Windows, they could still be changed during the processing. Listening to an excerpt locks nothing.
+- **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, over the handle of the sliders, and over greyed-out controls too.
 - **Wider advanced settings window**, with the settings grouped by theme. On Windows, its content was cut on the right.
 
 ### Fixed
 
+- **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 
 ## [1.6.2] - 2026-12-25

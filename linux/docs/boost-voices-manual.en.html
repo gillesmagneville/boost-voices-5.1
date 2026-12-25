@@ -132,14 +132,14 @@
 <table>
 <tr><th>Button</th><th>Purpose</th></tr>
 <tr><td><strong>Start the export</strong></td><td>Runs the whole processing and writes the output file. If the separation was already done for this film, it is reused. At the end, the log gives the path of the file written ("✔ File written: …"). If the chosen folder cannot be written to, the file is written to the Videos folder (else the home folder), and the log says so.</td></tr>
-<tr><td><strong>Prepare</strong></td><td>Runs only the voice separation, the longest step, once and for all. The button becomes "Separation done ✔". You can then listen to excerpts and adjust before exporting. <strong>No file is written</strong>: the log says so at the end; then click "Start the export", which reuses the separation.</td></tr>
+<tr><td><strong>Prepare</strong></td><td>Runs only the voice separation, the longest step, once and for all. The button becomes "Separation done ✔". The settings are then locked (§3.7): judge them before, on an excerpt (§3.4). <strong>No file is written</strong>: the log says so at the end; then click "Start the export", which reuses the separation.</td></tr>
 <tr><td><strong>Stop</strong></td><td>Stops the current work. A stopped separation <strong>resumes where it stopped</strong> the next time.</td></tr>
 <tr><td><strong>Advanced settings…</strong></td><td>See §3.3.</td></tr>
 <tr><td><strong>Save as default</strong></td><td>Keeps the current settings, advanced ones included, as <strong>your default settings</strong>: from then on the application always starts with them, and a change made for one film only lasts until you close it. While none are saved, it starts with the last settings used.</td></tr>
 <tr><td><strong>Reset</strong></td><td>Puts every setting back to its default value. If you saved your own, a window asks you to choose between <strong>My settings</strong> and <strong>Original settings</strong>. The Preferences and the work folder are kept.</td></tr>
 <tr><td><strong>Show the result</strong></td><td>Opens the folder of the output file.</td></tr>
-<tr><td><strong>Clean up</strong></td><td>Deletes this film's work files (about 5 GB for 2 hours). Do it once you are happy with the result: a new export would need the separation again. A message confirms the clean-up, with the name of the film.</td></tr>
-<tr><td><strong>Quit</strong></td><td>Closes the application. The settings are saved. If a processing is running, a question first asks whether to <strong>continue the processing</strong> or <strong>quit</strong> (an interrupted separation resumes where it stopped).</td></tr>
+<tr><td><strong>Clean up</strong></td><td>Deletes this film's work files (about 5 GB for 2 hours). Do it once you are happy with the result, or to change a setting: the settings are unlocked (§3.7), and processing the film again starts from the beginning, separation included. A message confirms the clean-up, with the name of the film.</td></tr>
+<tr><td><strong>Quit</strong></td><td>Closes the application. The settings are saved. If a processing is running, a question first asks whether to <strong>continue the processing</strong> or <strong>quit</strong> (an interrupted separation resumes where it stopped). If work files are left, a window then offers to clean them up: it lists the films, with the space they take and how far their processing got. Films already exported, or of which you only listened to excerpts, are ticked in advance; the others are not, as cleaning them up would mean starting all over again. Choose <strong>Clean up and quit</strong>, <strong>Quit without cleaning up</strong> or <strong>Cancel</strong>. Your exported films are never deleted.</td></tr>
 </table>
 
 <h3>3.3 Advanced settings</h3>
@@ -179,7 +179,7 @@
 </table>
 
 <h3>3.4 Listening to or exporting an excerpt before processing everything</h3>
-<p>Choose a moment of the film with the <strong>Excerpt from</strong> slider, and its length, from 5 to 600 seconds (30 by default), then click <strong>Listen to the excerpt</strong>: it is processed with the current settings, then played. With a picture, the excerpt can start a few seconds before the chosen moment, because a film can only be cut on certain pictures. <strong>▶ Original</strong> and <strong>▶ Processed</strong> let you compare, <strong>■</strong> stops playback. Change the settings and listen again as often as you like: only the separation is long, an excerpt takes a few seconds. Before “Prepare”, the whole film is not separated yet: only the chosen excerpt is (with a few seconds around it), which takes, for 30 seconds, about a minute on a graphics card and a few minutes on the processor, and more for a longer excerpt. The voice level is then measured on this excerpt alone, so the export can sound very slightly different. Listening again at the same place reuses this separation.</p>
+<p>Choose a moment of the film with the <strong>Excerpt from</strong> slider, and its length, from 5 to 600 seconds (30 by default), then click <strong>Listen to the excerpt</strong>: it is processed with the current settings, then played. With a picture, the excerpt can start a few seconds before the chosen moment, because a film can only be cut on certain pictures. <strong>▶ Original</strong> and <strong>▶ Processed</strong> let you compare, <strong>■</strong> stops playback. Before you start processing the film, change the settings and listen again as often as you like: an excerpt locks nothing (§3.7). Before “Prepare”, the whole film is not separated yet: only the chosen excerpt is (with a few seconds around it), which takes, for 30 seconds, about a minute on a graphics card and a few minutes on the processor, and more for a longer excerpt. The voice level is then measured on this excerpt alone, so the export can sound very slightly different. Listening again at the same place reuses this separation.</p>
 <p>The excerpt is played by your sound card (mixed down to stereo if it only has two channels): it is meant to judge the balance between voice and ambiance; the exact result is judged on your 5.1 system with the exported file.</p>
 <p><strong>Export the excerpt</strong> writes this passage to a file, as the export would write the whole film (picture, new track, original tracks and subtitles according to your settings): you can try it on your television or amplifier before starting the full processing. The file is named <code>&lt;film name&gt;-voice-test-&lt;length&gt;</code>, for example <code>My film-voice-test-30s.mkv</code> or <code>My film-voice-test-1min30s.mkv</code>, and goes in the folder of the output file. An excerpt already exported is never replaced: the next one gets "(2)", then "(3)", so that you can compare several settings. <strong>Show the result</strong> opens its folder.</p>
 
@@ -192,6 +192,12 @@
 <p>The interface <strong>theme</strong> is also chosen there: <strong>System theme</strong> (default, follows the light or dark style of the desktop), <strong>Dark</strong> or <strong>Light</strong>. It applies at once.</p>
 <p><strong>Which one to choose?</strong> Leave the precision on <strong>Automatic</strong>: the program measures and keeps the fastest one for your card. Choose <strong>fp32</strong> only if you suspect a calculation fault with fp16. This setting has no effect on the processor, which always calculates in fp32.</p>
 <p>The Preferences are saved at once; <strong>Reset</strong> does not change them.</p>
+
+<h3>3.7 Settings locked while a film is processed</h3>
+<p>A film is processed from beginning to end with the same settings, so that the sound stays consistent. As soon as you click "Prepare" or "Start the export", all the settings are therefore greyed out, advanced settings and calculation precision included, and a 🔒 message says why.</p>
+<p>They stay locked after the processing, and also if you close the program and open it again: when you choose this film again, the window shows the settings its processing began with, even if you have used others for another film in the meantime. You can still resume the processing, listen to excerpts, choose the output file and export.</p>
+<p><strong>To change a setting</strong>, click <strong>Clean up</strong>: the work files of this film are deleted and the settings can be changed again, keeping their values. The processing then starts from the beginning, voice separation included. It is therefore better to judge the settings on excerpts before starting the processing: "Listen to 30 s" locks nothing.</p>
+<p>A film prepared with an older version of the program is only locked from the next "Prepare" or "Start the export": the settings it began with had not been kept.</p>
 
 <h2>4. The processing in detail</h2>
 <table>
@@ -266,14 +272,14 @@
 <table>
 <tr><th>File / Folder</th><th>Contents</th></tr>
 <tr><td><code>Film [voices+].mkv</code></td><td>The film with the new 5.1 track first (default track), then the original tracks if asked, the picture, subtitles, chapters and attachments, copied without re-encoding.</td></tr>
-<tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Work files of a film: extracted Centre, separated voice and ambiance (<code>.f32</code>), separation state for resuming, measured loudness, listening excerpts. Deleted by "Clean up".</td></tr>
+<tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Work files of a film: extracted Centre, separated voice and ambiance (<code>.f32</code>), separation state for resuming, measured loudness, listening excerpts. Deleted by "Clean up", or by the clean-up offered when closing. The file <code>run.json</code> keeps the settings the processing began with (§3.7).</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Settings, saved at every start of a job and when closing.</td></tr>
 <tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Your default settings ("Save as default"). Delete this file to have none any more. The command line does not use them.</td></tr>
 </table>
 
 <h2>8. Recommendations</h2>
 <ul>
-    <li>Start with <strong>Prepare</strong>, then listen to 2 or 3 excerpts (a quiet scene, an action scene with music) before exporting.</li>
+    <li>Start by listening to 2 or 3 excerpts (a quiet scene, an action scene with music) and adjust to your taste; then start the export: the settings no longer change after that (§3.7).</li>
     <li>If voices sound "watery" or syllables seem cut, keep more ambiance in the Centre (−8 dB for example).</li>
     <li>If the Centre stays too loud compared with the rest, lower its <strong>final level</strong> rather than the voice loudness: the other settings stay consistent.</li>
     <li>If the ambiance "pumps" too much during dialogue, reduce the <strong>reduction during dialogue</strong> (−6 dB) or lengthen the fade-down and fade-up times.</li>

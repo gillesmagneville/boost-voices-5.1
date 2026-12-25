@@ -95,9 +95,9 @@ Film.mkv (piste 5.1, stéréo ou mono)
         ▼
   Boost voices 5.1
         │
-        ├──► Préparer : l'IA sépare la voix (une fois par film)
-        │
         ├──► Écouter un extrait : Original / Traité, ajuster, réécouter
+        │
+        ├──► Préparer : l'IA sépare la voix (une fois par film)
         │
         └──► Exporter : Film [voix+].mkv
                    │
@@ -170,11 +170,11 @@ Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les carte
 ## Utilisation
 
 1. **Choisissez le film**, puis la piste son à traiter (5.1, stéréo ou mono).
-2. **Préparer** : séparation des voix par l'IA, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-).
-3. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<film>-test-voix-<durée>`.
+2. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<film>-test-voix-<durée>`.
+3. **Préparer** (facultatif, l'export le fait si besoin) : séparation des voix par l'IA, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-). À partir de là, les réglages sont verrouillés, pour que tout le film reçoive les mêmes.
 4. **Exporter** : le nouveau fichier est créé à côté de l'original.
 
-Les fichiers de travail (environ 5 Go pour un film de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).
+Les fichiers de travail (environ 5 Go pour un film de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*, qui déverrouille aussi les réglages, ou que vous acceptiez le nettoyage proposé à la fermeture. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).
 
 ## Fonctionnement local et confidentialité
 

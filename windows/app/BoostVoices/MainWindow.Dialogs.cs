@@ -342,7 +342,7 @@ public sealed partial class MainWindow
         var grid = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(90));
         grid.Width = Math.Clamp(available.Width - 110, 440, 880);
         grid.Padding = new Thickness(0, 0, 20, 0); // room for the scroll bar
-        Ui.Rows(grid, 18);
+        Ui.Rows(grid, 17);
         // Settings of a film whose processing has begun: shown, not changed.
         var locked = _settings.Locked;
         var rows = new (string Label, string Setting, double Min, double Max, double Step, string Unit, string Tip)[]
@@ -361,10 +361,6 @@ public sealed partial class MainWindow
         };
         var sliders = new List<(string Setting, Slider Slider)>();
         var r = 0;
-        if (locked)
-        {
-            Ui.Place(grid, Ui.Text(LockText()), row: r++, columnSpan: 3);
-        }
         void Section(string text)
         {
             var heading = Ui.Title(text);
@@ -410,7 +406,7 @@ public sealed partial class MainWindow
         Row(_t.T("Name of the new track:"), _t.T("Name of the new audio track, shown in the audio menu of players. If you empty this field, the program's own name is used again."), title);
 
         // Chosen in a dialog, never typed: the field only shows the folder.
-        var work = new TextBox { Text = _settings.Text("work_dir"), IsReadOnly = true };
+        var work = new TextBox { Text = _settings.Text("work_dir"), IsReadOnly = true, IsTabStop = !locked };
         var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.");
         var choose = new Button { Content = _t.T("Choose…"), IsEnabled = !locked };
         Tip(_t.T("Opens a window to choose the work folder."), choose);
@@ -441,15 +437,25 @@ public sealed partial class MainWindow
         Ui.Place(grid, problem, row: r++, column: 1, columnSpan: 2);
 
         // For information: the model is the one supplied with the program.
-        var model = new TextBox { Text = _info?.Model ?? "", IsReadOnly = true };
+        var model = new TextBox { Text = _info?.Model ?? "", IsReadOnly = true, IsTabStop = !locked };
         Row(_t.T("Separation model:"), _t.T("The separation model used, supplied with the program. For information only: it cannot be changed. Its fp16 variants are in the same folder."), model);
 
+        // When locked, the reason stays above the scrolling settings.
+        var content = new StackPanel { Spacing = 12 };
+        if (locked)
+        {
+            var note = Ui.Text(LockText());
+            note.MaxWidth = grid.Width;
+            note.HorizontalAlignment = HorizontalAlignment.Left;
+            content.Children.Add(note);
+        }
+        content.Children.Add(new ScrollViewer { Content = grid, MaxHeight = Math.Clamp(available.Height - (locked ? 260 : 200), 200, 760) });
         var dialog = new ContentDialog
         {
             RequestedTheme = CurrentTheme,
             XamlRoot = Content.XamlRoot,
             Title = _t.T("Advanced settings"),
-            Content = new ScrollViewer { Content = grid, MaxHeight = Math.Clamp(available.Height - 200, 240, 760) },
+            Content = content,
             PrimaryButtonText = _t.T("OK"),
             IsPrimaryButtonEnabled = !locked,
             CloseButtonText = _t.T("Cancel"),
