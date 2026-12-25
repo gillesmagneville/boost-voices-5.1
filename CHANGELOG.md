@@ -24,6 +24,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Fixed
 
+- **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 
 ## [1.6.2] - 2026-12-25

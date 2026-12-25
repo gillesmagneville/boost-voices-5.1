@@ -24,6 +24,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Corrigé
 
+- **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 
 ## [1.6.2] - 2026-12-25

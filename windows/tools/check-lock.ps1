@@ -78,6 +78,8 @@ try {
     $rear = Find $window 'Slider' 'Rear right'
     Check 'the ducking of the film is shown' ((Get-Value $duck) -eq -7)
     Check 'the final level of the film is shown' ((Get-Value $rear) -eq -5)
+    # The Centre is at 0 dB, the position a slider starts from.
+    Check 'the value of every final level is written' (@($window.FindAll($descendants, (OfType 'Text')) | Where-Object { $_.Current.Name -match '^-24.0 dB$' }).Count -eq 0)
     foreach ($name in 'Reduction during dialogue', 'Rear right', 'Anti-clipping ceiling', 'Ambiance kept in the Centre') {
         Check "$name is locked" (-not (Find $window 'Slider' $name).Current.IsEnabled)
     }

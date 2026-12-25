@@ -670,7 +670,9 @@ public sealed partial class MainWindow : Window
             MinWidth = 140,
             IsThumbToolTipEnabled = false,
         };
-        var value = Ui.Text(Settings.Format(minimum, unit, decimals), dim: true, wrap: false);
+        // ValueChanged does not come when the setting is the value the slider
+        // already has (0 dB for a final level).
+        var value = Ui.Text(Settings.Format(slider.Value, unit, decimals), dim: true, wrap: false);
         value.HorizontalAlignment = HorizontalAlignment.Right;
         slider.ValueChanged += (_, e) =>
         {
