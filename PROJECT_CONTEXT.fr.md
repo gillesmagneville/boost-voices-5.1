@@ -185,7 +185,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Fenêtre GTK 4 + ligne de commande dans un seul exécutable | La fenêtre pour l'usage courant, `--cli` pour les scripts ; les deux appellent le même traitement |
 | ONNX Runtime **1.23.2** | Construite pour CUDA 12, avec du code pour les cartes à partir de Pascal (*compute capability* 6.0, GTX 10xx) : pas pour les GTX 900. La carte de l'utilisateur est une GTX 1050 Ti ; CUDA 13 abandonne Pascal. Avant de changer de version, vérifier les architectures contenues dans `libonnxruntime_providers_cuda.so` |
 | cuDNN **9.10** dans la commande `pip` des documents | cuDNN 9.11 et les suivantes ne contiennent plus le code des cartes antérieures à Turing : avec `==9.*`, une GTX 10xx ne fonctionnerait plus |
-| Cartes graphiques décrites par génération, sans chiffre, en séparant « essayé » et « attendu » | Seule la GTX 1050 Ti (Linux) a été mesurée ; mettre à jour le tableau du README et les manuels quand une autre carte est essayée |
+| Cartes graphiques décrites par génération, sans chiffre, en séparant « essayé » et « attendu » | Seules la GTX 1050 Ti (Linux, CUDA) et la Titan X Pascal (Windows, DirectML) ont été mesurées ; fp32 est retenu sur les deux ; mettre à jour le tableau du README et les manuels quand une autre carte est essayée |
 | Bibliothèques CUDA cherchées dans les environnements Python ; CUDA et cuDNN non livrés | Les utilisateurs de l'ancienne chaîne Audacity les ont déjà (venv PyTorch) ; environ 3 Go et conditions de licence NVIDIA ; le README donne une commande `pip` à lancer une fois |
 | Paquets : `.deb` (fpm) et AppImage (quick-sharun), scripts repris de Planche-Contact | Même système de construction que les autres projets de l'auteur ; `build-deb.sh --no-version-change --yes` dans la CI |
 | La version est compilée dans le programme (`BOOST_VOICES_VERSION`, sinon `VERSION`) | Le paquet peut porter la version en cours de construction |
@@ -209,9 +209,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 
 - Linux : l'AppImage fait tourner ONNX Runtime avec sa propre glibc ; les
   bibliothèques CUDA du système ou d'un venv y sont chargées.
-- Windows : la fenêtre n'a été compilée et lancée que par la CI (sans carte
-  graphique) : pas encore essayée sur un vrai PC avec un film ; vitesse de
-  DirectML sur la GTX 1050 Ti de l'utilisateur pas encore mesurée ;
+- Windows : essayé avec un film sur une seule carte, une Titan X Pascal
+  dédiée à une machine virtuelle ; ni AMD ni Intel n'ont été essayées ;
   l'installeur n'est pas signé (SmartScreen avertit au premier lancement).
 - Le modèle de séparation a été entraîné sur des bandes son anglaises (DnR) ;
   il fonctionne sur d'autres langues mais n'a pas été évalué
