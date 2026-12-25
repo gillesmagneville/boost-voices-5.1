@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [1.6.2] - 2026-12-25
+
 ### Corrigé
 
 - **Le programme utilise toujours le modèle de séparation fourni avec lui.** Une version précédente enregistrait le chemin du modèle dans les réglages : le programme pouvait donc continuer à utiliser une ancienne copie, sans ses variantes fp16, et sauter le test de vitesse sans rien dire. Un chemin enregistré ainsi n'est plus utilisé et le journal le signale, tout comme l'absence des variantes fp16, et le champ « Modèle (bandit.onnx) » disparaît des réglages avancés.
