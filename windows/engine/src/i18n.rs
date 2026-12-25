@@ -197,6 +197,7 @@ mod tests {
         let mut sources: Vec<(String, bool)> = [
             include_str!("main.rs"),
             include_str!("pipeline.rs"),
+            include_str!("work.rs"),
             include_str!("separate.rs"),
             include_str!("ffmpeg.rs"),
             include_str!("settings.rs"),

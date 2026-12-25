@@ -37,13 +37,17 @@ fn run(dir: &Path) -> Option<Run> {
     serde_json::from_slice(&fs::read(dir.join(RUN)).ok()?).ok()
 }
 
-/// The settings with which the processing kept in `dir` began.
-#[cfg_attr(windows, allow(dead_code))]
-pub fn remembered(dir: &Path) -> Option<Settings> {
-    run(dir).map(|r| r.settings)
+/// The settings with which the processing kept in `dir` began: the film keeps
+/// them until its work files are cleaned up. What belongs to this computer
+/// comes from `current`; the precision, which touches the sound, does not.
+pub fn remembered(dir: &Path, current: &Settings) -> Option<Settings> {
+    let used = run(dir)?.settings;
+    let precision = used.precision;
+    let mut s = used.with_preferences_of(current);
+    s.precision = precision;
+    Some(s)
 }
 
-#[cfg_attr(windows, allow(dead_code))]
 pub fn separated(dir: &Path) -> bool {
     dir.join("separation.ok").exists()
 }
@@ -184,6 +188,7 @@ pub fn clean(root: &Path, dirs: &[PathBuf]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Precision;
 
     #[test]
     fn lists_and_cleans_only_the_films() {
@@ -225,8 +230,16 @@ mod tests {
             ]
         );
         assert_eq!(films[0].bytes, 20);
-        assert_eq!(remembered(&c).unwrap().duck_db, -7.0);
-        assert!(remembered(&a).is_none() && separated(&a) && !separated(&c));
+        let current = Settings {
+            duck_db: -1.0,
+            theme: "dark".into(),
+            precision: Precision::Fp16,
+            ..Default::default()
+        };
+        let locked = remembered(&c, &current).unwrap();
+        assert_eq!((locked.duck_db, locked.theme.as_str()), (-7.0, "dark"));
+        assert_eq!(locked.precision, Precision::Auto);
+        assert!(remembered(&a, &current).is_none() && separated(&a) && !separated(&c));
 
         clean(&root, &[a.clone(), photos.clone(), other.clone()]).unwrap();
         assert!(!a.exists() && b.exists() && c.exists() && photos.exists() && other.exists());

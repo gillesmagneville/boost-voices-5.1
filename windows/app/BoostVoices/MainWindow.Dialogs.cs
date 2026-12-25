@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using BoostVoices.Core;
+using BoostVoices.Core.Engine;
 using BoostVoices.Core.Localization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -167,6 +168,65 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Before quitting: the folders of the work files to delete (none: quit
+    /// without cleaning up), or null when the user cancels.
+    /// </summary>
+    private async Task<IReadOnlyList<string>?> AskCleanUpAsync(IReadOnlyList<FilmFiles> films)
+    {
+        if (_dialogOpen || Content?.XamlRoot is null)
+        {
+            return [];
+        }
+        var list = new StackPanel { Spacing = 4, Padding = new Thickness(0, 0, 16, 0) };
+        var boxes = films.Select(film => new CheckBox
+        {
+            Content = new TextBlock { Text = film.Description, TextWrapping = TextWrapping.Wrap },
+            IsChecked = film.Finished,
+            Tag = film.Folder,
+        }).ToList();
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(Ui.Text(_t.T("The work folder still holds the files of these films. Tick those to clean up before quitting.")));
+        panel.Children.Add(new ScrollViewer { Content = list, MaxHeight = 260 });
+        panel.Children.Add(Ui.Text(_t.T("After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.")));
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = _t.T("Clean up the work files?"),
+            Content = panel,
+            PrimaryButtonText = _t.T("Clean up and quit"),
+            SecondaryButtonText = _t.T("Quit without cleaning up"),
+            CloseButtonText = _t.T("Cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        // Room for the three buttons in every language.
+        dialog.Resources["ContentDialogMaxWidth"] = 760.0;
+        void Update() => dialog.IsPrimaryButtonEnabled = boxes.Any(box => box.IsChecked == true);
+        foreach (var box in boxes)
+        {
+            AutomationProperties.SetName(box, ((TextBlock)box.Content).Text);
+            box.Checked += (_, _) => Update();
+            box.Unchecked += (_, _) => Update();
+            list.Children.Add(box);
+        }
+        Update();
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync() switch
+            {
+                ContentDialogResult.Primary => boxes.Where(box => box.IsChecked == true).Select(box => (string)box.Tag).ToList(),
+                ContentDialogResult.Secondary => [],
+                _ => null,
+            };
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
     // ------------------------------------------------------ file dialogs
 
     private static readonly string[] FilmTypes = [".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".mka", ".ac3", ".eac3", ".dts", ".wav", ".flac"];
@@ -282,7 +342,9 @@ public sealed partial class MainWindow
         var grid = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(90));
         grid.Width = Math.Clamp(available.Width - 110, 440, 880);
         grid.Padding = new Thickness(0, 0, 20, 0); // room for the scroll bar
-        Ui.Rows(grid, 17);
+        Ui.Rows(grid, 18);
+        // Settings of a film whose processing has begun: shown, not changed.
+        var locked = _settings.Locked;
         var rows = new (string Label, string Setting, double Min, double Max, double Step, string Unit, string Tip)[]
         {
             (_t.T("Voice loudness before compression:"), "loudness1_lufs", -40, -10, 0.5, "LUFS", _t.T("Average loudness given to the voice before the compressor. Higher: the voice is compressed more, its level is more even. Lower: it is compressed less. Original value: −23 LUFS.")),
@@ -299,6 +361,10 @@ public sealed partial class MainWindow
         };
         var sliders = new List<(string Setting, Slider Slider)>();
         var r = 0;
+        if (locked)
+        {
+            Ui.Place(grid, Ui.Text(LockText()), row: r++, columnSpan: 3);
+        }
         void Section(string text)
         {
             var heading = Ui.Title(text);
@@ -329,7 +395,7 @@ public sealed partial class MainWindow
             {
                 Section(_t.T("Ducking (when “Enable ducking” is ticked)"));
             }
-            var slider = new Slider { Minimum = min, Maximum = max, StepFrequency = step, IsThumbToolTipEnabled = false };
+            var slider = new Slider { Minimum = min, Maximum = max, StepFrequency = step, IsThumbToolTipEnabled = false, IsEnabled = !locked };
             var decimals = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
             var value = Ui.Text("", dim: true, wrap: false);
             slider.ValueChanged += (_, e) => value.Text = Settings.Format(e.NewValue, unit, decimals);
@@ -340,16 +406,16 @@ public sealed partial class MainWindow
         }
         Section(_t.T("New track and folders"));
         var defaultTitle = _info?.DefaultTrackTitle ?? "";
-        var title = new TextBox { Text = _settings.Text("track_title") is { Length: > 0 } t ? t : defaultTitle };
+        var title = new TextBox { Text = _settings.Text("track_title") is { Length: > 0 } t ? t : defaultTitle, IsEnabled = !locked };
         Row(_t.T("Name of the new track:"), _t.T("Name of the new audio track, shown in the audio menu of players. If you empty this field, the program's own name is used again."), title);
 
         // Chosen in a dialog, never typed: the field only shows the folder.
         var work = new TextBox { Text = _settings.Text("work_dir"), IsReadOnly = true };
         var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.");
-        var choose = new Button { Content = _t.T("Choose…") };
+        var choose = new Button { Content = _t.T("Choose…"), IsEnabled = !locked };
         Tip(_t.T("Opens a window to choose the work folder."), choose);
         AutomationProperties.SetName(choose, _t.T("Choose the work folder"));
-        var byDefault = new Button { Content = _t.T("Default folder") };
+        var byDefault = new Button { Content = _t.T("Default folder"), IsEnabled = !locked };
         Tip(_t.T("Goes back to the work folder the program uses when none is chosen."), byDefault);
         var problem = Ui.Text("");
         problem.Visibility = Visibility.Collapsed;
@@ -385,8 +451,9 @@ public sealed partial class MainWindow
             Title = _t.T("Advanced settings"),
             Content = new ScrollViewer { Content = grid, MaxHeight = Math.Clamp(available.Height - 200, 240, 760) },
             PrimaryButtonText = _t.T("OK"),
+            IsPrimaryButtonEnabled = !locked,
             CloseButtonText = _t.T("Cancel"),
-            DefaultButton = ContentDialogButton.Primary,
+            DefaultButton = locked ? ContentDialogButton.Close : ContentDialogButton.Primary,
         };
         // Without this, WinUI cuts the content at 548 pixels.
         dialog.Resources["ContentDialogMaxWidth"] = 960.0;
@@ -411,6 +478,7 @@ public sealed partial class MainWindow
         _settings.SetText("track_title", title.Text.Trim() == defaultTitle ? "" : title.Text.Trim());
         _settings.SetText("work_dir", work.Text.Trim());
         _settings.Save();
+        await CheckLockAsync();
     }
 
     // ------------------------------------------------------- preferences
@@ -435,7 +503,7 @@ public sealed partial class MainWindow
         combo.SelectionChanged += (_, _) =>
         {
             var preference = Translator.Preferences[Math.Max(0, combo.SelectedIndex)];
-            _settings.SetText("language", preference);
+            _settings.SetPreference("language", preference);
             _settings.Save();
             notice.Visibility = Visibility.Visible;
         };
@@ -451,7 +519,7 @@ public sealed partial class MainWindow
         theme.SelectionChanged += (_, _) =>
         {
             var chosen = themes[Math.Max(0, theme.SelectedIndex)];
-            _settings.SetText("theme", chosen);
+            _settings.SetPreference("theme", chosen);
             _settings.Save();
             ApplyTheme(chosen);
         };
@@ -467,6 +535,8 @@ public sealed partial class MainWindow
             var precision = Ui.Combo(labels, Math.Max(0, ids.ToList().IndexOf(currentPrecision)),
                 Ui.Header(_t.T("Calculation precision:")));
             Tip(_t.T("Number format used by the separation model on the graphics card. Automatic picks the fastest one for this computer."), precision);
+            // It changes the sound: locked like the settings of the film.
+            precision.IsEnabled = Tunable;
             precision.SelectionChanged += (_, _) =>
             {
                 _settings.SetText("precision", ids[Math.Max(0, precision.SelectedIndex)]);

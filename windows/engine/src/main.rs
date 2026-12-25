@@ -5,7 +5,7 @@
 //! program for each task and reads what it writes on its standard output, one
 //! JSON event per line (see `events.rs` and the commands below). The audio
 //! processing (`pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`,
-//! `ffmpeg.rs`) is the same code as in linux/src (Linux version): a change there
+//! `ffmpeg.rs`, `work.rs`) is the same code as in linux/src (Linux version): a change there
 //! must be carried over here, and the other way round.
 //!
 //! Commands:
@@ -19,7 +19,13 @@
 //! boost-voices-engine preview  FILM --track N --start SECONDS [--settings FILE] [--language L]
 //! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--language L]
 //! boost-voices-engine clean    FILM [--language L]
+//! boost-voices-engine work-files       [--language L]
+//! boost-voices-engine clean-work-files --dir FOLDER... [--language L]
 //! ```
+//!
+//! Once `prepare` or `export` has begun on a film, the settings it began with
+//! are used whatever `--settings` says, until its work files are cleaned up
+//! (see `work.rs`); `probe` gives them to the window.
 //!
 //! While `prepare`, `preview` or `export` run, a question may be asked
 //! (`{"event":"question",...}`, e.g. the separation would run on the
@@ -34,6 +40,7 @@ mod pipeline;
 mod separate;
 mod settings;
 mod stft;
+mod work;
 
 use anyhow::{Context, Result, anyhow, bail};
 use i18n::{t, tf};
@@ -121,6 +128,8 @@ struct Options {
     settings: Option<PathBuf>,
     /// Replaces the setting for this run (answer to `bitrate_questions`).
     bitrate: Option<settings::Bitrate>,
+    /// Folders of work files to delete (`clean-work-files`).
+    dirs: Vec<PathBuf>,
 }
 
 fn parse_options(args: &[String]) -> Result<Options> {
@@ -135,6 +144,7 @@ fn parse_options(args: &[String]) -> Result<Options> {
         match a.as_str() {
             "--track" => o.track = Some(val()?.parse::<usize>()?.saturating_sub(1)),
             "--out" => o.out = Some(PathBuf::from(val()?)),
+            "--dir" => o.dirs.push(PathBuf::from(val()?)),
             "--start" => o.start = val()?.parse()?,
             "--bitrate" => {
                 o.bitrate = Some(match val()?.as_str() {
@@ -197,21 +207,25 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
             "This track cannot be used: choose a 5.1, stereo or mono track."
         ));
     }
-    let mut settings = load_settings(o.settings.as_deref())?;
-    if let Some(b) = o.bitrate {
-        settings.bitrate = b;
-    }
+    let settings = load_settings(o.settings.as_deref())?;
     let output = o
         .out
         .clone()
         .unwrap_or_else(|| pipeline::default_output(&input, info.has_video));
-    Ok(pipeline::Job {
+    let mut job = pipeline::Job {
         input,
         info,
         stream,
         output,
         settings,
-    })
+    };
+    if let Some(locked) = work::remembered(&job.work_dir(), &job.settings) {
+        job.settings = locked;
+    }
+    if let Some(b) = o.bitrate {
+        job.settings.bitrate = b;
+    }
+    Ok(job)
 }
 
 fn info() -> Result<()> {
@@ -265,19 +279,24 @@ fn probe(o: &Options) -> Result<()> {
     let info = ffmpeg::probe(&input)?;
     // The first 5.1 track, else stereo, else mono.
     let first_usable = info.best_track();
-    // Whether the separation of the first usable track is already done.
-    let prepared = first_usable
-        .map(|i| {
-            let job = pipeline::Job {
+    // What the work folder keeps of each track.
+    let settings = load_settings(None)?;
+    let dirs: Vec<PathBuf> = info
+        .audio
+        .iter()
+        .map(|a| {
+            pipeline::Job {
                 input: input.clone(),
                 info: info.clone(),
-                stream: info.audio[i].clone(),
+                stream: a.clone(),
                 output: PathBuf::new(),
-                settings: load_settings(None).unwrap_or_default(),
-            };
-            job.work_dir().join("separation.ok").exists()
+                settings: settings.clone(),
+            }
+            .work_dir()
         })
-        .unwrap_or(false);
+        .collect();
+    // Whether the separation of the first usable track is already done.
+    let prepared = first_usable.is_some_and(|i| work::separated(&dirs[i]));
     events::emit(json!({
         "event": "probe",
         "duration": info.duration,
@@ -287,10 +306,13 @@ fn probe(o: &Options) -> Result<()> {
         // what to say next to the choices about the subtitles.
         "forced_subtitles": info.forced_subtitles(i18n::language()).is_some(),
         "subtitles_note": info.subtitles_note(i18n::language()),
-        "tracks": info.audio.iter().map(|a| json!({
+        "tracks": info.audio.iter().zip(&dirs).map(|(a, dir)| json!({
             "index": a.audio_index,
             "description": a.describe(),
             "usable": a.usable(),
+            // The settings its processing began with: the window locks its
+            // own on them until the clean-up (null: not begun).
+            "locked_settings": work::remembered(dir, &settings),
             // Shown when the track is chosen: a 5.1 track is built from it.
             "note": match a.channels {
                 1 => t("Mono track: a pseudo 5.1 track will be built from it."),
@@ -377,6 +399,27 @@ fn clean(o: &Options) -> Result<()> {
     Ok(())
 }
 
+/// The films that still have files in the work folder, for the window to
+/// offer their clean-up when it closes.
+fn work_files() -> Result<()> {
+    let films = work::list(&load_settings(None)?.work_dir);
+    events::emit(json!({
+        "event": "work_files",
+        "films": films.iter().map(|f| json!({
+            "dir": f.dir,
+            "description": f.describe(),
+            "finished": f.finished(),
+        })).collect::<Vec<_>>(),
+    }));
+    Ok(())
+}
+
+fn clean_work_files(o: &Options) -> Result<()> {
+    work::clean(&load_settings(None)?.work_dir, &o.dirs)?;
+    events::emit(json!({"event": "done"}));
+    Ok(())
+}
+
 fn strings() {
     events::emit(json!({
         "event": "strings",
@@ -398,7 +441,9 @@ fn main() {
         .unwrap_or_else(|| "system".into());
     i18n::init(&lang);
     let Some(command) = args.first().cloned() else {
-        eprintln!("usage: boost-voices-engine info|strings|probe|prepare|preview|export|clean ...");
+        eprintln!(
+            "usage: boost-voices-engine info|strings|probe|prepare|preview|export|clean|work-files|clean-work-files ..."
+        );
         std::process::exit(2);
     };
     let rest = &args[1..];
@@ -413,6 +458,8 @@ fn main() {
             "probe" => probe(&o),
             "prepare" | "preview" | "export" => run_task(&command, &o),
             "clean" => clean(&o),
+            "work-files" => work_files(),
+            "clean-work-files" => clean_work_files(&o),
             c => bail!(tf("unknown argument: {arg}", &[("arg", &c)])),
         }
     })();

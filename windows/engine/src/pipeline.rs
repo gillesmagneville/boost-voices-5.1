@@ -170,6 +170,7 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     let work = job.work_dir();
     fs::create_dir_all(&work)
         .with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
+    crate::work::remember(job)?;
     let files = SepFiles::in_dir(&work);
     let ok = work.join("extraction.ok");
     if ok.exists() && files.input.exists() {
@@ -1418,6 +1419,7 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     }
     let _ = fs::remove_file(&centre);
     let _ = fs::remove_file(control_path(&centre));
+    crate::work::exported(job);
     progress.log(&format!(
         "✔ {}",
         tf("File written: {file}", &[("file", &output.display())])

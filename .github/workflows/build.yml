@@ -355,6 +355,26 @@ jobs:
           $global:LASTEXITCODE = $code
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # A film whose processing has begun keeps its settings, and closing the
+      # window offers to clean up its work files.
+      - name: Check the locked settings and the clean-up
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File tools\check-lock.ps1 -App dist\boost-voices\BoostVoices.exe -Film smoke\film.mka -Screenshots screenshots
+          $code = $LASTEXITCODE
+          # TEMPORARY: a few screenshots in the log.
+          Add-Type -AssemblyName System.Drawing
+          foreach ($n in 'lock-main', 'lock-advanced', 'lock-close', 'lock-failure') {
+            $f = "screenshots\$n.png"
+            if (Test-Path $f) {
+              $i = [System.Drawing.Image]::FromFile((Resolve-Path $f)); $i.Save("$PWD\$n.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+              Write-Host "IMG $n $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$n.jpg")))"
+            }
+          }
+          $global:LASTEXITCODE = $code
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
