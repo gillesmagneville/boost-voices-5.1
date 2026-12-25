@@ -12,6 +12,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 - **Enregistrer par défaut** : garde les réglages actuels, réglages avancés compris, comme vos réglages par défaut. Le programme démarre ensuite toujours avec eux, et **Réinitialiser** propose de rétablir les vôtres ou ceux d'origine.
 - **Sous-titres forcés affichés par défaut** : si le film a des sous-titres forcés dans la langue de l'interface, ils deviennent la première piste de sous-titres, marquée « par défaut » et « forcés ». **Garder les autres sous-titres** choisit si les autres pistes restent dans le fichier. Ces choix sont grisés pour une bande son sans vidéo, ou si le film n'a pas de tels sous-titres. En ligne de commande sous Linux : `--subtitles forced|forced-only|unchanged`.
+- **README et manuel** : le but d'accessibilité du programme (personnes malentendantes), les conditions d'utilisation légale (droits nécessaires sur les fichiers, aucun contournement de protection), l'absence de droit de redistribuer le film transformé, et le fonctionnement local (aucune donnée audio envoyée sur un serveur).
 
 ### Modifié
 
