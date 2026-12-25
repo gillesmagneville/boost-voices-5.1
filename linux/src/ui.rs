@@ -437,14 +437,14 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     menu_box.set_margin_start(6);
     menu_box.set_margin_end(6);
     let prefs_item = gtk::Button::with_label(t("Preferences"));
-    prefs_item.add_css_class("flat");
-    if let Some(lb) = prefs_item
-        .child()
-        .and_then(|c| c.downcast::<gtk::Label>().ok())
-    {
-        lb.set_xalign(0.0);
+    let work_item = gtk::Button::with_label(t("Work files…"));
+    for item in [&prefs_item, &work_item] {
+        item.add_css_class("flat");
+        if let Some(lb) = item.child().and_then(|c| c.downcast::<gtk::Label>().ok()) {
+            lb.set_xalign(0.0);
+        }
+        menu_box.append(item);
     }
-    menu_box.append(&prefs_item);
     popover.set_child(Some(&menu_box));
     menu_button.set_popover(Some(&popover));
     header.pack_end(&menu_button);
@@ -1077,6 +1077,14 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             preferences_dialog(&a);
         });
     }
+    {
+        let a = a.clone();
+        let popover = popover.clone();
+        work_item.connect_clicked(move |_| {
+            popover.popdown();
+            work_files_window(&a);
+        });
+    }
     if let Some(note) = a.1.borrow().settings.ignored_model_note() {
         a.1.borrow().progress.log(&note);
     }
@@ -1647,32 +1655,28 @@ fn read_settings(a: &App) {
     s.keep_other_subtitles = w.keep_subs.is_active();
 }
 
+/// The folder of the work files of the film and track shown.
+fn film_work_dir(a: &App) -> Option<PathBuf> {
+    let st = a.1.borrow();
+    let info = st.info.as_ref()?;
+    let stream = info.audio.get(a.0.track.selected() as usize)?;
+    let job = Job {
+        input: st.input.clone()?,
+        info: info.clone(),
+        stream: stream.clone(),
+        output: PathBuf::new(),
+        settings: st.settings.clone(),
+        tracks: Vec::new(),
+    };
+    Some(job.work_dir())
+}
+
 /// One film, one set of settings: once the processing of the film has begun,
 /// the window shows the settings it began with, locked, until its work files
 /// are cleaned up. The user's own settings come back with another film.
 fn update_lock(a: &App) {
     read_settings(a);
-    let dir = {
-        let st = a.1.borrow();
-        let stream = st
-            .info
-            .as_ref()
-            .and_then(|i| i.audio.get(a.0.track.selected() as usize));
-        match (&st.input, &st.info, stream) {
-            (Some(input), Some(info), Some(stream)) => Some(
-                Job {
-                    input: input.clone(),
-                    info: info.clone(),
-                    stream: stream.clone(),
-                    output: PathBuf::new(),
-                    settings: st.settings.clone(),
-                    tracks: Vec::new(),
-                }
-                .work_dir(),
-            ),
-            _ => None,
-        }
-    };
+    let dir = film_work_dir(a);
     let shown = {
         let mut st = a.1.borrow_mut();
         match dir.and_then(|d| work::remembered(&d, &st.settings)) {
@@ -1984,6 +1988,7 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
         // An excerpt is separated alone when the whole film is not separated
         // yet (see `pipeline::preview`).
         let whole = task.whole_film();
+        let _in_use = work::hold(&job);
         report::log_start(&job, task.name(), (!whole).then_some(pos), &progress);
         if whole {
             pipeline::check_format(&job)?;
@@ -3035,8 +3040,8 @@ fn quit_now(a: &App) {
 /// Before quitting, offers to delete the work files left in the work folder:
 /// ticked for the films that need them no more.
 fn offer_clean_up_and_quit(a: &App) {
-    let root = a.1.borrow().settings.work_dir.clone();
-    let films = work::list(&root);
+    let roots = work::folders(&a.1.borrow().settings);
+    let films = work::list(&roots);
     if films.is_empty() {
         return quit_now(a);
     }
@@ -3051,34 +3056,11 @@ fn offer_clean_up_and_quit(a: &App) {
     content.set_margin_bottom(16);
     content.set_margin_start(16);
     content.set_margin_end(16);
-    let paragraph = |text: &str| {
-        let l = label(text);
-        l.set_wrap(true);
-        l.set_max_width_chars(70);
-        l
-    };
     content.append(&paragraph(t(
         "The work folder still holds the files of these films. Tick those to clean up before quitting.",
     )));
-    let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
-    let checks: Vec<(gtk::CheckButton, PathBuf)> = films
-        .iter()
-        .map(|f| {
-            let c = gtk::CheckButton::new();
-            c.set_child(Some(&paragraph(&f.describe())));
-            c.set_active(f.finished());
-            list.append(&c);
-            (c, f.dir.clone())
-        })
-        .collect();
-    content.append(
-        &gtk::ScrolledWindow::builder()
-            .child(&list)
-            .hscrollbar_policy(gtk::PolicyType::Never)
-            .propagate_natural_height(true)
-            .max_content_height(300)
-            .build(),
-    );
+    let (list, checks) = film_list(&films);
+    content.append(&list);
     content.append(&paragraph(t(
         "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
     )));
@@ -3093,16 +3075,7 @@ fn offer_clean_up_and_quit(a: &App) {
     }
     content.append(&buttons);
     win.set_child(Some(&content));
-    let checks = Rc::new(checks);
-    let update = {
-        let (checks, clean) = (checks.clone(), clean.clone());
-        move || clean.set_sensitive(checks.iter().any(|(c, _)| c.is_active()))
-    };
-    update();
-    for (c, _) in checks.iter() {
-        let update = update.clone();
-        c.connect_toggled(move |_| update());
-    }
+    needs_a_tick(&clean, &checks);
     {
         let win = win.clone();
         cancel.connect_clicked(move |_| win.close());
@@ -3117,28 +3090,199 @@ fn offer_clean_up_and_quit(a: &App) {
     {
         let (a, win) = (a.clone(), win.clone());
         clean.connect_clicked(move |_| {
-            let dirs: Vec<PathBuf> = checks
-                .iter()
-                .filter(|(c, _)| c.is_active())
-                .map(|(_, d)| d.clone())
-                .collect();
+            let dirs = ticked(&checks);
             win.destroy();
-            match work::clean(&root, &dirs) {
-                Ok(()) => quit_now(&a),
-                Err(e) => {
-                    update_lock(&a);
-                    refresh(&a);
-                    let err = format!("{e:#}");
-                    set_status(
-                        &a,
-                        &tf(
-                            "The work files could not be deleted: {err}",
-                            &[("err", &err)],
-                        ),
-                        true,
-                    );
-                }
+            if clean_films(&a, &roots, &dirs, true) {
+                quit_now(&a);
             }
+        });
+    }
+    win.present();
+}
+
+fn paragraph(text: &str) -> gtk::Label {
+    let l = label(text);
+    l.set_wrap(true);
+    l.set_max_width_chars(70);
+    l
+}
+
+type FilmChecks = Rc<Vec<(gtk::CheckButton, PathBuf)>>;
+
+/// A box to tick for each film that has work files, already ticked for those
+/// that need them no more, and greyed out for one being processed.
+fn film_list(films: &[work::FilmFiles]) -> (gtk::ScrolledWindow, FilmChecks) {
+    let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
+    let checks = films
+        .iter()
+        .map(|f| {
+            let c = gtk::CheckButton::new();
+            c.set_child(Some(&paragraph(&f.describe())));
+            c.set_active(f.finished());
+            c.set_sensitive(!f.in_use);
+            list.append(&c);
+            (c, f.dir.clone())
+        })
+        .collect();
+    let scroll = gtk::ScrolledWindow::builder()
+        .child(&list)
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_height(true)
+        .max_content_height(300)
+        .build();
+    (scroll, Rc::new(checks))
+}
+
+fn ticked(checks: &FilmChecks) -> Vec<PathBuf> {
+    checks
+        .iter()
+        .filter(|(c, _)| c.is_active())
+        .map(|(_, d)| d.clone())
+        .collect()
+}
+
+/// The button can be used while at least one film is ticked.
+fn needs_a_tick(button: &gtk::Button, checks: &FilmChecks) {
+    button.set_sensitive(!ticked(checks).is_empty());
+    for (c, _) in checks.iter() {
+        let button = button.clone();
+        let checks = Rc::downgrade(checks);
+        c.connect_toggled(move |_| {
+            if let Some(checks) = checks.upgrade() {
+                button.set_sensitive(!ticked(&checks).is_empty());
+            }
+        });
+    }
+}
+
+/// Deletes the work files of these films; false, with the reason in the
+/// status line, when some could not be.
+fn clean_films(a: &App, roots: &[PathBuf], dirs: &[PathBuf], quitting: bool) -> bool {
+    stop_player(a);
+    let result = work::clean(roots, dirs);
+    // When quitting, the settings of the film must not become those of the user.
+    if a.1.borrow().running.is_none() && !(quitting && result.is_ok()) {
+        if !quitting && film_work_dir(a).is_some_and(|d| dirs.contains(&d) && !d.exists()) {
+            // As with “Clean up”: its settings stay, now unlocked.
+            let mut st = a.1.borrow_mut();
+            st.previews = None;
+            st.own = None;
+        }
+        update_lock(a);
+        refresh(a);
+    }
+    if let Err(e) = &result {
+        let err = format!("{e:#}");
+        let text = tf(
+            "The work files could not be deleted: {err}",
+            &[("err", &err)],
+        );
+        set_status(a, &text, true);
+    }
+    result.is_ok()
+}
+
+/// ☰ → Work files…: every film that still has work files, whatever version
+/// of the program made them, to clean up some or all at any time.
+fn work_files_window(a: &App) {
+    let roots = work::folders(&a.1.borrow().settings);
+    let films = work::list(&roots);
+    if films.is_empty() {
+        gtk::AlertDialog::builder()
+            .modal(true)
+            .message(t("Work files"))
+            .detail(t("There are no work files."))
+            .buttons([t("OK")])
+            .build()
+            .show(Some(&a.0.window));
+        return;
+    }
+    let win = gtk::Window::builder()
+        .title(t("Work files"))
+        .transient_for(&a.0.window)
+        .modal(true)
+        .default_width(680)
+        .build();
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    content.set_margin_top(16);
+    content.set_margin_bottom(16);
+    content.set_margin_start(16);
+    content.set_margin_end(16);
+    content.append(&paragraph(&tf(
+        "The work files take {size} in all. Tick the films whose files you no longer need.",
+        &[("size", &work::total(&films))],
+    )));
+    let (list, checks) = film_list(&films);
+    content.append(&list);
+    content.append(&paragraph(t(
+        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+    )));
+    let some = gtk::Button::with_label(t("Clean up the ticked films"));
+    let all = gtk::Button::with_label(t("Clean up all"));
+    let close = gtk::Button::with_label(t("Close"));
+    needs_a_tick(&some, &checks);
+    let cleanable: Vec<PathBuf> = films
+        .iter()
+        .filter(|f| !f.in_use)
+        .map(|f| f.dir.clone())
+        .collect();
+    all.set_sensitive(!cleanable.is_empty());
+    let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    spacer.set_hexpand(true);
+    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    buttons.append(&some);
+    buttons.append(&all);
+    buttons.append(&spacer);
+    buttons.append(&close);
+    content.append(&buttons);
+    win.set_child(Some(&content));
+    {
+        let win = win.clone();
+        close.connect_clicked(move |_| win.close());
+    }
+    for (button, every) in [(&some, false), (&all, true)] {
+        let (a, win, roots) = (a.clone(), win.clone(), roots.clone());
+        let (checks, cleanable) = (checks.clone(), cleanable.clone());
+        button.connect_clicked(move |_| {
+            let dirs = if every {
+                cleanable.clone()
+            } else {
+                ticked(&checks)
+            };
+            let dlg = gtk::AlertDialog::builder()
+                .modal(true)
+                .message(if every {
+                    t("Clean up all the work files?")
+                } else {
+                    t("Clean up the ticked films?")
+                })
+                .detail(t(
+                    "The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched.",
+                ))
+                .buttons([t("Cancel"), t("Clean up")])
+                .cancel_button(0)
+                .default_button(0)
+                .build();
+            let (a, win2, roots) = (a.clone(), win.clone(), roots.clone());
+            dlg.choose(Some(&win), None::<&gio::Cancellable>, move |r| {
+                if !matches!(r, Ok(1)) {
+                    return;
+                }
+                win2.destroy();
+                if clean_films(&a, &roots, &dirs, false) {
+                    let text = t("The work files have been cleaned up.");
+                    if a.1.borrow().running.is_none() {
+                        set_status(&a, text, false);
+                    }
+                    gtk::AlertDialog::builder()
+                        .modal(true)
+                        .message(t("Clean-up complete"))
+                        .detail(text)
+                        .buttons([t("OK")])
+                        .build()
+                        .show(Some(&a.0.window));
+                }
+            });
         });
     }
     win.present();

@@ -154,18 +154,25 @@ public sealed record TrackNames(JsonObject Json) : EngineEvent
             : [];
 }
 
-/// <summary>A film that still has files in the work folder; <c>Finished</c> when nothing is left to do with them.</summary>
-public sealed record FilmFiles(string Folder, string Description, bool Finished);
+/// <summary>
+/// A film that still has files in the work folder; <c>Finished</c> when
+/// nothing is left to do with them, <c>InUse</c> while it is being processed.
+/// </summary>
+public sealed record FilmFiles(string Folder, string Description, bool Finished, bool InUse = false);
 
 /// <summary>The films that still have files in the work folder (the <c>work-files</c> command).</summary>
 public sealed record WorkFiles(JsonObject Json) : EngineEvent
 {
+    /// <summary>The space they take in all, already translated ("5.2 GB").</summary>
+    public string Total => Str(Json, "total") ?? "";
+
     public IReadOnlyList<FilmFiles> Films =>
         Json["films"] is JsonArray films
             ? films.OfType<JsonObject>().Select(f => new FilmFiles(
                 Str(f, "dir") ?? "",
                 Str(f, "description") ?? "",
-                f["finished"] is JsonValue v && v.TryGetValue<bool>(out var finished) && finished)).ToList()
+                f["finished"] is JsonValue v && v.TryGetValue<bool>(out var finished) && finished,
+                f["in_use"] is JsonValue u && u.TryGetValue<bool>(out var used) && used)).ToList()
             : [];
 }
 

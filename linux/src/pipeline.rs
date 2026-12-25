@@ -1822,11 +1822,7 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
 }
 
 pub fn clean(job: &Job) -> Result<()> {
-    let w = job.work_dir();
-    if w.exists() {
-        fs::remove_dir_all(&w)?;
-    }
-    Ok(())
+    crate::work::clean_film(&job.work_dir())
 }
 
 #[cfg(test)]

@@ -1586,4 +1586,60 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Welsh",
         "Gallois",
     ),
+    (
+        "Work files…",
+        "Fichiers de travail…",
+    ),
+    (
+        "Work files",
+        "Fichiers de travail",
+    ),
+    (
+        "The work files take {size} in all. Tick the films whose files you no longer need.",
+        "Les fichiers de travail occupent {size} au total. Cochez les films dont les fichiers ne vous servent plus.",
+    ),
+    (
+        "Clean up the ticked films",
+        "Nettoyer les films cochés",
+    ),
+    (
+        "Clean up all",
+        "Tout nettoyer",
+    ),
+    (
+        "Clean up the ticked films?",
+        "Nettoyer les films cochés ?",
+    ),
+    (
+        "Clean up all the work files?",
+        "Nettoyer tous les fichiers de travail ?",
+    ),
+    (
+        "The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched.",
+        "Les fichiers de travail ne pourront pas être récupérés : traiter de nouveau ces films reprendra tout depuis le début, séparation des voix comprise. Les films et les journaux enregistrés ne sont pas touchés.",
+    ),
+    (
+        "There are no work files.",
+        "Il n'y a aucun fichier de travail.",
+    ),
+    (
+        "The work files have been cleaned up.",
+        "Les fichiers de travail ont bien été nettoyés.",
+    ),
+    (
+        "being processed: cannot be cleaned up now",
+        "traitement en cours : ne peut pas être nettoyé maintenant",
+    ),
+    (
+        "voices separated by an earlier version of the program",
+        "voix séparées par une version précédente du programme",
+    ),
+    (
+        "{state}, film not found",
+        "{state}, film introuvable",
+    ),
+    (
+        "This film is being processed: its work files cannot be cleaned up now.",
+        "Ce film est en cours de traitement : ses fichiers de travail ne peuvent pas être nettoyés maintenant.",
+    ),
 ];

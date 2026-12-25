@@ -41,7 +41,7 @@ The audio processing is the same Rust code on both systems:
 | `pipeline.rs` | The whole processing (`Job`): extraction, separation call, Centre graph (`centre_graph`, `eq_filter`), loudness (cached in `sonie.txt`), ducking, pseudo 5.1 for stereo/mono (`upmix_graph`), final levels, number of channels of the output (`Mixer`), export, excerpt, early check of the file format (`check_format`) |
 | `separate.rs` | ONNX Runtime: CUDA (Linux) or DirectML (Windows), opening the model on the graphics card or the processor (`Device` with the reason), block timing, the separation loop (model on its own thread, next block prepared meanwhile) |
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalised, centred), identical to `torch.stft` / `torch.istft` |
-| `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing |
+| `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing or at any time, except for a film being processed (`in-use.lock`) |
 | `report.rs` | What the log says at the start of each task: the film, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there |
 | `dsp.rs` | Auto Duck and the look-ahead peak limiter |
 | `ffmpeg.rs` | Finding ffmpeg / ffprobe / ffplay (bundled first, then `PATH`), probing the film, finding where an excerpt can be cut without re-encoding (`cut_before`), running ffmpeg with progress |
@@ -115,7 +115,7 @@ Two separate programs, on purpose, as in Planche-Contact for Windows:
 | `pipeline.rs` | The whole processing (`Job`): extraction, separation, Centre graph, loudness, ducking, final levels, export, excerpt | `src/pipeline.rs` (identical) |
 | `separate.rs` | ONNX Runtime: DirectML (Windows) or CUDA (Linux), block timing, separation loop | `src/separate.rs` (identical) |
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, look-ahead limiter | identical |
-| `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing | identical |
+| `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing or at any time, except for a film being processed (`in-use.lock`) | identical |
 | `report.rs` | What the log says at the start of each task: the film, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there | identical |
 | `ffmpeg.rs` | Finding and running ffmpeg / ffprobe, cutting excerpts (`cut_before`) | identical |
 | `format.rs` | The formats of the output file and what each one keeps | identical |
@@ -141,8 +141,8 @@ and by `build-installer.sh`).
 | `export-excerpt FILM --track N --start S [--out FILE]` | events, then `{"event":"done","output"}`: `<film>-voice-test-<length>` in the folder of `--out` |
 | `export FILM --track N [--out FILE]` | events, then `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
-| `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}`: the films that still have work files |
-| `clean-work-files --dir FOLDER…` | `{"event":"done"}`; only folders listed by `work-files` are deleted |
+| `work-files` | `{"event":"work_files","total","films":[{"dir","description","finished","in_use"}]}`: the films that still have work files |
+| `clean-work-files --dir FOLDER…` | `{"event":"done"}`; only folders listed by `work-files` are deleted, except those of a film being processed |
 
 Once `export` has begun on a film, the engine uses the settings
 it began with (`run.json`, given as `locked_settings` by `probe`), whatever
