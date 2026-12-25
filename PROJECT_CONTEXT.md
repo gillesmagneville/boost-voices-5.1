@@ -165,6 +165,9 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | `aformat` on both branches before `amerge` | Without it, ffmpeg failed with "Error reinitializing filters" once the EQ was on one branch only |
 | Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
+| **One film, one set of settings**: from *Prepare* or *Start the export* on, every setting is locked until the work files are cleaned up, and restored when the film is opened again (`work.rs`, `run.json`) | Requested by the user (2026-12-25): a film processed in several sessions must sound the same from beginning to end. Changing one level therefore means starting again, separation included: the settings are judged on an excerpt, which locks nothing. The program is not a sound editor |
+| **Clean-up offered when closing**, film by film; exported films ticked in advance, unfinished ones not | Requested by the user (2026-12-25): several GB per film were easily forgotten. Only folders made by the program are deleted |
+| Work folder chosen in a dialog, never typed; path of the model shown read-only | Requested by the user (2026-12-25) |
 | **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |
 | **The extension of the output file decides its format**; the settings `video_format` / `sound_format` only give the default name and remember the last choice | One truth whether the format is chosen in the list, typed or given to `--out` |
 | **The file format is not locked** with the other settings; the number of channels and the audio format are | The user wants one film = one set of settings, for a consistent sound. The file format does not touch the sound processing, and the output file could already be changed |
@@ -184,7 +187,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | GTK 4 window + command line in one executable | The window for everyday use, `--cli` for scripts; both call the same pipeline |
 | ONNX Runtime **1.23.2** | Built for CUDA 12, with code for cards from Pascal on (compute capability 6.0, GTX 10xx): not for the GTX 900. The user's card is a GTX 1050 Ti; CUDA 13 drops Pascal. Before changing version, check the architectures held in `libonnxruntime_providers_cuda.so` |
 | cuDNN **9.10** in the `pip` command of the documents | cuDNN 9.11 and later no longer hold the code for cards older than Turing: with `==9.*`, a GTX 10xx would no longer work |
-| Graphics cards described by generation, without figures, keeping "tried" and "expected" apart | Only the GTX 1050 Ti (Linux) has been measured; update the table of the README and the manuals when another card is tried |
+| Graphics cards described by generation, without figures, keeping "tried" and "expected" apart | Only the GTX 1050 Ti (Linux, CUDA) and the Titan X Pascal (Windows, DirectML) have been measured; fp32 is kept on both; update the table of the README and the manuals when another card is tried |
 | CUDA libraries looked for in Python environments; CUDA and cuDNN not shipped | Users of the former Audacity chain already have them (PyTorch venv); about 3 GB and NVIDIA licence terms; the README gives a one-time `pip` command |
 | Packages: `.deb` (fpm) and AppImage (quick-sharun), scripts copied from Planche-Contact | Same build system as the user's other projects; `build-deb.sh --no-version-change --yes` in the CI |
 | The version is compiled in (`BOOST_VOICES_VERSION`, else `VERSION`) | The package can carry the version being built |
@@ -208,9 +211,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 
 - Linux: the AppImage runs ONNX Runtime with its own bundled glibc; CUDA
   libraries of the system or of a venv are loaded into it.
-- Windows: the window has only been built and started by the CI (no graphics
-  card): not yet tried on a real PC with a film; DirectML speed on the
-  user's GTX 1050 Ti not yet measured; the installer is not signed
+- Windows: tried with a film on a single card, a Titan X Pascal dedicated to
+  a virtual machine; no AMD or Intel card has been tried; the installer is not signed
   (SmartScreen warns on first run).
 - The separation model was trained on English cinematic audio (DnR); it
   works on other languages but has not been evaluated systematically.

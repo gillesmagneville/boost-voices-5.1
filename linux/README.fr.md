@@ -43,7 +43,7 @@ boost-voices [FILM]          # ouvre la fenêtre, sur ce film
 boost-voices --version
 ```
 
-`--format`, s'il est donné, fixe le format du fichier ; sinon, c'est l'extension donnée à `--out`.
+L'extension donnée à `--out` décide du format du fichier ; sans `--out`, c'est `--format`.
 
 ## Compiler depuis les sources
 

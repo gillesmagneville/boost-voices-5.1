@@ -43,7 +43,7 @@ boost-voices [FILM]          # opens the window, on that film
 boost-voices --version
 ```
 
-`--format`, when given, sets the format of the file; otherwise the extension given to `--out` does.
+The extension given to `--out` decides the format of the file; without `--out`, `--format` does.
 
 ## Building from source
 

@@ -143,7 +143,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 - **File format of your choice**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture.
 - **Stereo, 5.1 or 7.1**: for a television or headphones as for a home cinema. See [Formats and channels](#formats-and-channels).
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
-- **The separation is done once per film** and resumes where it stopped if interrupted; the settings can then be changed and the film exported again in a few minutes.
+- **The separation is done once per film** and resumes where it stopped if interrupted; one film keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
 - **Clear log**: time of each line, duration of each step, copy button.
 - **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
 - **Full manual** in the four languages (*Help* tab).
@@ -174,8 +174,8 @@ A graphics card is not required, but voice separation is much faster with one. *
 
 | Graphics card | Linux | Windows | Expected gain over the processor |
 |:--|:--|:--|:--|
-| **NVIDIA GTX 900 and older** | ❌ runs on the processor | expected, from the GTX 600 on | on Windows: uncertain, modest at best |
-| **NVIDIA GTX 10xx, Titan X Pascal** | ✅ tried (GTX 1050 Ti, 4 GB) | expected | already clear; within a generation, a higher-end card is faster |
+| **NVIDIA GTX 900, GTX Titan X (Maxwell, 2015) and older** | ❌ runs on the processor | expected, from the GTX 600 on | on Windows: uncertain, modest at best |
+| **NVIDIA GTX 10xx, Titan X Pascal** | ✅ tried (GTX 1050 Ti, 4 GB) | ✅ tried (Titan X Pascal, 12 GB) | already clear, but it varies a lot with the model: a Titan X Pascal is much faster than a GTX 1050 Ti |
 | **NVIDIA GTX 16xx** | expected | expected | a little better than GTX 10xx cards of the same class: these cards compute fast in fp16 |
 | **NVIDIA RTX 20xx** | expected | expected | clearly better than the GTX 10xx: fast fp16 and computing units made for AI |
 | **NVIDIA RTX 30xx and 40xx** | expected | expected | large, growing with each generation |
@@ -183,7 +183,7 @@ A graphics card is not required, but voice separation is much faster with one. *
 | **AMD Radeon and Intel Arc** | ❌ runs on the processor | expected | on Windows: depends on the model; the most recent ones are best placed |
 | **Graphics built into the processor** | ❌ runs on the processor | possible | on Windows: small, sometimes none |
 
-**Tried**: the program has run on this card. **Expected**: the components used (ONNX Runtime, CUDA, DirectML) accept these cards according to their documentation or contents, but the program has not been tried on them yet; the gain given is deduced from their architecture, not measured. Is your card not "tried"? [Tell us how it behaves](CONTRIBUTING.md), with the log: it shows the computation time per block.
+**Tried**: the program has run on this card. **Expected**: the components used (ONNX Runtime, CUDA, DirectML) accept these cards according to their documentation or contents, but the program has not been tried on them yet; the gain given is deduced from their architecture, not measured. It depends on the model as much as on the generation: an older high-end card can beat a recent entry-level one. Is your card not "tried"? [Tell us how it behaves](CONTRIBUTING.md), with the log: it shows the computation time per block.
 
 The model comes in two precisions, fp32 and fp16, which sound the same. Recent cards are often much faster in fp16, GTX 10xx cards are not: a speed test picks the best one for your card at the first separation.
 

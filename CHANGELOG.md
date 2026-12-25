@@ -15,7 +15,6 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Manuals**: every setting is explained in detail (what it does, the effect of raising or lowering it, its original value), with a short glossary and a “Which setting to change?” table.
 - **Length of the test excerpt**: choose it in the window, from 5 to 600 seconds (30 by default, kept for the next time). On the Linux command line: `--excerpt-length`.
 - **Export the excerpt**: writes the excerpt to a file named `<film>-voice-test-<length>`, as the export would write the whole film, to try the settings on your television or amplifier before the full processing. An earlier excerpt is never replaced. On the Linux command line: `--export-excerpt`.
-
 - **Format of the output file**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture. The window says what the chosen format does not keep of the film. It can still be changed when the settings are locked. It also applies to the exported excerpt. On the Linux command line: `--format`, or the extension given to `--out`.
 - **Number of channels**: 5.1 (default, as before), as in the original, stereo or 7.1. In stereo, for those who have no home cinema, the voices stay as loud as in 5.1. From a track with fewer channels, 7.1 is made up and brings nothing more to hear: the manual explains it. On the Linux command line: `--channels`.
 - **7.1 tracks** can be processed.
@@ -33,6 +32,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
+
+### Documentation
+
+- **Graphics cards**: the Titan X Pascal has now been tried on Windows; the README and the manuals say that the gain depends on the model of the card as much as on its generation.
 
 ## [1.6.2] - 2026-12-25
 
