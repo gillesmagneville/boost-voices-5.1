@@ -248,7 +248,7 @@ cp "$REPO_DIR/assets/icons/hicolor/256x256/apps/$PACKAGE_NAME.png" "$BUILD_DIR/$
 # === 3. quick-sharun: libraries, glibc, GTK 4, assembly ===
 echo ">>> Downloading quick-sharun (checksum verification)..."
 QUICK_SHARUN="$BUILD_DIR/quick-sharun.sh"
-if ! curl -fsSL "$QUICK_SHARUN_URL" -o "$QUICK_SHARUN"; then
+if ! curl -fsSL --retry 5 "$QUICK_SHARUN_URL" -o "$QUICK_SHARUN"; then
     echo "Error: quick-sharun could not be downloaded from:"
     echo "  $QUICK_SHARUN_URL"
     exit 1
