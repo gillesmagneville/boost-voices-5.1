@@ -1,9 +1,10 @@
 //! GTK 4 interface, in the style of Planche-Contact.
 
 use crate::ffmpeg::{self, MediaInfo};
+use crate::format::{self, FileFormat};
 use crate::i18n::{t, tf};
 use crate::pipeline::{self, Job, Progress};
-use crate::settings::{Bitrate, Codec, Precision, Settings, channel_names};
+use crate::settings::{Bitrate, Channels, Codec, Precision, Settings, channel_names};
 use crate::{ensure_ort, hms, logs, report, version, work};
 use anyhow::Result;
 use gtk::prelude::*;
@@ -34,7 +35,6 @@ button.start:disabled { background-color: alpha(#26a269, 0.4); }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Task {
-    Prepare,
     Preview,
     ExportExcerpt,
     Export,
@@ -80,14 +80,13 @@ impl Task {
     /// The name of its button.
     fn name(self) -> &'static str {
         match self {
-            Task::Prepare => t("Prepare"),
             Task::Preview => t("Listen to the excerpt"),
             Task::ExportExcerpt => t("Export the excerpt"),
             Task::Export => t("Start the export"),
         }
     }
     fn whole_film(self) -> bool {
-        matches!(self, Task::Prepare | Task::Export)
+        self == Task::Export
     }
 }
 
@@ -126,6 +125,10 @@ struct W {
     duck_thr: gtk::Scale,
     finals: Vec<gtk::Scale>,
     ceiling: gtk::Scale,
+    file_format: gtk::DropDown,
+    /// What the format of the file does not keep.
+    format_note: gtk::Label,
+    channels: gtk::DropDown,
     codec: gtk::DropDown,
     bitrate: gtk::DropDown,
     quality: gtk::DropDown,
@@ -142,7 +145,6 @@ struct W {
     play_proc: gtk::Button,
     stop_play: gtk::Button,
     start: gtk::Button,
-    prepare: gtk::Button,
     stop: gtk::Button,
     advanced: gtk::Button,
     save_defaults: gtk::Button,
@@ -460,7 +462,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         .hexpand(true)
         .editable(false)
         .width_request(260)
-        .placeholder_text(t("Choose a film (5.1, stereo or mono track)"))
+        .placeholder_text(t("Choose a film (7.1, 5.1, stereo or mono track)"))
         .build();
     let film_btn = gtk::Button::with_label(t("Choose…"));
     let film_label = label(t("Film:"));
@@ -478,7 +480,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[track_label.upcast_ref(), track.upcast_ref()],
         t(
-            "The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+            "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
         ),
     );
     let output = gtk::Entry::builder().hexpand(true).build();
@@ -490,8 +492,20 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "The film written with the processed track. You can also type another name or folder here.",
         ),
     );
+    let format_label = label(t("File format:"));
+    // Its list depends on the film (see `show_format`).
+    let file_format = gtk::DropDown::from_strings(&[]);
+    tip(
+        &[format_label.upcast_ref(), file_format.upcast_ref()],
+        t(
+            "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
+        ),
+    );
+    let format_note = label("");
+    format_note.set_wrap(true);
+    format_note.set_visible(false);
     // Placed by `arrange`, below.
-    let file_widgets: [gtk::Widget; 9] = [
+    let file_widgets: [gtk::Widget; 12] = [
         film_label.upcast(),
         film.clone().upcast(),
         film_btn.clone().upcast(),
@@ -501,6 +515,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         output_label.upcast(),
         output.clone().upcast(),
         out_btn.clone().upcast(),
+        format_label.upcast(),
+        file_format.clone().upcast(),
+        format_note.clone().upcast(),
     ];
     page.append(&files);
 
@@ -628,10 +645,23 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         .hexpand(true)
         .build();
     file_grid.attach(&title(t("New track and output file")), 0, 0, 2, 1);
+    let channel_choices = Channels::ALL.map(|c| c.label());
+    let channels = gtk::DropDown::from_strings(&channel_choices);
+    channels.set_selected(channels_index(s.channels));
+    let channels_label = label(t("Channels:"));
+    tip(
+        &[channels_label.upcast_ref(), channels.upcast_ref()],
+        t(
+            "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
+        ),
+    );
+    file_grid.attach(&channels_label, 0, 1, 1, 1);
+    channels.set_hexpand(true);
+    file_grid.attach(&channels, 1, 1, 1, 1);
     let codec_names: Vec<&str> = Codec::ALL.iter().map(|c| c.label()).collect();
     let codec = gtk::DropDown::from_strings(&codec_names);
     codec.set_selected(Codec::ALL.iter().position(|c| *c == s.codec).unwrap_or(0) as u32);
-    let codec_label = label(t("Format:"));
+    let codec_label = label(t("Audio format:"));
     tip(
         &[codec_label.upcast_ref(), codec.upcast_ref()],
         t(
@@ -639,8 +669,8 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         ),
     );
     codec.set_hexpand(true);
-    file_grid.attach(&codec_label, 0, 1, 1, 1);
-    file_grid.attach(&codec, 1, 1, 1, 1);
+    file_grid.attach(&codec_label, 0, 2, 1, 1);
+    file_grid.attach(&codec, 1, 2, 1, 1);
     let bitrate_names: Vec<&str> = Bitrate::ALL.iter().map(|b| b.label()).collect();
     let bitrate = gtk::DropDown::from_strings(&bitrate_names);
     bitrate.set_selected(bitrate_index(s.bitrate));
@@ -651,8 +681,8 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s.",
         ),
     );
-    file_grid.attach(&bitrate_label, 0, 2, 1, 1);
-    file_grid.attach(&bitrate, 1, 2, 1, 1);
+    file_grid.attach(&bitrate_label, 0, 3, 1, 1);
+    file_grid.attach(&bitrate, 1, 3, 1, 1);
     let quality = gtk::DropDown::from_strings(&[t("best"), t("fast (2× shorter)")]);
     quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
     let quality_label = label(t("Separation quality:"));
@@ -731,7 +761,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[len_label.upcast_ref(), preview_len.upcast_ref()],
         t(
-            "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
+            "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
         ),
     );
     prev.append(&len_label);
@@ -740,7 +770,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let preview_btn = gtk::Button::with_label(t("Listen to the excerpt"));
     preview_btn.set_tooltip_text(Some(t(
-        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
     )));
     let play_orig = gtk::Button::with_label(t("▶ Original"));
     let play_proc = gtk::Button::with_label(t("▶ Processed"));
@@ -767,11 +797,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
-    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.")));
-    let prepare = gtk::Button::with_label(t("Prepare"));
-    prepare.set_tooltip_text(Some(t(
-        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-    )));
+    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.")));
     let stop = gtk::Button::with_label(t("Stop"));
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
@@ -785,7 +811,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
     )));
     let quit = gtk::Button::with_label(t("Quit"));
-    for b in [&start, &prepare, &stop, &advanced, &results, &clean] {
+    for b in [&start, &stop, &advanced, &results, &clean] {
         btns.append(b);
     }
     let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -852,7 +878,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let scroll = gtk::ScrolledWindow::builder()
         .child(&log)
         .vexpand(true)
-        .min_content_height(74)
+        .min_content_height(54)
         .build();
     bottom.append(&scroll);
 
@@ -879,8 +905,11 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
                 (4, 0, 1),
                 (5, 0, 1),
                 (0, 1, 1),
-                (1, 1, 4),
-                (5, 1, 1),
+                (1, 1, 1),
+                (2, 1, 1),
+                (3, 1, 1),
+                (4, 1, 1),
+                (1, 2, 5),
             ]
         } else {
             [
@@ -893,6 +922,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
                 (0, 2, 1),
                 (1, 2, 2),
                 (3, 2, 1),
+                (0, 3, 1),
+                (1, 3, 1),
+                (1, 4, 3),
             ]
         };
         for widget in &file_widgets {
@@ -927,6 +959,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         film_btn.clone().upcast(),
         track.clone().upcast(),
         output.clone().upcast(),
+        file_format.clone().upcast(),
         out_btn.clone().upcast(),
         preview_pos.clone().upcast(),
         preview_len.clone().upcast(),
@@ -941,6 +974,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         duck_db.clone().upcast(),
         duck_thr.clone().upcast(),
         ceiling.clone().upcast(),
+        channels.clone().upcast(),
         codec.clone().upcast(),
         quality.clone().upcast(),
         gpu.clone().upcast(),
@@ -966,6 +1000,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         duck_thr,
         finals,
         ceiling,
+        file_format,
+        format_note,
+        channels,
         codec,
         bitrate,
         quality,
@@ -982,7 +1019,6 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         play_proc,
         stop_play,
         start,
-        prepare,
         stop,
         advanced,
         save_defaults,
@@ -1451,6 +1487,97 @@ fn codec_index(c: Codec) -> usize {
     Codec::ALL.iter().position(|x| *x == c).unwrap_or(0)
 }
 
+fn channels_index(c: Channels) -> u32 {
+    Channels::ALL.iter().position(|x| *x == c).unwrap_or(0) as u32
+}
+
+/// The formats offered: those of films until a sound file is opened.
+fn format_choices(a: &App) -> &'static [FileFormat] {
+    FileFormat::choices(a.1.borrow().info.as_ref().is_none_or(|i| i.has_video))
+}
+
+/// Remembers the format chosen, as the one of films or of sound files.
+fn set_format(s: &mut Settings, f: FileFormat) {
+    if FileFormat::VIDEO.contains(&f) {
+        s.video_format = f;
+    } else {
+        s.sound_format = f;
+    }
+}
+
+/// The format of the settings for the file opened.
+fn wanted_format(a: &App, s: &Settings) -> FileFormat {
+    if format_choices(a) == FileFormat::VIDEO {
+        s.video_format
+    } else {
+        s.sound_format
+    }
+}
+
+/// Shows the format of the output file, the one its extension says (nothing
+/// for an extension that is not in the list), and what it does not keep.
+/// Returns it, with the number of channels of the new track.
+fn show_format(a: &App) -> (Option<FileFormat>, u32) {
+    let w = &a.0;
+    let choices = format_choices(a);
+    let (format, note, channels) = {
+        let st = a.1.borrow();
+        let format = match &st.output {
+            Some(o) => FileFormat::of(o),
+            None => Some(wanted_format(a, &st.settings)),
+        };
+        let mut note = match (&st.info, format) {
+            (Some(info), Some(f)) => f.notes(info),
+            _ => String::new(),
+        };
+        // With no film yet, that of a 5.1 track.
+        let stream = st
+            .info
+            .as_ref()
+            .and_then(|i| i.audio.get(w.track.selected() as usize).cloned())
+            .unwrap_or(ffmpeg::AudioStream {
+                channels: 6,
+                ..Default::default()
+            });
+        let channels = format::out_channels(format, &st.settings, &stream);
+        note += if note.is_empty() { "" } else { " " };
+        note += format::channels_note(format, channels);
+        (format, note, channels)
+    };
+    a.1.borrow_mut().loading = true;
+    let labels: Vec<&str> = choices.iter().map(|f| f.label()).collect();
+    let shown: Vec<String> = w
+        .file_format
+        .model()
+        .and_downcast::<gtk::StringList>()
+        .map(|l| {
+            (0..l.n_items())
+                .filter_map(|i| l.string(i))
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default();
+    if shown != labels {
+        w.file_format
+            .set_model(Some(&gtk::StringList::new(&labels)));
+    }
+    w.file_format.set_selected(
+        choices
+            .iter()
+            .position(|c| Some(*c) == format)
+            .map_or(gtk::INVALID_LIST_POSITION, |i| i as u32),
+    );
+    a.1.borrow_mut().loading = false;
+    let note = note.trim_end();
+    w.format_note.set_visible(!note.is_empty());
+    w.format_note.set_text(&if note.is_empty() {
+        String::new()
+    } else {
+        format!("⚠ {note}")
+    });
+    (format, channels)
+}
+
 fn bitrate_index(b: Bitrate) -> u32 {
     Bitrate::ALL.iter().position(|x| *x == b).unwrap_or(0) as u32
 }
@@ -1470,8 +1597,18 @@ fn read_settings(a: &App) {
     // Where and how long the excerpt is does not touch the sound of the film.
     let seconds = w.preview_len.value() as u32;
     st.settings.excerpt_seconds = seconds;
+    // Nor does the format of the file.
+    let format = st.output.as_deref().and_then(FileFormat::of);
+    let format = format
+        .filter(|f| FileFormat::choices(st.info.as_ref().is_none_or(|i| i.has_video)).contains(f));
+    if let Some(f) = format {
+        set_format(&mut st.settings, f);
+    }
     if let Some(own) = &mut st.own {
         own.excerpt_seconds = seconds;
+        if let Some(f) = format {
+            set_format(own, f);
+        }
         return;
     }
     let s = &mut st.settings;
@@ -1486,6 +1623,7 @@ fn read_settings(a: &App) {
         s.final_db[i] = f.value() as f32;
     }
     s.limiter_db = w.ceiling.value() as f32;
+    s.channels = Channels::ALL[(w.channels.selected() as usize).min(Channels::ALL.len() - 1)];
     s.codec = Codec::ALL[(w.codec.selected() as usize).min(Codec::ALL.len() - 1)];
     s.bitrate = Bitrate::ALL[(w.bitrate.selected() as usize).min(Bitrate::ALL.len() - 1)];
     s.overlap = if w.quality.selected() == 0 { 4 } else { 2 };
@@ -1551,6 +1689,7 @@ fn load_settings_into_widgets(a: &App, s: &Settings) {
         f.set_value(s.final_db[i] as f64);
     }
     w.ceiling.set_value(s.limiter_db as f64);
+    w.channels.set_selected(channels_index(s.channels));
     w.codec
         .set_selected(Codec::ALL.iter().position(|c| *c == s.codec).unwrap_or(0) as u32);
     w.bitrate.set_selected(bitrate_index(s.bitrate));
@@ -1566,7 +1705,16 @@ fn load_settings_into_widgets(a: &App, s: &Settings) {
 fn reset_to(a: &App, s: Settings) {
     let s = s.with_preferences_of(&a.1.borrow().settings);
     load_settings_into_widgets(a, &s);
-    a.1.borrow_mut().settings = s;
+    // The format of the file is that of its name.
+    let output = {
+        let mut st = a.1.borrow_mut();
+        st.settings = s;
+        st.output.clone()
+    };
+    if let Some(o) = output {
+        let format = wanted_format(a, &a.1.borrow().settings);
+        a.0.output.set_text(&format.apply_to(&o).to_string_lossy());
+    }
     refresh(a);
     set_status(a, t("Default settings restored."), false);
 }
@@ -1598,7 +1746,7 @@ fn open_film(a: &App, p: PathBuf) {
             }
             let first = info.best_track().unwrap_or(0);
             w.track.set_selected(first as u32);
-            let out = pipeline::default_output(&p, info.has_video);
+            let out = pipeline::default_output(&p, info.has_video, &a.1.borrow().settings);
             w.output.set_text(&out.to_string_lossy());
             limit_excerpt_start(w, info.duration);
             w.preview_pos.set_value((info.duration / 3.0).floor());
@@ -1608,7 +1756,11 @@ fn open_film(a: &App, p: PathBuf) {
             match info.audio.get(first) {
                 Some(tr) if tr.is_upmix() => set_status(a, upmix_note(tr.channels), false),
                 _ if usable => set_status(a, "", false),
-                _ => set_status(a, t("This file has no 5.1, stereo or mono track."), true),
+                _ => set_status(
+                    a,
+                    t("This file has no 7.1, 5.1, stereo or mono track."),
+                    true,
+                ),
             }
             let mut st = a.1.borrow_mut();
             st.info = Some(info);
@@ -1618,6 +1770,10 @@ fn open_film(a: &App, p: PathBuf) {
             st.written = None;
             drop(st);
             update_lock(a);
+            // By an export that was interrupted, or by an earlier version.
+            if job(a).is_some_and(|j| work::separated(&j.work_dir())) {
+                set_status(a, t("Separation done ✔"), false);
+            }
         }
         Err(e) => set_status(a, &format!("{e:#}"), true),
     }
@@ -1636,9 +1792,9 @@ fn limit_excerpt_start(w: &W, duration: f64) {
 /// Says that a 5.1 track will be built from a stereo or mono track.
 fn upmix_note(channels: u32) -> &'static str {
     if channels == 1 {
-        t("Mono track: a pseudo 5.1 track will be built from it.")
+        t("Mono track: for a 5.1 or 7.1 output, the missing channels will be built from it.")
     } else {
-        t("Stereo track: a pseudo 5.1 track will be built from it.")
+        t("Stereo track: for a 5.1 or 7.1 output, the missing channels will be built from it.")
     }
 }
 
@@ -1657,10 +1813,6 @@ fn refresh(a: &App) {
             st.previews.is_some(),
         )
     };
-    let sep_done = !busy
-        && job(a)
-            .map(|j| work::separated(&j.work_dir()))
-            .unwrap_or(false);
     for i in &w.inputs {
         i.set_sensitive(!busy);
     }
@@ -1674,9 +1826,18 @@ fn refresh(a: &App) {
     } else {
         lock_note()
     });
+    let (format, channels) = show_format(a);
+    // Some formats hold the new track alone, in a sound of their own; MP3
+    // stops at stereo, AC3 and E-AC3 at 5.1.
+    let alone = format.is_some_and(|f| f.only_new_track());
+    let codec = tunable && !alone && channels != 8;
+    w.channels
+        .set_sensitive(tunable && format != Some(FileFormat::Mp3));
+    w.codec.set_sensitive(codec);
+    w.keep.set_sensitive(tunable && !alone);
     // FLAC is lossless: it has no bit rate to choose.
     w.bitrate
-        .set_sensitive(tunable && w.codec.selected() as usize != codec_index(Codec::Flac));
+        .set_sensitive(codec && w.codec.selected() as usize != codec_index(Codec::Flac));
     // The choices about the subtitles only mean something for a film that
     // has forced ones; with no film yet, they can be set for the defaults.
     let (has_forced, note) = match &a.1.borrow().info {
@@ -1692,12 +1853,6 @@ fn refresh(a: &App) {
     w.subs_note.set_text(&note);
     w.subs_note.set_tooltip_text(Some(&note));
     w.start.set_sensitive(!busy && has_job);
-    w.prepare.set_sensitive(!busy && has_job && !sep_done);
-    w.prepare.set_label(if sep_done {
-        t("Separation done ✔")
-    } else {
-        t("Prepare")
-    });
     w.preview_btn.set_sensitive(!busy && has_job);
     w.export_excerpt.set_sensitive(!busy && has_job);
     w.play_orig.set_sensitive(has_prev);
@@ -1724,7 +1879,10 @@ fn result_file(a: &App) -> Option<PathBuf> {
 /// the setting does not change.
 fn start_export(a: &App, task: Task) {
     let Some(job) = job(a) else { return };
-    let Some(q) = job.settings.bitrate_question(&job.stream) else {
+    // The question is about 5.1, in the audio format of the settings.
+    let asks =
+        job.out_channels() == 6 && !FileFormat::of(&job.output).is_some_and(|f| f.only_new_track());
+    let Some(q) = job.settings.bitrate_question(&job.stream).filter(|_| asks) else {
         return start(a, task);
     };
     let (head, detail) = q.split_once("\n\n").unwrap_or((&q, ""));
@@ -1807,6 +1965,7 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
         let whole = task.whole_film();
         report::log_start(&job, task.name(), (!whole).then_some(pos), &progress);
         if whole {
+            pipeline::check_format(&job)?;
             pipeline::extract_centre(&job, &progress)?;
         }
         ensure_ort()?;
@@ -1814,16 +1973,6 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
             pipeline::separate(&job, &progress)?;
         }
         match task {
-            Task::Prepare => {
-                progress.log(&format!(
-                    "✔ {}",
-                    tf(
-                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-                        &[("button", &t("Start the export"))],
-                    )
-                ));
-                Ok(t("Separation ready: listen to an excerpt, then start the export.").into())
-            }
             Task::Preview => {
                 let (o, p) = pipeline::preview(&job, pos, len, &progress)?;
                 Ok(format!("APERCU\n{}\n{}", o.display(), p.display()))
@@ -2550,6 +2699,45 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     {
         let a = a.clone();
+        w.channels.connect_selected_notify(move |_| refresh(&a));
+    }
+    {
+        let a = a.clone();
+        w.file_format.connect_selected_notify(move |d| {
+            let chosen = format_choices(&a).get(d.selected() as usize).copied();
+            let (Some(f), false) = (chosen, a.1.borrow().loading) else {
+                return;
+            };
+            {
+                let st = &mut *a.1.borrow_mut();
+                set_format(&mut st.settings, f);
+                if let Some(own) = &mut st.own {
+                    set_format(own, f);
+                }
+            }
+            let output = a.0.output.text().to_string();
+            if !output.is_empty() {
+                let output = f.apply_to(Path::new(&output));
+                a.0.output.set_text(&output.to_string_lossy());
+            }
+            refresh(&a);
+        });
+    }
+    {
+        // A format typed at the end of the name is shown in the list.
+        let a = a.clone();
+        w.output.connect_changed(move |_| {
+            if a.1
+                .try_borrow()
+                .is_ok_and(|st| !st.loading && st.info.is_some())
+            {
+                read_settings(&a);
+                refresh(&a);
+            }
+        });
+    }
+    {
+        let a = a.clone();
         w.forced_subs.connect_toggled(move |_| refresh(&a));
     }
     {
@@ -2568,7 +2756,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
                     Some(tr) if tr.usable() => set_status(&a, "", false),
                     Some(_) => set_status(
                         &a,
-                        t("This track cannot be used: choose a 5.1, stereo or mono track."),
+                        t("This track cannot be used: choose a 7.1, 5.1, stereo or mono track."),
                         true,
                     ),
                     None => {}
@@ -2588,7 +2776,6 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     for b in [
         (&w.start, Task::Export),
-        (&w.prepare, Task::Prepare),
         (&w.preview_btn, Task::Preview),
         (&w.export_excerpt, Task::ExportExcerpt),
     ] {
@@ -3082,8 +3269,14 @@ fn advanced_dialog(a: &App) {
         ),
     );
     section(t("New track and folders"));
+    // The name given by default depends on the number of channels.
+    let default_title = Settings::default_title(job(a).map_or(6, |j| j.out_channels()));
     let title_e = gtk::Entry::builder()
-        .text(s.track_title())
+        .text(if s.track_title.trim().is_empty() {
+            default_title
+        } else {
+            &s.track_title
+        })
         .hexpand(true)
         .build();
     add(
@@ -3109,7 +3302,7 @@ fn advanced_dialog(a: &App) {
         t("Work folder:"),
         work_row.upcast_ref(),
         t(
-            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
+            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
         ),
     );
     work_btn.set_tooltip_text(Some(t("Opens a window to choose the work folder.")));
@@ -3185,7 +3378,7 @@ fn advanced_dialog(a: &App) {
                 s.duck_fade_down = fd.value() as f32;
                 s.duck_fade_up = fu.value() as f32;
                 let title = title_e.text().to_string();
-                s.track_title = if title == t("5.1 boosted voices") {
+                s.track_title = if title == default_title {
                     String::new()
                 } else {
                     title

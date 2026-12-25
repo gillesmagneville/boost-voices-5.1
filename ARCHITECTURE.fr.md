@@ -38,13 +38,14 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 
 | Fichier | Rôle |
 |---|---|
-| `pipeline.rs` | Tout le traitement (`Job`) : extraction, appel de la séparation, graphe du Centre (`centre_graph`, `eq_filter`), sonie (mise en cache dans `sonie.txt`), ducking, pseudo-5.1 pour la stéréo et le mono (`upmix_graph`), niveaux finaux, export, extrait |
+| `pipeline.rs` | Tout le traitement (`Job`) : extraction, appel de la séparation, graphe du Centre (`centre_graph`, `eq_filter`), sonie (mise en cache dans `sonie.txt`), ducking, pseudo-5.1 pour la stéréo et le mono (`upmix_graph`), niveaux finaux, nombre de canaux de la sortie (`Mixer`), export, extrait, contrôle du format de fichier avant la séparation (`check_format`) |
 | `separate.rs` | ONNX Runtime : CUDA (Linux) ou DirectML (Windows), ouverture du modèle sur la carte graphique ou le processeur (`Device` avec la raison), mesure par bloc, boucle de séparation (modèle sur son propre fil, bloc suivant préparé pendant ce temps) |
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalisée, centrée), identiques à `torch.stft` / `torch.istft` |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité |
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
 | `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
+| `format.rs` | Les formats du fichier produit (`FileFormat`) : ce que la fenêtre propose, ce que chacun peut contenir (pistes, sous-titres, codecs) et ce qu'il faut dire à l'utilisateur qu'il ne garde pas ; codec et canaux de la nouvelle piste (`encoding`, `out_channels`) |
 
 Ces fichiers sont **identiques** dans `linux/src/` et
 `windows/engine/src/` ; `tools/check-shared-code.sh` (lancé par le CI) échoue
@@ -82,7 +83,7 @@ plus ffmpeg.
  BoostVoices.exe                       la fenêtre (C#, WinUI 3)
       │  lance, autant de fois que nécessaire :
       │    engine\boost-voices-engine.exe info | strings | probe FILM
-      │    engine\boost-voices-engine.exe prepare | preview | export-excerpt | export FILM --track N --settings FICHIER
+      │    engine\boost-voices-engine.exe preview | export-excerpt | export FILM --track N --settings FICHIER
       │    engine\boost-voices-engine.exe clean FILM
       │  lit sa sortie standard (un objet JSON par ligne),
       │  répond à ses questions sur son entrée standard (« yes » / « no » / « cancel »)
@@ -91,7 +92,7 @@ plus ffmpeg.
       │  lance ffmpeg / ffprobe (à côté de lui, dans engine\)
       │  calcule le modèle bandit.onnx avec onnxruntime.dll + DirectML.dll
       ▼
- Film [voix+].mkv                      à côté du film
+ Film [voix+].mkv (ou .mp4, .mp3…)     à côté du film
 ```
 
 Deux programmes distincts, volontairement, comme pour Planche-Contact pour
@@ -118,6 +119,7 @@ Windows :
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture | identique |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité | identique |
 | `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe, couper les extraits (`cut_before`) | identique |
+| `format.rs` | Les formats du fichier produit et ce que chacun garde | identique |
 | `settings.rs` | `Settings` (toutes les valeurs réglables), `%APPDATA%\boost-voices\config\settings.json` | identique, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Traductions : le texte anglais est la clé ; `fr.rs`, `de.rs`, `es.rs` | identique, plus `table()` ; le test parcourt aussi `app\*.cs` |
 
@@ -131,10 +133,9 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | Commande | Écrit |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "channel_choices", "video_formats", "sound_formats", "channels_note", "default_track_titles", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {anglais: traduction}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
-| `prepare FILM --track N` | des événements, puis `{"event":"done"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
 | `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
 | `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
 | `export FILM --track N [--out FICHIER]` | des événements, puis `{"event":"done","output"}` |
@@ -142,7 +143,7 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}` : les films qui ont encore des fichiers de travail |
 | `clean-work-files --dir DOSSIER…` | `{"event":"done"}` ; seuls les dossiers donnés par `work-files` sont supprimés |
 
-Dès que `prepare` ou `export` a commencé sur un film, le moteur utilise les
+Dès que `export` a commencé sur un film, le moteur utilise les
 réglages du début (`run.json`, donnés par `probe` dans `locked_settings`),
 quoi que dise `--settings`, jusqu'au nettoyage de ses fichiers de travail.
 
@@ -195,9 +196,10 @@ fichiers vidéo, le raccourci du menu Démarrer et l'entrée de
 
 | Quand vous modifiez… | …modifiez aussi |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `work.rs`, `report.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `work.rs`, `report.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | le fichier de l'autre système, en gardant ses ajouts propres |
 | un réglage (`Settings`) | la fenêtre Linux (`ui.rs`), la fenêtre Windows (`MainWindow.cs`, réglages avancés), les manuels des deux systèmes |
+| un format de fichier (`format.rs`) | `FileFormats.cs`, le tableau des formats des manuels et du README, les formats essayés par le workflow |
 | un événement ou une commande du moteur Windows | `EngineEvent.cs`, `EngineRunner.cs`, les tests, ce document |
 | un texte affiché | les trois tables de traduction du système concerné (sinon le test `every_text_is_translated` échoue) |
 | les fichiers du runtime Windows | `windows/build-installer.sh` (fichiers vérifiés), `windows/tools/check-install.ps1` |

@@ -1,4 +1,5 @@
 use crate::ffmpeg::AudioStream;
+use crate::format::FileFormat;
 use crate::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -51,6 +52,12 @@ pub struct Settings {
     /// Final level of each channel, applied after every effect (dB).
     pub final_db: [f32; 6],
 
+    /// Format of the output file for a film, and for sound without picture:
+    /// the extension of its default name. The export goes by that extension.
+    pub video_format: FileFormat,
+    pub sound_format: FileFormat,
+    /// Number of channels of the new track.
+    pub channels: Channels,
     pub codec: Codec,
     /// Bit rate of the new track (AC3 and E-AC3).
     pub bitrate: Bitrate,
@@ -141,6 +148,32 @@ impl Precision {
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum Channels {
+    /// As many as the processed track.
+    Source,
+    Stereo,
+    C51,
+    C71,
+}
+
+impl Channels {
+    pub const ALL: [Channels; 4] = [
+        Channels::C51,
+        Channels::Source,
+        Channels::Stereo,
+        Channels::C71,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            Channels::Source => t("as in the original"),
+            Channels::Stereo => t("stereo"),
+            Channels::C51 => "5.1",
+            Channels::C71 => "7.1",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Codec {
     Ac3,
     Eac3,
@@ -198,19 +231,28 @@ impl Bitrate {
 /// suffers too much; it is also the floor for the 5.1 built from a stereo
 /// or mono track, whose own bit rate is made for one or two channels.
 const KBPS: [u32; 7] = [384, 448, 512, 576, 640, 768, 1024];
+/// The same for stereo, and for mono with lower ones.
+const KBPS_STEREO: [u32; 6] = [192, 224, 256, 320, 384, 448];
+const KBPS_MONO: [u32; 4] = [96, 128, 160, 192];
 
 impl Settings {
     /// Bit rate of the new track in kb/s, None for a lossless codec.
     /// `source_bps` is that of the processed track, 0 when the film does not
     /// tell: the highest one is then used.
-    pub fn kbps(&self, source_bps: u64) -> Option<u32> {
+    pub fn kbps(&self, channels: u32, source_bps: u64) -> Option<u32> {
         let max = self.codec.max_kbps()?;
+        let (max, rates): (u32, &[u32]) = match channels {
+            1 => (192, &KBPS_MONO),
+            2 => (448, &KBPS_STEREO),
+            _ => (max, &KBPS),
+        };
         Some(match self.bitrate {
             Bitrate::K640 => 640,
             Bitrate::K448 => 448,
             Bitrate::Source if source_bps == 0 => max,
-            Bitrate::Source => KBPS
-                .into_iter()
+            Bitrate::Source => rates
+                .iter()
+                .copied()
                 .filter(|&k| k <= max)
                 .min_by_key(|&k| (k as u64 * 1000).abs_diff(source_bps))
                 .unwrap_or(max),
@@ -247,7 +289,7 @@ impl Settings {
         ))
     }
     /// ffmpeg options that encode the new track.
-    pub fn codec_args(&self, source_bps: u64) -> Vec<String> {
+    pub fn codec_args(&self, channels: u32, source_bps: u64) -> Vec<String> {
         let mut a: Vec<String> = match self.codec {
             Codec::Ac3 => vec!["-c:a:0", "ac3"],
             Codec::Eac3 => vec!["-c:a:0", "eac3"],
@@ -256,22 +298,31 @@ impl Settings {
         .into_iter()
         .map(String::from)
         .collect();
-        if let Some(k) = self.kbps(source_bps) {
+        if let Some(k) = self.kbps(channels, source_bps) {
             a.extend(["-b:a:0".into(), format!("{k}k")]);
         }
         a
     }
     /// Format really written, for the log: "AC3 448 kb/s", "FLAC".
-    pub fn format_name(&self, source_bps: u64) -> String {
-        match self.kbps(source_bps) {
+    pub fn format_name(&self, channels: u32, source_bps: u64) -> String {
+        match self.kbps(channels, source_bps) {
             Some(k) => format!("{} {k} kb/s", self.codec.short()),
             None => self.codec.short().into(),
         }
     }
+    /// Title of the new audio track when the user gave none.
+    pub fn default_title(channels: u32) -> &'static str {
+        match channels {
+            1 => t("Boosted voices, mono"),
+            2 => t("Boosted voices, stereo"),
+            8 => t("7.1 boosted voices"),
+            _ => t("5.1 boosted voices"),
+        }
+    }
     /// Title of the new audio track.
-    pub fn track_title(&self) -> String {
+    pub fn track_title(&self, channels: u32) -> String {
         if self.track_title.trim().is_empty() {
-            t("5.1 boosted voices").into()
+            Self::default_title(channels).into()
         } else {
             self.track_title.clone()
         }
@@ -316,6 +367,9 @@ impl Default for Settings {
             duck_fade_up: 0.5,
             limiter_db: -1.0,
             final_db: [-3.0, -3.0, 0.0, 0.0, -3.0, -3.0],
+            video_format: FileFormat::Mkv,
+            sound_format: FileFormat::Mka,
+            channels: Channels::C51,
             codec: Codec::Ac3,
             bitrate: Bitrate::Source,
             keep_original_audio: true,
@@ -477,21 +531,21 @@ mod tests {
             // Not told by the film.
             (0, 640),
         ] {
-            assert_eq!(s.kbps(bps), Some(kbps), "{bps}");
+            assert_eq!(s.kbps(6, bps), Some(kbps), "{bps}");
         }
-        assert_eq!(s.codec_args(448_000), ["-c:a:0", "ac3", "-b:a:0", "448k"]);
-        assert_eq!(s.format_name(448_000), "AC3 448 kb/s");
+        assert_eq!(s.codec_args(6, 448_000), ["-c:a:0", "ac3", "-b:a:0", "448k"]);
+        assert_eq!(s.format_name(6, 448_000), "AC3 448 kb/s");
         s.codec = Codec::Eac3;
-        assert_eq!(s.kbps(768_000), Some(768));
-        assert_eq!(s.kbps(1_509_000), Some(1024));
-        assert_eq!(s.kbps(0), Some(1024));
+        assert_eq!(s.kbps(6, 768_000), Some(768));
+        assert_eq!(s.kbps(6, 1_509_000), Some(1024));
+        assert_eq!(s.kbps(6, 0), Some(1024));
         s.bitrate = Bitrate::K448;
-        assert_eq!(s.kbps(1_509_000), Some(448));
+        assert_eq!(s.kbps(6, 1_509_000), Some(448));
         s.bitrate = Bitrate::K640;
-        assert_eq!(s.kbps(448_000), Some(640));
+        assert_eq!(s.kbps(6, 448_000), Some(640));
         s.codec = Codec::Flac;
-        assert_eq!(s.kbps(448_000), None);
-        assert!(!s.codec_args(448_000).contains(&"-b:a:0".to_string()));
+        assert_eq!(s.kbps(6, 448_000), None);
+        assert!(!s.codec_args(6, 448_000).contains(&"-b:a:0".to_string()));
     }
 
     #[test]

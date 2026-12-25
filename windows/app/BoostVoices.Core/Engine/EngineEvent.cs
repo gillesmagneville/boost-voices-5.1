@@ -78,6 +78,8 @@ public sealed record StringsTable(string Language, IReadOnlyDictionary<string, s
 /// <summary>An audio track; <c>Note</c> says when a pseudo 5.1 track is built from it (stereo, mono).</summary>
 public sealed record Track(int Index, string Description, bool Usable, string Note = "")
 {
+    public int Channels { get; init; }
+
     /// <summary>
     /// In the order of <see cref="Settings.Codecs"/>, what to ask before an
     /// export at the bit rate of this track when it is too high for the
@@ -113,6 +115,9 @@ public sealed record Probed(JsonObject Json) : EngineEvent
     public double Duration => Num(Json, "duration");
     public string DurationText => Str(Json, "duration_text") ?? "";
     public string DefaultOutput => Str(Json, "default_output") ?? "";
+    public bool HasVideo => Json["has_video"] is JsonValue h && h.TryGetValue<bool>(out var video) && video;
+    /// <summary>What a format (by extension) does not keep of this film, already translated; empty when nothing is lost.</summary>
+    public string FormatNote(string format) => Json["format_notes"] is JsonObject notes ? Str(notes, format) ?? "" : "";
     /// <summary>The film has forced subtitles in the language of the window.</summary>
     public bool ForcedSubtitles => Json["forced_subtitles"] is JsonValue f && f.TryGetValue<bool>(out var found) && found;
     /// <summary>What to say next to the choices about the subtitles, already translated.</summary>
@@ -127,6 +132,7 @@ public sealed record Probed(JsonObject Json) : EngineEvent
                 t["usable"] is JsonValue u && u.TryGetValue<bool>(out var ok) && ok,
                 Str(t, "note") ?? "")
             {
+                Channels = (int)Num(t, "channels"),
                 BitrateQuestions = t["bitrate_questions"] is JsonArray questions
                     ? questions.Select(q => q is JsonValue v && v.TryGetValue<string>(out var text) ? text : null).ToList()
                     : [],
@@ -154,7 +160,17 @@ public sealed record EngineInfo(JsonObject Json) : EngineEvent
     public string? ModelNote => Str(Json, "model_note");
     /// <summary>The separation model used, supplied with the program: shown, never changed.</summary>
     public string Model => Str(Json, "model") ?? "";
-    public string DefaultTrackTitle => Str(Json, "default_track_title") ?? "";
+    /// <summary>The name given by default to a new track of this number of channels.</summary>
+    public string DefaultTrackTitle(int channels) =>
+        Json["default_track_titles"] is JsonObject titles ? Str(titles, channels.ToString(System.Globalization.CultureInfo.InvariantCulture)) ?? "" : "";
+    /// <summary>What to say when 7.1 decides the audio format, already translated.</summary>
+    public string ChannelsNote => Str(Json, "channels_note") ?? "";
+
+    /// <summary>The label of each format offered, by extension, in order.</summary>
+    public IReadOnlyList<(string Format, string Label)> FileFormatLabels(bool hasVideo) =>
+        Json[hasVideo ? "video_formats" : "sound_formats"] is JsonArray formats
+            ? formats.OfType<JsonObject>().Select(f => (Str(f, "extension") ?? "", Str(f, "label") ?? "")).ToList()
+            : [];
     /// <summary>Result of the last speed test of the graphics card, already translated, or null.</summary>
     public string? SpeedTest => Str(Json, "speed_test");
     public string? SpeedTestFile => Str(Json, "speed_test_file");

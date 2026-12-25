@@ -30,6 +30,8 @@ fn text(job: &Job, action: &str, excerpt: Option<f64>) -> String {
             hms(start),
             job.settings.excerpt_seconds
         ));
+    } else {
+        lines.push(format!("{} {}", t("Output file:"), job.output.display()));
     }
     lines.push(t("Settings used:").into());
     lines.extend(settings_lines(&job.settings));
@@ -86,8 +88,12 @@ fn rows(s: &Settings) -> Vec<(&'static str, String)> {
         keep_original_audio,
         forced_subtitles,
         keep_other_subtitles,
+        channels,
         track_title: _,
         precision,
+        // The extension of the output file decides.
+        video_format: _,
+        sound_format: _,
         // Said elsewhere in the log, or without effect on the result.
         excerpt_seconds: _,
         work_dir: _,
@@ -151,7 +157,8 @@ fn rows(s: &Settings) -> Vec<(&'static str, String)> {
             format!("{} dB", levels.join(", "))
         }),
         (t("Anti-clipping ceiling:"), db(limiter_db)),
-        (t("Format:"), codec.short().into()),
+        (t("Channels:"), channels.label().into()),
+        (t("Audio format:"), codec.short().into()),
         (t("Bit rate:"), bitrate.label().into()),
         (
             t("Separation quality:"),

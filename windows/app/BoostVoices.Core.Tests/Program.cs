@@ -60,7 +60,7 @@ Check("resolve unsupported", Translator.Resolve("system", new CultureInfo("ja-JP
 Check("resolve unknown preference", Translator.Resolve("xx", new CultureInfo("es-ES")).Language == "es");
 var tr = new Translator("fr", new Dictionary<string, string> { ["Duration {d}"] = "Durée {d}" });
 Check("translate", tr.T("Duration {d}", ("d", "0:01:00")) == "Durée 0:01:00");
-Check("fallback text", tr.T("Prepare") == "Prepare");
+Check("fallback text", tr.T("Quit") == "Quit");
 
 // --- settings
 var defaults = new JsonObject { ["ambiance_db"] = -12.0, ["eq_enabled"] = true, ["codec"] = "Ac3", ["final_db"] = new JsonArray(-3.0, -3.0, 0.0, 0.0, -3.0, -3.0), ["language"] = "system" };
@@ -117,6 +117,17 @@ Check("saved logs, the latest first", store.List() is [{ Film: "Beta", Date: "20
 LogStore.Delete([firstLog, firstLog]);
 Check("delete a log", store.List() is [{ Film: "Beta" }] && File.Exists(Path.Combine(logsFolder, "letter.txt")));
 Directory.Delete(logsFolder, recursive: true);
+settings = new Settings(new JsonObject { ["sound_format"] = "Mp3" }, defaults, null);
+settings.Lock(new JsonObject { ["sound_format"] = "Mka", ["channels"] = "Stereo" });
+Check("the format of the file is not locked", settings.Text("sound_format") == "Mp3" && settings.Text("channels") == "Stereo");
+
+// --- format of the output file
+Check("format of a file", FileFormats.Of(@"C:\f\A.M4V") == "mp4" && FileFormats.Of("a.avi") is null && FileFormats.Of("a") is null);
+Check("format applied", FileFormats.Apply("A [voix+].mkv", "mp4") == "A [voix+].mp4" && FileFormats.Apply("A.avi", "mov") == "A.mov"
+    && FileFormats.Apply("Film 2.0", "mp3") == "Film 2.0.mp3" && FileFormats.Apply("A.m4v", "mp4") == "A.m4v");
+Check("formats with the new track alone", FileFormats.OnlyNewTrack("mp3") && !FileFormats.OnlyNewTrack("mka") && !FileFormats.OnlyNewTrack("mp4") && !FileFormats.OnlyNewTrack(null));
+var noted = EngineEvent.Parse("{\"event\":\"probe\",\"has_video\":true,\"format_notes\":{\"mp4\":\"Lost\",\"mkv\":\"\"},\"tracks\":[{\"index\":0,\"channels\":8}]}") as Probed;
+Check("format notes", noted is { HasVideo: true } && noted.FormatNote("mp4") == "Lost" && noted.FormatNote("mkv") == "" && noted.Tracks[0].Channels == 8);
 
 // --- the real engine
 var enginePath = Environment.GetEnvironmentVariable(EngineCommand.EngineVariable);
@@ -128,10 +139,15 @@ if (!string.IsNullOrEmpty(enginePath))
     Check("the engine gives the model it uses, not as a setting", info!.Model.EndsWith("bandit.onnx", StringComparison.Ordinal) && !info.Settings.ContainsKey("model_path"));
     Check("the engine gives the default work folder", info.Defaults["work_dir"]?.GetValue<string>() is { Length: > 0 });
     Check("the engine gives the folder of the logs", info.LogsFolder is { Length: > 0 } && !info.LogsFolder.Contains("cache", StringComparison.OrdinalIgnoreCase));
+    Check("the engine offers the same file formats", new[] { true, false }.All(video =>
+        info.FileFormatLabels(video).Select(f => f.Format).SequenceEqual(FileFormats.Choices(video)) && info.FileFormatLabels(video).All(f => f.Label.Length > 0)
+        && info.Defaults[FileFormats.Setting(video)]?.GetValue<string>() == FileFormats.Id(FileFormats.Choices(video)[0])));
+    Check("the engine offers the same channels", info.List("channel_choices").Count == Settings.ChannelChoices.Count
+        && info.Defaults["channels"]?.GetValue<string>() == Settings.ChannelChoices[0] && info.DefaultTrackTitle(2) != info.DefaultTrackTitle(6) && info.ChannelsNote.Length > 0);
     foreach (var language in new[] { "fr", "de", "es" })
     {
         var t = Translator.Load(engine, language);
-        Check($"engine strings {language}", t.Language == language && t.T("Prepare") != "Prepare");
+        Check($"engine strings {language}", t.Language == language && t.T("Quit") != "Quit");
     }
     Check("engine work files", engine.Run(["work-files"]).First<WorkFiles>() is not null);
     var bad = engine.Run(["probe", Path.Combine(Path.GetTempPath(), "does-not-exist.mkv")]);

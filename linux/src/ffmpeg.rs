@@ -88,21 +88,30 @@ impl AudioStream {
         }
         s
     }
-    /// 5.1 (6 channels), or stereo / mono, from which a 5.1 track is built.
+    /// 5.1, 7.1, or stereo / mono, from which a 5.1 track is built. In the
+    /// other layouts of 8 channels, the last ones are not at the sides.
     pub fn usable(&self) -> bool {
         matches!(self.channels, 1 | 2 | 6)
+            || (self.channels == 8 && ["7.1", ""].contains(&self.layout.as_str()))
+    }
+    /// Channels while the processing runs: those of the track, or the 5.1
+    /// built from it.
+    pub fn work_channels(&self) -> usize {
+        if self.channels == 8 { 8 } else { 6 }
     }
     /// Stereo or mono: the 5.1 track is built from it (upmix).
     pub fn is_upmix(&self) -> bool {
         matches!(self.channels, 1 | 2)
     }
-    /// Channel layout of the track written: the source's for 5.1, else 5.1
-    /// (FL FR FC LFE BL BR, the order of the channels built by the upmix).
-    pub fn out_layout(&self) -> String {
-        if self.is_upmix() {
-            "5.1".into()
-        } else {
-            self.layout.clone()
+    /// ffmpeg name of the layout of a new track of `channels` channels: for
+    /// 5.1, that of a 5.1 source (its rears can be at the back or the sides).
+    pub fn out_layout(&self, channels: u32) -> String {
+        match channels {
+            1 => "mono".into(),
+            2 => "stereo".into(),
+            8 => "7.1".into(),
+            _ if self.channels == 6 => self.layout.clone(),
+            _ => "5.1".into(),
         }
     }
 }
@@ -184,17 +193,20 @@ pub struct MediaInfo {
     pub audio: Vec<AudioStream>,
     pub subtitles: Vec<SubtitleStream>,
     pub has_video: bool,
+    pub video_codec: String,
     /// Subtitles, attached files (fonts) or a cover picture.
     pub has_extras: bool,
 }
 
 impl MediaInfo {
     /// The track to process by default: the first 5.1 track, else the first
-    /// stereo track, else the first mono track.
+    /// 7.1 track, else the first stereo track, else the first mono track.
     pub fn best_track(&self) -> Option<usize> {
-        [6, 2, 1]
-            .iter()
-            .find_map(|&n| self.audio.iter().position(|a| a.channels == n))
+        [6, 8, 2, 1].iter().find_map(|&n| {
+            self.audio
+                .iter()
+                .position(|a| a.channels == n && a.usable())
+        })
     }
     /// The forced subtitles of a film in a language of the interface ("fr"):
     /// those that translate only the foreign lines and the signs.
@@ -284,6 +296,9 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
         };
         match s.codec_type.as_deref() {
             Some("video") if s.disposition.get("attached_pic").copied().unwrap_or(0) == 0 => {
+                if !info.has_video {
+                    info.video_codec = s.codec_name.clone().unwrap_or_default();
+                }
                 info.has_video = true
             }
             Some("video" | "attachment") => info.has_extras = true,

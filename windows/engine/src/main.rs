@@ -15,7 +15,6 @@
 //! boost-voices-engine info     [--language L]
 //! boost-voices-engine strings  --language L
 //! boost-voices-engine probe    FILM [--language L]
-//! boost-voices-engine prepare  FILM --track N [--settings FILE] [--language L]
 //! boost-voices-engine preview  FILM --track N --start SECONDS [--settings FILE] [--language L]
 //! boost-voices-engine export-excerpt FILM --track N --start SECONDS [--out FILE] [--settings FILE] [--language L]
 //! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--language L]
@@ -24,14 +23,14 @@
 //! boost-voices-engine clean-work-files --dir FOLDER... [--language L]
 //! ```
 //!
-//! Once `prepare` or `export` has begun on a film, the settings it began with
+//! Once `export` has begun on a film, the settings it began with
 //! are used whatever `--settings` says, until its work files are cleaned up
 //! (see `work.rs`); `probe` gives them to the window.
 //!
 //! The length of the excerpt is a setting (`excerpt_seconds`); `--out` is the
 //! output file of the whole film, the excerpt goes in the same folder.
 //!
-//! While `prepare`, `preview`, `export-excerpt` or `export` run, a question may be asked
+//! While `preview`, `export-excerpt` or `export` run, a question may be asked
 //! (`{"event":"question",...}`, e.g. the separation would run on the
 //! processor): the window answers with a line `yes` or `no` on the standard
 //! input of the engine.
@@ -39,6 +38,7 @@
 mod dsp;
 mod events;
 mod ffmpeg;
+mod format;
 mod i18n;
 mod pipeline;
 mod report;
@@ -192,7 +192,7 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
     let input = o
         .film
         .clone()
-        .ok_or_else(|| anyhow!(t("Choose a film (5.1, stereo or mono track)")))?;
+        .ok_or_else(|| anyhow!(t("Choose a film (7.1, 5.1, stereo or mono track)")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     let stream = match o.track {
@@ -205,18 +205,18 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
             .best_track()
             .and_then(|i| info.audio.get(i))
             .cloned()
-            .ok_or_else(|| anyhow!(t("no 5.1, stereo or mono track in this file")))?,
+            .ok_or_else(|| anyhow!(t("no 7.1, 5.1, stereo or mono track in this file")))?,
     };
     if !stream.usable() {
         bail!(t(
-            "This track cannot be used: choose a 5.1, stereo or mono track."
+            "This track cannot be used: choose a 7.1, 5.1, stereo or mono track."
         ));
     }
     let settings = load_settings(o.settings.as_deref())?;
     let output = o
         .out
         .clone()
-        .unwrap_or_else(|| pipeline::default_output(&input, info.has_video));
+        .unwrap_or_else(|| pipeline::default_output(&input, info.has_video, &settings));
     let mut job = pipeline::Job {
         input,
         info,
@@ -231,6 +231,13 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
         job.settings.bitrate = b;
     }
     Ok(job)
+}
+
+fn format_labels(formats: &[format::FileFormat]) -> serde_json::Value {
+    formats
+        .iter()
+        .map(|f| json!({"extension": f.extension(), "label": f.label()}))
+        .collect()
 }
 
 fn info() -> Result<()> {
@@ -250,7 +257,19 @@ fn info() -> Result<()> {
         "channels": settings::channel_names(),
         "codecs": settings::Codec::ALL.iter().map(|c| c.label()).collect::<Vec<_>>(),
         "bitrates": settings::Bitrate::ALL.iter().map(|b| b.label()).collect::<Vec<_>>(),
-        "default_track_title": t("5.1 boosted voices"),
+        "channel_choices": settings::Channels::ALL.iter().map(|c| c.label()).collect::<Vec<_>>(),
+        // By extension, the formats offered for a film and for a sound file.
+        "video_formats": format_labels(format::FileFormat::choices(true)),
+        "sound_formats": format_labels(format::FileFormat::choices(false)),
+        // Said when 7.1 decides the audio format.
+        "channels_note": format::channels_note(None, 8),
+        // By number of channels of the new track.
+        "default_track_titles": json!({
+            "1": settings::Settings::default_title(1),
+            "2": settings::Settings::default_title(2),
+            "6": settings::Settings::default_title(6),
+            "8": settings::Settings::default_title(8),
+        }),
         // Said in the log when a saved model path is not used (null otherwise).
         "model_note": current.ignored_model_note(),
         // Shown read-only in the advanced settings.
@@ -281,7 +300,7 @@ fn probe(o: &Options) -> Result<()> {
     let input = o
         .film
         .clone()
-        .ok_or_else(|| anyhow!(t("Choose a film (5.1, stereo or mono track)")))?;
+        .ok_or_else(|| anyhow!(t("Choose a film (7.1, 5.1, stereo or mono track)")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     // The first 5.1 track, else stereo, else mono.
@@ -313,17 +332,24 @@ fn probe(o: &Options) -> Result<()> {
         // what to say next to the choices about the subtitles.
         "forced_subtitles": info.forced_subtitles(i18n::language()).is_some(),
         "subtitles_note": info.subtitles_note(i18n::language()),
+        // By extension, what each format does not keep of this film.
+        "format_notes": format::FileFormat::VIDEO
+            .iter()
+            .chain(&format::FileFormat::SOUND)
+            .map(|f| (f.extension().to_string(), json!(f.notes(&info))))
+            .collect::<serde_json::Map<_, _>>(),
         "tracks": info.audio.iter().zip(&dirs).map(|(a, dir)| json!({
             "index": a.audio_index,
             "description": a.describe(),
             "usable": a.usable(),
+            "channels": a.channels,
             // The settings its processing began with: the window locks its
             // own on them until the clean-up (null: not begun).
             "locked_settings": work::remembered(dir, &settings),
             // Shown when the track is chosen: a 5.1 track is built from it.
             "note": match a.channels {
-                1 => t("Mono track: a pseudo 5.1 track will be built from it."),
-                2 => t("Stereo track: a pseudo 5.1 track will be built from it."),
+                1 => t("Mono track: for a 5.1 or 7.1 output, the missing channels will be built from it."),
+                2 => t("Stereo track: for a 5.1 or 7.1 output, the missing channels will be built from it."),
                 _ => "",
             },
             // By codec, what to ask before an export at the bit rate of the
@@ -334,13 +360,13 @@ fn probe(o: &Options) -> Result<()> {
             }).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
         "first_usable": first_usable,
-        "default_output": pipeline::default_output(&input, info.has_video),
+        "default_output": pipeline::default_output(&input, info.has_video, &settings),
         "prepared": prepared,
     }));
     Ok(())
 }
 
-/// prepare, preview, export and export-excerpt: the work runs on a thread while this one
+/// preview, export and export-excerpt: the work runs on a thread while this one
 /// reports its progress as events.
 fn run_task(command: &str, o: &Options) -> Result<()> {
     let job = job_for(o)?;
@@ -354,12 +380,11 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
         let p = &worker_progress;
         // A quick listen separates only its excerpt when the whole film is
         // not separated yet (see `pipeline::preview`).
-        let full = !matches!(command.as_str(), "preview" | "export-excerpt");
+        let full = command == "export";
         let action = match command.as_str() {
             "preview" => t("Listen to the excerpt"),
             "export-excerpt" => t("Export the excerpt"),
-            "export" => t("Start the export"),
-            _ => t("Prepare"),
+            _ => t("Start the export"),
         };
         report::log_start(&job, action, (!full).then_some(start), p);
         p.log(&tf(
@@ -368,6 +393,7 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
         ));
         let len = job.settings.excerpt_seconds as f64;
         if full {
+            pipeline::check_format(&job)?;
             pipeline::extract_centre(&job, p)?;
         }
         ensure_ort()?;
@@ -383,21 +409,11 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
                 let output = pipeline::export_excerpt(&job, start, len, p)?;
                 Ok(json!({"event": "done", "output": output}))
             }
-            "export" => {
-                // The file really written: it can differ from the one chosen
-                // when its folder cannot be written to.
+            // The file really written: it can differ from the one chosen
+            // when its folder cannot be written to.
+            _ => {
                 let output = pipeline::export(&job, p)?;
                 Ok(json!({"event": "done", "output": output}))
-            }
-            _ => {
-                p.log(&format!(
-                    "✔ {}",
-                    tf(
-                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-                        &[("button", &t("Start the export"))],
-                    )
-                ));
-                Ok(json!({"event": "done"}))
             }
         }
     });
@@ -461,7 +477,7 @@ fn main() {
     i18n::init(&lang);
     let Some(command) = args.first().cloned() else {
         eprintln!(
-            "usage: boost-voices-engine info|strings|probe|prepare|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
+            "usage: boost-voices-engine info|strings|probe|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
         );
         std::process::exit(2);
     };
@@ -475,7 +491,7 @@ fn main() {
                 Ok(())
             }
             "probe" => probe(&o),
-            "prepare" | "preview" | "export" | "export-excerpt" => run_task(&command, &o),
+            "preview" | "export" | "export-excerpt" => run_task(&command, &o),
             "clean" => clean(&o),
             "work-files" => work_files(),
             "clean-work-files" => clean_work_files(&o),

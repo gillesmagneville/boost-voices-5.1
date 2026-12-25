@@ -14,9 +14,12 @@ and [windows/README.md](windows/README.md).
 ## 1. Purpose of the software
 
 **Boost voices 5.1** makes dialogue easier to understand in the 5.1
-soundtracks of films. It takes a film (MKV, MP4…) and writes a new MKV file
-next to it, `Film [voix+].mkv`, with an extra 5.1 track (first, default)
-and the original video, audio tracks, subtitles and chapters untouched.
+soundtracks of films. It takes a film (MKV, MP4…) and writes a new file
+next to it, `Film [voix+].mkv`, with an extra track (first, default; 5.1
+unless the user asks for stereo or 7.1) and the original video, audio tracks,
+subtitles and chapters untouched. The user can choose another file format
+(MP4, MOV; FLAC, WAV, M4A, OGG, MP3 for sound), which may keep less: the
+program then says what is lost.
 Forced subtitles in the language of the interface become the first subtitle
 track (default + forced); the user chooses whether to keep the others.
 The user can save the current settings as defaults (`defaults.json`, next to
@@ -39,7 +42,7 @@ in Audacity (macros `Voix-1-export-centre`, `Voix-2-import-et-traitement`,
    its **final level** (default: −3 dB on FL/FR/BL/BR, 0 dB on Centre and
    LFE). The final levels are applied *after* every other effect — an
    explicit requirement of the user;
-6. the six channels are encoded (AC3 by default, E-AC3, FLAC; bit rate of the
+6. the channels are brought to the number asked for (`Mixer`) and encoded (AC3 by default, E-AC3, FLAC; bit rate of the
    processed track by default, or 640 or 448 kb/s) and
    muxed with the original streams.
 
@@ -127,7 +130,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   it starts the engine and reads its JSON events.
 - Steps are logged with `begin_step` / `end_step` ("▶ label…",
   "✔ label: h:mm:ss"); log lines carry the local time.
-- **Translations**: the English text in the source is the key (`t("Prepare")`,
+- **Translations**: the English text in the source is the key (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` in C#); tables in
   `locales/{fr,de,es}.rs`. Language: `--language`, else *☰ → Preferences*,
   else the system language; English when unavailable, with a warning at
@@ -162,10 +165,18 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | `aformat` on both branches before `amerge` | Without it, ffmpeg failed with "Error reinitializing filters" once the EQ was on one branch only |
 | Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
-| **One film, one set of settings**: from *Prepare* or *Start the export* on, every setting is locked until the work files are cleaned up, and restored when the film is opened again (`work.rs`, `run.json`) | Requested by the user (2026-12-25): a film processed in several sessions must sound the same from beginning to end. Changing one level therefore means starting again, separation included: the settings are judged on an excerpt, which locks nothing. The program is not a sound editor |
+| **One film, one set of settings**: from *Start the export* on, every setting is locked until the work files are cleaned up, and restored when the film is opened again (`work.rs`, `run.json`) | Requested by the user (2026-12-25): a film processed in several sessions must sound the same from beginning to end. Changing one level therefore means starting again, separation included: the settings are judged on an excerpt, which locks nothing. The program is not a sound editor |
+| No *Prepare* button: the export separates the voices itself, and resumes a separation already begun | Decided by the user (2026-12-25) for 2.1.0: with the settings locked, separating without exporting served almost no purpose and was confusing. Work files left by an earlier *Prepare* are used by the export |
 | **Clean-up offered when closing**, film by film; exported films ticked in advance, unfinished ones not | Requested by the user (2026-12-25): several GB per film were easily forgotten. Only folders made by the program are deleted |
 | Work folder chosen in a dialog, never typed; path of the model shown read-only | Requested by the user (2026-12-25) |
 | **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |
+| **The extension of the output file decides its format**; the settings `video_format` / `sound_format` only give the default name and remember the last choice | One truth whether the format is chosen in the list, typed or given to `--out` |
+| **The file format is not locked** with the other settings; the number of channels and the audio format are | The user wants one film = one set of settings, for a consistent sound. The file format does not touch the sound processing, and the output file could already be changed |
+| **Channels**: 5.1 by default, as before; as in the original, stereo, 7.1 (`Channels`) | Asked by the user (2.0.0): most sound files are stereo, and many people have no home cinema |
+| Our own downmix (`Mixer`), after the ducking and the final levels: Centre and rears at −3 dB on each side, no LFE, then a limiter. From a pseudo 5.1, the rears are left out | ffmpeg's automatic downmix lowers everything to avoid clipping. The simulated rears are delayed copies: summed with the fronts, they would colour the sound |
+| 7.1 made from 5.1: sides and back get the rears at −3 dB each; the manual and the tooltip say it brings nothing more | Same power as in 5.1; not presented as real 7.1 |
+| 7.1 written in FLAC, in AAC in a MOV file | ffmpeg's AC3 and E-AC3 encoders stop at 5.1. In a MOV file, FLAC is not allowed and 7.1 PCM is read back with the sides and the back swapped (checked) |
+| The format is tried on one second of the film before the separation (`check_format`) | A picture that MP4 cannot hold (VP8…) must not be found out after hours of computing |
 | **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, whose merge makes the CI **publish** the release (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`. Claude never pushes to `main`, never merges and never publishes |
 | **Releases published automatically** after the merge of the `release: X.Y.Z` pull request, without trying a draft first | Requested by the user (2026-12-25), instead of the draft published by hand. If a release is defective, the maintainer deletes it and reports the problem; the fix gets a new version number |
 | GPL-3.0-only | Choice of the user, as for the other projects of the author |
@@ -209,7 +220,10 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   (SmartScreen warns on first run).
 - The separation model was trained on English cinematic audio (DnR); it
   works on other languages but has not been evaluated systematically.
-- 7.1 tracks are not processed.
+- 7.1 tracks are processed when their layout is the usual one (sides + back);
+  the other 7-channel or 8-channel layouts are not offered.
+- MP4 and MOV do not hold subtitles made of pictures, TrueHD tracks or
+  attachments; MOV does not mark forced subtitles.
 
 ## 8. Roadmap
 
@@ -218,5 +232,3 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 - Possibly one shared Rust crate for the audio modules, used by both
   `linux/` and `windows/engine/`, instead of two identical copies.
 - Choice of the graphics card when there are several.
-- 7.1 tracks.
-- A dialogue-only stereo downmix option.

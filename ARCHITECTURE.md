@@ -38,13 +38,14 @@ The audio processing is the same Rust code on both systems:
 
 | File | Role |
 |---|---|
-| `pipeline.rs` | The whole processing (`Job`): extraction, separation call, Centre graph (`centre_graph`, `eq_filter`), loudness (cached in `sonie.txt`), ducking, pseudo 5.1 for stereo/mono (`upmix_graph`), final levels, export, excerpt |
+| `pipeline.rs` | The whole processing (`Job`): extraction, separation call, Centre graph (`centre_graph`, `eq_filter`), loudness (cached in `sonie.txt`), ducking, pseudo 5.1 for stereo/mono (`upmix_graph`), final levels, number of channels of the output (`Mixer`), export, excerpt, early check of the file format (`check_format`) |
 | `separate.rs` | ONNX Runtime: CUDA (Linux) or DirectML (Windows), opening the model on the graphics card or the processor (`Device` with the reason), block timing, the separation loop (model on its own thread, next block prepared meanwhile) |
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalised, centred), identical to `torch.stft` / `torch.istft` |
 | `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing |
 | `report.rs` | What the log says at the start of each task: the film, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there |
 | `dsp.rs` | Auto Duck and the look-ahead peak limiter |
 | `ffmpeg.rs` | Finding ffmpeg / ffprobe / ffplay (bundled first, then `PATH`), probing the film, finding where an excerpt can be cut without re-encoding (`cut_before`), running ffmpeg with progress |
+| `format.rs` | The formats of the output file (`FileFormat`): what the window offers, what each one can hold (tracks, subtitles, codecs) and what to tell the user it does not keep; codec and channels of the new track (`encoding`, `out_channels`) |
 
 These files are **identical** in `linux/src/` and `windows/engine/src/`;
 `tools/check-shared-code.sh` (run by the CI) fails as soon as they differ.
@@ -80,7 +81,7 @@ question for a dialog). The `.deb` installs to `/usr/lib/boost-voices/`
  BoostVoices.exe                       the window (C#, WinUI 3)
       │  starts, as often as needed:
       │    engine\boost-voices-engine.exe info | strings | probe FILM
-      │    engine\boost-voices-engine.exe prepare | preview | export-excerpt | export FILM --track N --settings FILE
+      │    engine\boost-voices-engine.exe preview | export-excerpt | export FILM --track N --settings FILE
       │    engine\boost-voices-engine.exe clean FILM
       │  reads its standard output (one JSON object per line),
       │  answers its questions on its standard input ("yes" / "no" / "cancel")
@@ -89,7 +90,7 @@ question for a dialog). The `.deb` installs to `/usr/lib/boost-voices/`
       │  runs ffmpeg / ffprobe (next to it, in engine\)
       │  runs the model bandit.onnx with onnxruntime.dll + DirectML.dll
       ▼
- Film [voix+].mkv                      next to the film
+ Film [voix+].mkv (or .mp4, .mp3…)     next to the film
 ```
 
 Two separate programs, on purpose, as in Planche-Contact for Windows:
@@ -115,6 +116,7 @@ Two separate programs, on purpose, as in Planche-Contact for Windows:
 | `work.rs` | What the work folder keeps of each film: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing | identical |
 | `report.rs` | What the log says at the start of each task: the film, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there | identical |
 | `ffmpeg.rs` | Finding and running ffmpeg / ffprobe, cutting excerpts (`cut_before`) | identical |
+| `format.rs` | The formats of the output file and what each one keeps | identical |
 | `settings.rs` | `Settings` (every adjustable value), `%APPDATA%\boost-voices\config\settings.json` | identical, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Translations: English text is the key; `fr.rs`, `de.rs`, `es.rs` | identical, plus `table()`; the test also scans `app\*.cs` |
 
@@ -127,10 +129,9 @@ and by `build-installer.sh`).
 | Command | Writes |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "channel_choices", "video_formats", "sound_formats", "channels_note", "default_track_titles", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {english: translation}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
-| `prepare FILM --track N` | events, then `{"event":"done"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
 | `preview FILM --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files); the length is the setting `excerpt_seconds` |
 | `export-excerpt FILM --track N --start S [--out FILE]` | events, then `{"event":"done","output"}`: `<film>-voice-test-<length>` in the folder of `--out` |
 | `export FILM --track N [--out FILE]` | events, then `{"event":"done","output"}` |
@@ -138,7 +139,7 @@ and by `build-installer.sh`).
 | `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}`: the films that still have work files |
 | `clean-work-files --dir FOLDER…` | `{"event":"done"}`; only folders listed by `work-files` are deleted |
 
-Once `prepare` or `export` has begun on a film, the engine uses the settings
+Once `export` has begun on a film, the engine uses the settings
 it began with (`run.json`, given as `locked_settings` by `probe`), whatever
 `--settings` says, until its work files are cleaned up.
 
@@ -159,7 +160,7 @@ task at the next block. If stdin is closed, the answer is `no`.
 
 | Project | Role |
 |---|---|
-| `BoostVoices.Core` | No WinUI: `LogStore` (the logs the user chose to save, in the `logs_folder` given by `info`; same files as `linux/src/logs.rs`), `EngineRunner` (starts the engine, reads its events, answers), `EngineEvent` (typed events), `Translator` (loads the `strings` table, `T("english", ("name", value))`), `Settings` (the engine's JSON settings, edited by field name) |
+| `BoostVoices.Core` | No WinUI: `LogStore` (the logs the user chose to save, in the `logs_folder` given by `info`; same files as `linux/src/logs.rs`), `EngineRunner` (starts the engine, reads its events, answers), `EngineEvent` (typed events), `Translator` (loads the `strings` table, `T("english", ("name", value))`), `Settings` (the engine's JSON settings, edited by field name), `FileFormats` (extension of the output file, what a format greys out) |
 | `BoostVoices.Core.Tests` | Console tests of the core, also run against the real engine (`BOOST_VOICES_ENGINE`) |
 | `BoostVoices` | The WinUI 3 window, built in code (no XAML pages): `MainWindow.cs` (tabs, settings, buttons, log, excerpt player through `engine\ffplay.exe`; `Arrange` and `LimitFormHeight` adapt the three columns of settings to the size of the window), `MainWindow.Dialogs.cs` (messages, file pickers, advanced settings, Preferences, Help, About), `LogsWindow.cs` (the saved logs), `App.xaml.cs` (start, crash log `%TEMP%\boost-voices-app.log`) |
 
@@ -190,9 +191,10 @@ shortcut and the *Settings › Apps* entry.
 
 | When you change… | …also change |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `work.rs`, `report.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `work.rs`, `report.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | the other system's file, keeping its own additions |
 | a setting (`Settings`) | the Linux window (`ui.rs`), the Windows window (`MainWindow.cs`, advanced settings), the manuals of both systems |
+| a file format (`format.rs`) | `FileFormats.cs`, the table of formats in the manuals and the README, the formats tried by the workflow |
 | an event or a command of the Windows engine | `EngineEvent.cs`, `EngineRunner.cs`, the tests, this document |
 | a text shown to the user | the three locale tables of the system concerned (the test `every_text_is_translated` fails otherwise) |
 | the Windows runtime files | `windows/build-installer.sh` (checked files), `windows/tools/check-install.ps1` |

@@ -2,6 +2,7 @@
 
 mod dsp;
 mod ffmpeg;
+mod format;
 mod i18n;
 mod logs;
 mod pipeline;
@@ -104,6 +105,7 @@ fn cli(args: Vec<String>) -> Result<()> {
     let mut track: Option<usize> = None;
     let mut preview: Option<f64> = None;
     let mut excerpt: Option<f64> = None;
+    let mut format: Option<format::FileFormat> = None;
     let mut set = settings::Settings::default();
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -125,6 +127,22 @@ fn cli(args: Vec<String>) -> Result<()> {
                     "fp32" => settings::Precision::Fp32,
                     "fp16" => settings::Precision::Fp16,
                     "fp16-gru32" => settings::Precision::Fp16Gru32,
+                    v => bail!(tf("unknown argument: {arg}", &[("arg", &v)])),
+                }
+            }
+            "--format" => {
+                let v = val()?;
+                format = Some(
+                    format::FileFormat::from_extension(&v)
+                        .ok_or_else(|| anyhow!(tf("unknown argument: {arg}", &[("arg", &v)])))?,
+                );
+            }
+            "--channels" => {
+                set.channels = match val()?.as_str() {
+                    "source" => settings::Channels::Source,
+                    "stereo" => settings::Channels::Stereo,
+                    "5.1" => settings::Channels::C51,
+                    "7.1" => settings::Channels::C71,
                     v => bail!(tf("unknown argument: {arg}", &[("arg", &v)])),
                 }
             }
@@ -162,7 +180,7 @@ fn cli(args: Vec<String>) -> Result<()> {
             _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
         }
     }
-    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]")))?;
+    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     for a in &info.audio {
@@ -178,9 +196,12 @@ fn cli(args: Vec<String>) -> Result<()> {
             .best_track()
             .and_then(|i| info.audio.get(i))
             .cloned()
-            .ok_or_else(|| anyhow!(t("no 5.1, stereo or mono track in this file")))?,
+            .ok_or_else(|| anyhow!(t("no 7.1, 5.1, stereo or mono track in this file")))?,
     };
-    let output = out.unwrap_or_else(|| pipeline::default_output(&input, info.has_video));
+    let mut output = out.unwrap_or_else(|| pipeline::default_output(&input, info.has_video, &set));
+    if let Some(f) = format {
+        output = f.apply_to(&output);
+    }
     let job = pipeline::Job {
         input,
         info,
@@ -197,6 +218,7 @@ fn cli(args: Vec<String>) -> Result<()> {
     let whole = preview.is_none() && excerpt.is_none();
     let len = job.settings.excerpt_seconds as f64;
     if whole {
+        pipeline::check_format(&job)?;
         pipeline::extract_centre(&job, &progress)?;
     }
     ensure_ort()?;

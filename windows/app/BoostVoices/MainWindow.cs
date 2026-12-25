@@ -46,7 +46,7 @@ public sealed partial class MainWindow : Window
     // The last file written for this film, an excerpt or the whole film.
     private string? _written;
 
-    // The task in progress (prepare, preview, export-excerpt, export, clean) and the excerpt player.
+    // The task in progress (preview, export-excerpt, export, clean) and the excerpt player.
     private EngineRun? _run;
     private string _runCommand = "";
     private Process? _player;
@@ -91,6 +91,10 @@ public sealed partial class MainWindow : Window
     private readonly CheckBox _eq = new();
     private readonly CheckBox _voiceProcessing = new();
     private readonly CheckBox _duck = new();
+    private readonly ComboBox _fileFormat = new() { MinWidth = 160 };
+    private readonly TextBlock _formatNote = Ui.Text("");
+    private bool _showingFormat;
+    private readonly ComboBox _channels;
     private readonly ComboBox _codec;
     private readonly ComboBox _bitrate;
     private readonly ComboBox _quality;
@@ -111,7 +115,10 @@ public sealed partial class MainWindow : Window
     private readonly StackPanel _controls = new() { Spacing = 10 };
     private Button? _chooseFilm;
     private TextBlock? _trackLabel;
-    private FrameworkElement[] _outputRow = [];
+    private TextBlock? _outputLabel;
+    private Button? _chooseOutput;
+    private TextBlock? _formatLabel;
+    private Border? _formatArea;
     private bool _wide = true;
     private double _thirdColumnShare = 1;
     private double _widthForThreeColumns = double.PositiveInfinity;
@@ -131,7 +138,6 @@ public sealed partial class MainWindow : Window
     private readonly Button _stopPlaying = new() { Content = "■" };
 
     private readonly Button _export;
-    private readonly Button _prepare = new();
     private readonly Button _stop = new() { IsEnabled = false };
     private readonly Button _showResult = new() { IsEnabled = false };
     private readonly Button _clean = new();
@@ -152,6 +158,7 @@ public sealed partial class MainWindow : Window
 
         // The engine gives the settings (and where they are saved), the
         // default values and the fixed lists.
+        var language = "en";
         try
         {
             var result = _engine.Run(["info"]);
@@ -159,6 +166,14 @@ public sealed partial class MainWindow : Window
             if (_info is null)
             {
                 _engineProblem = result.ErrorText;
+            }
+            // The engine does not know the language of Windows: the lists
+            // are asked again in the language of the window.
+            var preference = _info?.Settings["language"]?.GetValue<string>();
+            (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
+            if (_info is not null && language != "en")
+            {
+                _info = _engine.Run(["info", "--language", language]).First<EngineInfo>() ?? _info;
             }
         }
         catch (EngineStartException e)
@@ -172,9 +187,6 @@ public sealed partial class MainWindow : Window
             _info?.UserDefaults,
             _info?.UserDefaultsFile);
         _logStore = _info?.LogsFolder is { } logs ? new LogStore(logs) : null;
-        var preference = _settings.Text("language");
-        string language;
-        (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
         _t = Translator.Load(_engine, language);
 
         Title = "Boost voices 5.1";
@@ -183,8 +195,9 @@ public sealed partial class MainWindow : Window
 
         _codec = Ui.Combo(CodecLabels(), Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec"))));
         _bitrate = Ui.Combo(BitrateLabels(), Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate"))));
-        // FLAC is lossless: it has no bit rate to choose.
-        _codec.SelectionChanged += (_, _) => UpdateBitrate();
+        _channels = Ui.Combo(ChannelLabels(), Math.Max(0, Settings.ChannelChoices.ToList().IndexOf(_settings.Text("channels"))));
+        _codec.SelectionChanged += (_, _) => UpdateSound();
+        _channels.SelectionChanged += (_, _) => UpdateSound();
         _quality = Ui.Combo([_t.T("best"), _t.T("fast (2× shorter)")], _settings.Number("overlap") >= 4 ? 0 : 1);
         _export = Ui.AccentButton(_t.T("Start the export"));
         _logTimer = NewTimer(150, ShowLog);
@@ -213,6 +226,12 @@ public sealed partial class MainWindow : Window
     {
         var labels = _info?.List("codecs") ?? [];
         return labels.Count == Settings.Codecs.Count ? labels : Settings.Codecs;
+    }
+
+    private IEnumerable<string> ChannelLabels()
+    {
+        var labels = _info?.List("channel_choices") ?? [];
+        return labels.Count == Settings.ChannelChoices.Count ? labels : Settings.ChannelChoices;
     }
 
     private IEnumerable<string> BitrateLabels()
@@ -375,7 +394,7 @@ public sealed partial class MainWindow : Window
 
         // Film, track, output file.
         Ui.Rows(_files, 3);
-        _film.PlaceholderText = _t.T("Choose a film (5.1, stereo or mono track)");
+        _film.PlaceholderText = _t.T("Choose a film (7.1, 5.1, stereo or mono track)");
         _film.TextChanged += (_, _) => Restart(_filmTimer);
         var chooseFilm = new Button { Content = _t.T("Choose…") };
         chooseFilm.Click += async (_, _) =>
@@ -394,7 +413,7 @@ public sealed partial class MainWindow : Window
                 var chosen = _probe.Tracks[_track.SelectedIndex];
                 ApplyLock();
                 UpdateButtons();
-                SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 5.1, stereo or mono track."), error: !chosen.Usable);
+                SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 7.1, 5.1, stereo or mono track."), error: !chosen.Usable);
             }
         };
         var chooseOutput = new Button { Content = _t.T("Choose…") };
@@ -412,16 +431,30 @@ public sealed partial class MainWindow : Window
         Ui.Place(_files, chooseFilm, row: 0, column: 2);
         _chooseFilm = chooseFilm;
         _trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
-        Tip(_t.T("The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), _trackLabel, _track);
+        Tip(_t.T("The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), _trackLabel, _track);
         Ui.Place(_files, _trackLabel, row: 0, column: 3);
         Ui.Place(_files, _track, row: 0, column: 4);
         Ui.Place(_files, _duration, row: 0, column: 5);
         var outputLabel = Ui.Text(_t.T("Output file:"), wrap: false);
         Tip(_t.T("The film written with the processed track. You can also type another name or folder here."), outputLabel, _output);
         Ui.Place(_files, outputLabel, row: 1);
-        Ui.Place(_files, _output, row: 1, column: 1, columnSpan: 4);
-        Ui.Place(_files, chooseOutput, row: 1, column: 5);
-        _outputRow = [outputLabel, _output, chooseOutput];
+        Ui.Place(_files, _output, row: 1, column: 1);
+        Ui.Place(_files, chooseOutput, row: 1, column: 2);
+        var formatLabel = Ui.Text(_t.T("File format:"), wrap: false);
+        Tip(_t.T("Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked."), formatLabel, _fileFormat);
+        _fileFormat.SelectionChanged += (_, _) => OnFormatChosen();
+        // A format typed at the end of the name is shown in the list.
+        _output.TextChanged += (_, _) => UpdateSound();
+        var formatArea = WithTip(_fileFormat);
+        _fileFormat.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _formatNote.Visibility = Visibility.Collapsed;
+        Ui.Place(_files, formatLabel, row: 1, column: 3);
+        Ui.Place(_files, formatArea, row: 1, column: 4);
+        Ui.Place(_files, _formatNote, row: 2, column: 1, columnSpan: 5);
+        _chooseOutput = chooseOutput;
+        _outputLabel = outputLabel;
+        _formatLabel = formatLabel;
+        _formatArea = formatArea;
         form.Children.Add(_files);
 
         // Voice and ducking, then final levels, then output file and separation.
@@ -497,8 +530,8 @@ public sealed partial class MainWindow : Window
         SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS",
             tip: _t.T("Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips."));
 
-        _inputs.AddRange([_film, chooseFilm, _track, _output, chooseOutput, _excerptStart, _excerptLength]);
-        _tunables.AddRange([_eq, _voiceProcessing, _duck, _codec, _quality, _gpu, _keepOriginal, saveDefaults, reset]);
+        _inputs.AddRange([_film, chooseFilm, _track, _output, _fileFormat, chooseOutput, _excerptStart, _excerptLength]);
+        _tunables.AddRange([_eq, _voiceProcessing, _duck, _channels, _codec, _quality, _gpu, _keepOriginal, saveDefaults, reset]);
         _tunables.AddRange(_sliders.Values);
         _tunables.AddRange(_finalLevels);
 
@@ -512,20 +545,24 @@ public sealed partial class MainWindow : Window
         // The new track.
         var newTrack = Ui.Columns(GridLength.Auto, Ui.Star());
         newTrack.RowSpacing = 6;
-        Ui.Rows(newTrack, 3);
-        foreach (var combo in new[] { _codec, _bitrate, _quality })
+        Ui.Rows(newTrack, 4);
+        foreach (var combo in new[] { _channels, _codec, _bitrate, _quality })
         {
             combo.HorizontalAlignment = HorizontalAlignment.Stretch;
         }
         Ui.Place(newTrack, Ui.Title(_t.T("New track and output file")), row: 0, columnSpan: 2);
-        var codecLabel = Ui.Text(_t.T("Format:"), wrap: false);
+        var channelsLabel = Ui.Text(_t.T("Channels:"), wrap: false);
+        Tip(_t.T("Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read."), channelsLabel, _channels);
+        Ui.Place(newTrack, channelsLabel, row: 1);
+        Ui.Place(newTrack, WithTip(_channels), row: 1, column: 1);
+        var codecLabel = Ui.Text(_t.T("Audio format:"), wrap: false);
         Tip(_t.T("Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file."), codecLabel, _codec);
-        Ui.Place(newTrack, codecLabel, row: 1);
-        Ui.Place(newTrack, WithTip(_codec), row: 1, column: 1);
+        Ui.Place(newTrack, codecLabel, row: 2);
+        Ui.Place(newTrack, WithTip(_codec), row: 2, column: 1);
         var bitrateLabel = Ui.Text(_t.T("Bit rate:"), wrap: false);
         Tip(_t.T("Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s."), bitrateLabel, _bitrate);
-        Ui.Place(newTrack, bitrateLabel, row: 2);
-        Ui.Place(newTrack, WithTip(_bitrate), row: 2, column: 1);
+        Ui.Place(newTrack, bitrateLabel, row: 3);
+        Ui.Place(newTrack, WithTip(_bitrate), row: 3, column: 1);
         _thirdColumn.Children.Add(newTrack);
 
         // The voice separation, placed last.
@@ -570,14 +607,14 @@ public sealed partial class MainWindow : Window
         _excerptStart.MinWidth = 160;
         _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
         _listen.Content = _t.T("Listen to the excerpt");
-        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds)."));
+        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds)."));
         _listen.Click += async (_, _) => await StartTaskAsync("preview");
         _exportExcerpt.Content = _t.T("Export the excerpt");
         _exportExcerpt.Click += async (_, _) => await StartExportAsync("export-excerpt");
         Tip(_t.T("Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced."), _exportExcerpt);
         var lengthLabel = Ui.Text(_t.T("Length (s):"), wrap: false);
         AutomationProperties.SetName(_excerptLength, Ui.Header(_t.T("Length (s):")));
-        Tip(_t.T("Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
+        Tip(_t.T("Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
         _excerptLength.ValueChanged += (_, e) =>
         {
             if (double.IsNaN(e.NewValue))
@@ -619,10 +656,7 @@ public sealed partial class MainWindow : Window
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         _export.Click += async (_, _) => await StartExportAsync("export");
-        Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
-        _prepare.Content = _t.T("Prepare");
-        ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."));
-        _prepare.Click += async (_, _) => await StartTaskAsync("prepare");
+        Tip(_t.T("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _stop.Content = _t.T("Stop");
         _stop.Click += (_, _) => StopTask();
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
@@ -636,7 +670,7 @@ public sealed partial class MainWindow : Window
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
         _clean.Click += async (_, _) => await StartTaskAsync("clean");
-        foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, _showResult, _clean })
+        foreach (var element in new FrameworkElement[] { _export, _stop, advanced, _showResult, _clean })
         {
             leftButtons.Children.Add(WithTip(element));
         }
@@ -745,19 +779,28 @@ public sealed partial class MainWindow : Window
         }
         _wide = wide;
 
-        // Film and track on the same row, or on two.
-        Grid.SetColumnSpan(_film, wide ? 1 : 4);
-        Grid.SetColumn(_chooseFilm!, wide ? 2 : 5);
-        foreach (var (element, column) in new (FrameworkElement, int)[] { (_trackLabel!, wide ? 3 : 0), (_track, wide ? 4 : 1), (_duration, 5) })
+        // Film and track on the same row, output file and its format too; or
+        // each on its own row.
+        void Put(FrameworkElement? element, int row, int column, int columnSpan = 1)
         {
-            Grid.SetRow(element, wide ? 0 : 1);
+            Grid.SetRow(element, row);
             Grid.SetColumn(element, column);
+            Grid.SetColumnSpan(element, columnSpan);
         }
-        Grid.SetColumnSpan(_track, wide ? 1 : 4);
-        foreach (var element in _outputRow)
-        {
-            Grid.SetRow(element, wide ? 1 : 2);
-        }
+        // An empty row would still add its spacing.
+        _files.RowDefinitions.Clear();
+        Ui.Rows(_files, wide ? 3 : 5);
+        Put(_film, 0, 1, wide ? 1 : 4);
+        Put(_chooseFilm, 0, wide ? 2 : 5);
+        Put(_trackLabel, wide ? 0 : 1, wide ? 3 : 0);
+        Put(_track, wide ? 0 : 1, wide ? 4 : 1, wide ? 1 : 4);
+        Put(_duration, wide ? 0 : 1, 5);
+        Put(_outputLabel, wide ? 1 : 2, 0);
+        Put(_output, wide ? 1 : 2, 1, wide ? 1 : 4);
+        Put(_chooseOutput, wide ? 1 : 2, wide ? 2 : 5);
+        Put(_formatLabel, wide ? 1 : 3, wide ? 3 : 0);
+        Put(_formatArea, wide ? 1 : 3, wide ? 4 : 1, wide ? 1 : 4);
+        Put(_formatNote, wide ? 2 : 4, 1, 5);
 
         Grid.SetRow(_thirdColumn, wide ? 0 : 1);
         Grid.SetColumn(_thirdColumn, wide ? 4 : 0);
@@ -903,9 +946,16 @@ public sealed partial class MainWindow : Window
         _forcedSubtitles.IsChecked = _settings.Flag("forced_subtitles");
         _keepSubtitles.IsChecked = _settings.Flag("keep_other_subtitles");
         UpdateSubtitles();
+        // The format of the file is that of its name.
+        if (_output.Text.Trim() is { Length: > 0 } output && FileFormats.Of(output) is not null)
+        {
+            SetOutputFormat(SavedFormat);
+        }
+        _channels.SelectedIndex = Math.Max(0, Settings.ChannelChoices.ToList().IndexOf(_settings.Text("channels")));
         _codec.SelectedIndex = Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec")));
         _bitrate.SelectedIndex = Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate")));
         _quality.SelectedIndex = _settings.Number("overlap") >= 4 ? 0 : 1;
+        UpdateSound();
     }
 
     /// <summary>Takes the values of the controls that are not bound live, then saves the settings.</summary>
@@ -930,6 +980,7 @@ public sealed partial class MainWindow : Window
         _settings.SetFlag("keep_original_audio", _keepOriginal.IsChecked == true);
         _settings.SetFlag("forced_subtitles", _forcedSubtitles.IsChecked == true);
         _settings.SetFlag("keep_other_subtitles", _keepSubtitles.IsChecked == true);
+        _settings.SetText("channels", Settings.ChannelChoices[Math.Max(0, _channels.SelectedIndex)]);
         _settings.SetText("codec", Settings.Codecs[Math.Max(0, _codec.SelectedIndex)]);
         _settings.SetText("bitrate", Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)]);
         _settings.SetNumber("overlap", _quality.SelectedIndex == 1 ? 2 : 4);
@@ -986,14 +1037,20 @@ public sealed partial class MainWindow : Window
         _excerptStart.Value = Math.Min(_excerptStart.Maximum, probe.Duration / 3);
         // The output follows the film unless the user chose another one.
         var output = _output.Text.Trim();
+        var proposed = FileFormats.Apply(probe.DefaultOutput, SavedFormat);
         if (output.Length == 0 || output == _lastDefaultOutput)
         {
-            _output.Text = probe.DefaultOutput;
+            _output.Text = proposed;
         }
-        _lastDefaultOutput = probe.DefaultOutput;
+        else if (FileFormats.Of(output) is { } format && !FileFormats.Choices(probe.HasVideo).Contains(format))
+        {
+            // The last file was a film and this one is a sound, or the reverse.
+            _output.Text = FileFormats.Apply(output, SavedFormat);
+        }
+        _lastDefaultOutput = proposed;
         if (probe.FirstUsable < 0)
         {
-            SetStatus(_t.T("This file has no 5.1, stereo or mono track."), error: true);
+            SetStatus(_t.T("This file has no 7.1, 5.1, stereo or mono track."), error: true);
         }
         else
         {
@@ -1087,7 +1144,98 @@ public sealed partial class MainWindow : Window
     /// <summary>The settings can be changed: no task is running and the film is not locked.</summary>
     private bool Tunable => !Busy && !_checkingLock && !_settings.Locked;
 
-    private void UpdateBitrate() => _bitrate.IsEnabled = Tunable && !IsFlac;
+    // The formats offered are those of films until a sound file is opened.
+    private bool HasVideo => _probe?.HasVideo ?? true;
+
+    /// <summary>The format of the settings for the file opened.</summary>
+    private string SavedFormat => _settings.Text(FileFormats.Setting(HasVideo)).ToLowerInvariant() is { Length: > 0 } saved
+        ? saved : FileFormats.Choices(HasVideo)[0];
+
+    /// <summary>The format of the output file, the one its extension says; null when it is not in the lists.</summary>
+    private string? OutputFormat => _output.Text.Trim() is { Length: > 0 } output ? FileFormats.Of(output) : SavedFormat;
+
+    /// <summary>The number of channels of the new track (as out_channels in the engine).</summary>
+    private int OutputChannels
+    {
+        get
+        {
+            var channels = Settings.ChannelChoices[Math.Max(0, _channels.SelectedIndex)] switch
+            {
+                "Source" => _probe?.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.Channels ?? 6,
+                "Stereo" => 2,
+                "C71" => 8,
+                _ => 6,
+            };
+            return OutputFormat == "mp3" ? Math.Min(channels, 2) : channels;
+        }
+    }
+
+    /// <summary>Gives the output file this format; a name proposed by the program stays one.</summary>
+    private void SetOutputFormat(string format)
+    {
+        var output = _output.Text.Trim();
+        if (output.Length == 0)
+        {
+            return;
+        }
+        var proposed = output == _lastDefaultOutput;
+        output = FileFormats.Apply(output, format);
+        if (proposed)
+        {
+            _lastDefaultOutput = output;
+        }
+        _output.Text = output;
+    }
+
+    private void OnFormatChosen()
+    {
+        if (_showingFormat || FileFormats.Choices(HasVideo).ElementAtOrDefault(_fileFormat.SelectedIndex) is not { } format)
+        {
+            return;
+        }
+        _settings.SetPreference(FileFormats.Setting(HasVideo), FileFormats.Id(format));
+        SetOutputFormat(format);
+        UpdateSound();
+    }
+
+    /// <summary>
+    /// Shows the format of the output file and what it does not keep, and
+    /// greys out the choices it leaves no room for: some formats hold the new
+    /// track alone, in a sound of their own; MP3 stops at stereo, AC3 and
+    /// E-AC3 at 5.1; FLAC is lossless and has no bit rate.
+    /// </summary>
+    private void UpdateSound()
+    {
+        var format = OutputFormat;
+        if (format is not null && FileFormats.Choices(HasVideo).Contains(format))
+        {
+            _settings.SetPreference(FileFormats.Setting(HasVideo), FileFormats.Id(format));
+        }
+        _showingFormat = true;
+        var labels = _info?.FileFormatLabels(HasVideo).Select(f => f.Label).ToList() is { Count: > 0 } known
+            ? known : FileFormats.Choices(HasVideo).ToList();
+        if (!_fileFormat.Items.OfType<string>().SequenceEqual(labels))
+        {
+            _fileFormat.Items.Clear();
+            labels.ForEach(_fileFormat.Items.Add);
+        }
+        _fileFormat.SelectedIndex = format is null ? -1 : FileFormats.Choices(HasVideo).ToList().IndexOf(format);
+        _showingFormat = false;
+
+        var alone = FileFormats.OnlyNewTrack(format);
+        var surround71 = OutputChannels == 8;
+        var note = format is null ? "" : _probe?.FormatNote(format) ?? "";
+        if (surround71 && !alone)
+        {
+            note = $"{note} {_info?.ChannelsNote}".Trim();
+        }
+        _formatNote.Text = note.Length > 0 ? "⚠ " + note : "";
+        _formatNote.Visibility = Ui.ShownIf(note.Length > 0);
+        _channels.IsEnabled = Tunable && format != "mp3";
+        _codec.IsEnabled = Tunable && !alone && !surround71;
+        _bitrate.IsEnabled = _codec.IsEnabled && !IsFlac;
+        _keepOriginal.IsEnabled = Tunable && !alone;
+    }
 
     private void UpdateButtons()
     {
@@ -1100,12 +1248,11 @@ public sealed partial class MainWindow : Window
         {
             tunable.IsEnabled = Tunable;
         }
-        UpdateBitrate();
+        UpdateSound();
         _lockNote.Text = Busy ? "🔒 " + _t.T("Settings locked while the processing runs.") : LockText();
         _lockNote.Visibility = Ui.ShownIf(Busy || _settings.Locked);
         var ready = _probe is { FirstUsable: >= 0 } && idle;
         _export.IsEnabled = ready;
-        _prepare.IsEnabled = ready;
         _listen.IsEnabled = ready;
         _exportExcerpt.IsEnabled = ready;
         _clean.IsEnabled = _probe is not null && idle;
@@ -1137,7 +1284,9 @@ public sealed partial class MainWindow : Window
     private async Task StartExportAsync(string command)
     {
         string? bitrate = null;
-        if (Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)] == "Source"
+        // The question is about 5.1, in the audio format of the settings.
+        if (OutputChannels == 6 && !FileFormats.OnlyNewTrack(OutputFormat)
+            && Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)] == "Source"
             && _probe?.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.BitrateQuestions
                 .ElementAtOrDefault(_codec.SelectedIndex) is { } question)
         {
@@ -1151,7 +1300,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Starts the engine for <paramref name="command"/> (prepare, preview,
+    /// Starts the engine for <paramref name="command"/> (preview,
     /// export-excerpt, export, clean) on the film and track of the form, with the current
     /// settings.
     /// </summary>
@@ -1185,7 +1334,7 @@ public sealed partial class MainWindow : Window
         {
             arguments.AddRange(["--bitrate", bitrate]);
         }
-        if (command is "export" or "export-excerpt" && _output.Text.Trim() is { Length: > 0 } output)
+        if (command is "export" or "export-excerpt" or "preview" && _output.Text.Trim() is { Length: > 0 } output)
         {
             arguments.AddRange(["--out", output]);
         }
@@ -1257,7 +1406,6 @@ public sealed partial class MainWindow : Window
                     "export-excerpt" => _t.T("Excerpt written: {file}", ("file", done.Output ?? "")),
                     "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),
                     "clean" => CleanedText(),
-                    "prepare" => _t.T("Separation ready: listen to an excerpt, then start the export."),
                     _ => _t.T("Separation done ✔"),
                 });
                 _progress.Value = 100;
@@ -1301,7 +1449,7 @@ public sealed partial class MainWindow : Window
             AppendLog($"{DateTime.Now:HH:mm:ss}  {_t.T("Stopped.")}");
         }
         _ = exitCode;
-        var wholeFilm = _runCommand is "prepare" or "export";
+        var wholeFilm = _runCommand is "export";
         await CheckLockAsync();
         UpdateButtons();
         // Finished, failed or stopped. Not after each excerpt: the question

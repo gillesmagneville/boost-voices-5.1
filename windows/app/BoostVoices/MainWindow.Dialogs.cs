@@ -295,7 +295,16 @@ public sealed partial class MainWindow
                 SuggestedFileName = Path.GetFileNameWithoutExtension(_output.Text.Trim()),
             };
             WinRT.Interop.InitializeWithWindow.Initialize(picker, Handle);
-            picker.FileTypeChoices.Add(_t.T("Films and audio"), [".mkv"]);
+            // The current format first: it is the one the dialog proposes.
+            var labels = _info?.FileFormatLabels(HasVideo) ?? [];
+            foreach (var (format, label) in labels.OrderBy(f => f.Format != OutputFormat))
+            {
+                picker.FileTypeChoices.Add(label, ["." + format]);
+            }
+            if (labels.Count == 0)
+            {
+                picker.FileTypeChoices.Add(_t.T("Films and audio"), [".mkv"]);
+            }
             var file = await picker.PickSaveFileAsync();
             return file?.Path;
         }
@@ -430,13 +439,13 @@ public sealed partial class MainWindow
             sliders.Add((setting, slider));
         }
         Section(_t.T("New track and folders"));
-        var defaultTitle = _info?.DefaultTrackTitle ?? "";
+        var defaultTitle = _info?.DefaultTrackTitle(OutputChannels) ?? "";
         var title = new TextBox { Text = _settings.Text("track_title") is { Length: > 0 } t ? t : defaultTitle, IsEnabled = !locked };
         Row(_t.T("Name of the new track:"), _t.T("Name of the new audio track, shown in the audio menu of players. If you empty this field, the program's own name is used again."), title);
 
         // Chosen in a dialog, never typed: the field only shows the folder.
         var work = new TextBox { Text = _settings.Text("work_dir"), IsReadOnly = true, IsTabStop = !locked };
-        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.");
+        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.");
         var choose = new Button { Content = _t.T("Choose…"), IsEnabled = !locked };
         Tip(_t.T("Opens a window to choose the work folder."), choose);
         AutomationProperties.SetName(choose, _t.T("Choose the work folder"));

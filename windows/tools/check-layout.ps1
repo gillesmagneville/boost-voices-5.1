@@ -63,6 +63,9 @@ Write-Host "screen: $($screen.Width) x $($screen.Height)"
 $file = (& $engine info | ConvertFrom-Json).settings_file
 $before = if (Test-Path $file) { Get-Content $file -Raw } else { $null }
 
+# The first final level, a name that comes from the engine.
+$frontLeft = @{ en = 'Front left'; fr = 'Avant gauche'; de = 'Vorne links'; es = 'Delantero izquierdo' }
+
 foreach ($language in 'en', 'fr', 'de', 'es') {
     $settings = (& $engine info | ConvertFrom-Json).settings
     $settings.language = $language
@@ -78,6 +81,7 @@ foreach ($language in 'en', 'fr', 'de', 'es') {
         Save-Screen "layout-$language"
         Check "${language}: every setting is visible without scrolling" (-not (Test-Scrolls $form))
         Check "${language}: three columns" (Test-ThreeColumns $form)
+        Check "${language}: the channels are named in this language" ($null -ne $form.FindFirst($descendants, (New-Condition $A::NameProperty $frontLeft[$language])))
 
         $transform = $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
         $transform.Resize(1000, 700)

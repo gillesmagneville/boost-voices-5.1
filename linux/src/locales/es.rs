@@ -32,7 +32,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Nivel final de cada canal (después de todos los efectos)",
     ),
     ("Anti-clipping ceiling:", "Techo anti-saturación:"),
-    ("Format:", "Formato:"),
     ("best", "máxima"),
     ("fast (2× shorter)", "rápida (2× más corta)"),
     ("Separation quality:", "Calidad de separación:"),
@@ -45,8 +44,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Listen to the excerpt", "Escuchar el fragmento"),
     ("Length (s):", "Duración (s):"),
     (
-        "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
-        "Duración del fragmento, en segundos (de 5 a 600). Antes de «Preparar», un fragmento más largo tarda más en separarse.",
+        "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
+        "Duración del fragmento, en segundos (de 5 a 600). Un fragmento más largo tarda más en separarse.",
     ),
     ("Export the excerpt", "Exportar el fragmento"),
     (
@@ -62,11 +61,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("▶ Original", "▶ Original"),
     ("▶ Processed", "▶ Procesado"),
     ("Start the export", "Iniciar la exportación"),
-    ("Prepare", "Preparar"),
-    (
-        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Separación de voces por IA: el paso más largo, se hace una vez por película. Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
-    ),
     ("Stop", "Detener"),
     ("Advanced settings…", "Ajustes avanzados…"),
     ("Reset", "Restablecer"),
@@ -83,10 +77,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Help", "Ayuda"),
     ("About", "Acerca de"),
     ("Separation done ✔", "Separación hecha ✔"),
-    (
-        "Separation ready: listen to an excerpt, then start the export.",
-        "Separación lista: escuche un fragmento y luego inicie la exportación.",
-    ),
     ("Cancel", "Cancelar"),
     ("Continue on the processor", "Continuar con el procesador"),
     (
@@ -342,8 +332,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "códec desconocido: {c}"),
     ("unknown argument: {arg}", "argumento desconocido: {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
-        "uso: boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--export-excerpt SEGUNDOS] [--excerpt-length SEGUNDOS] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "uso: boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--export-excerpt SEGUNDOS] [--excerpt-length SEGUNDOS] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la pista {n} no existe"),
     ("Work folder: {dir}", "Carpeta de trabajo: {dir}"),
@@ -399,10 +389,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
         "Corta los graves de la voz y realza la zona de 2 a 6 kHz. 100 % = la curva de las macros de Audacity; redúzcala si el resultado suena demasiado agudo.",
-    ),
-    (
-        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-        "Separación lista. Todavía no se ha escrito ningún archivo: haga clic en «{button}» para crear la película con la nueva pista.",
     ),
     ("File written: {file}", "Archivo escrito: {file}"),
     (
@@ -478,32 +464,32 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Dark", "Oscuro"),
     ("Light", "Claro"),
     (
-        "This file has no 5.1, stereo or mono track.",
-        "Este archivo no tiene ninguna pista 5.1, estéreo o mono.",
+        "This file has no 7.1, 5.1, stereo or mono track.",
+        "Este archivo no tiene ninguna pista 7.1, 5.1, estéreo o mono.",
     ),
     (
-        "Mono track: a pseudo 5.1 track will be built from it.",
-        "Pista mono: a partir de ella se creará una pista pseudo 5.1.",
+        "Mono track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Pista mono: para una salida en 5.1 o 7.1, los canales que faltan se construirán a partir de ella.",
     ),
     (
-        "Stereo track: a pseudo 5.1 track will be built from it.",
-        "Pista estéreo: a partir de ella se creará una pista pseudo 5.1.",
+        "Stereo track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Pista estéreo: para una salida en 5.1 o 7.1, los canales que faltan se construirán a partir de ella.",
     ),
     (
-        "Choose a film (5.1, stereo or mono track)",
-        "Elija una película (pista 5.1, estéreo o mono)",
+        "Choose a film (7.1, 5.1, stereo or mono track)",
+        "Elija una película (pista 7.1, 5.1, estéreo o mono)",
     ),
     (
-        "no 5.1, stereo or mono track in this file",
-        "ninguna pista 5.1, estéreo o mono en este archivo",
+        "no 7.1, 5.1, stereo or mono track in this file",
+        "ninguna pista 7.1, 5.1, estéreo o mono en este archivo",
     ),
     (
-        "This track cannot be used: choose a 5.1, stereo or mono track.",
-        "Esta pista no se puede usar: elija una pista 5.1, estéreo o mono.",
+        "This track cannot be used: choose a 7.1, 5.1, stereo or mono track.",
+        "Esta pista no se puede usar: elija una pista 7.1, 5.1, estéreo o mono.",
     ),
     (
-        "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
-        "la pista elegida tiene {n} canales: se necesita una pista 5.1, estéreo o mono",
+        "the chosen track has {n} channels: a 7.1, 5.1, stereo or mono track is needed",
+        "la pista elegida tiene {n} canales: se necesita una pista 7.1, 5.1, estéreo o mono",
     ),
     (
         "Mono track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
@@ -523,20 +509,20 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Escucha rápida: el nivel de la voz se mide solo en este fragmento; la exportación lo mide en toda la película.",
     ),
     (
-        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
-        "Escucha rápida: la película entera aún no está separada, así que solo se separa este fragmento ({start} a {end}). «Preparar» o la exportación separan toda la película.",
+        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole film.",
+        "Escucha rápida: solo se separa este fragmento ({start} a {end}). La exportación separará toda la película.",
     ),
     (
-        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
-        "Genera el fragmento con los ajustes actuales y lo reproduce. Antes de «Preparar», solo se separa este fragmento (alrededor de un minuto para 30 segundos).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
+        "Genera el fragmento con los ajustes actuales y lo reproduce. Solo se separa este fragmento, no toda la película (alrededor de un minuto para 30 segundos).",
     ),
     (
         "Voice separation of the excerpt",
         "Separación de voces del fragmento",
     ),
     (
-        "The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
-        "La pista de audio de la película que se procesa. Una pista 5.1 se usa tal cual; una pista estéreo o mono se convierte en una pista pseudo 5.1.",
+        "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        "La pista de audio de la película que se procesa. Una pista 5.1 o 7.1 se usa tal cual; una pista estéreo o mono se convierte en una pista pseudo 5.1.",
     ),
     (
         "The film written with the processed track. You can also type another name or folder here.",
@@ -600,8 +586,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Stops playback.", "Detiene la reproducción."),
     (
-        "Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Procesa toda la película y escribe el archivo generado (la separación de voces se hace antes si hace falta). Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
+        "Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Procesa toda la película y escribe el archivo generado. Primero se hace la separación de voces por IA, el paso más largo, una sola vez por película. Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
     ),
     (
         "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
@@ -688,8 +674,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "No se encontraron las variantes fp16 del modelo junto a {file}: sin prueba de velocidad, se usa el modelo fp32.",
     ),
     (
-        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
-        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película). Elija un disco con espacio suficiente. Tras un cambio, las películas ya preparadas deben separarse de nuevo.",
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
+        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película). Elija un disco con espacio suficiente. Tras un cambio, las películas ya separadas deben separarse de nuevo.",
     ),
     ("Open", "Abrir"),
     ("Save", "Guardar"),
@@ -880,4 +866,58 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Subtítulos forzados mostrados por defecto:",
     ),
     ("Other subtitles kept:", "Otros subtítulos conservados:"),
+    ("File format:", "Formato del archivo:"),
+    ("Channels:", "Canales:"),
+    ("Audio format:", "Formato de audio:"),
+    (
+        "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
+        "Formato del archivo de salida. Para una película, MKV lo conserva todo; MP4 y MOV los leen más aparatos, pero no conservan ni los subtítulos hechos de imágenes ni todas las pistas de audio. Para un sonido sin imagen, MKA conserva las pistas originales; los demás formatos contienen solo la nueva pista. Lo que el formato elegido no conserva se indica al lado. No afecta al procesamiento: puede cambiarlo aunque los ajustes estén bloqueados.",
+    ),
+    (
+        "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
+        "Número de canales de la nueva pista. 5.1: para un home cinema. Como el original: tantos como la pista que procesa. Estéreo: para un televisor, un ordenador o unos auriculares; las voces van a ambos lados, tan fuertes como en 5.1. 7.1: a partir de una pista con menos canales, los laterales y la parte trasera se reparten los dos canales traseros del 5.1, así que no se oye nada más; el sonido se escribe entonces en FLAC, que leen menos aparatos.",
+    ),
+    ("as in the original", "como el original"),
+    ("stereo", "estéreo"),
+    ("mono", "mono"),
+    ("Boosted voices, mono", "Voces realzadas, mono"),
+    ("Boosted voices, stereo", "Voces realzadas, estéreo"),
+    ("7.1 boosted voices", "7.1 voces realzadas"),
+    ("MKV (keeps everything)", "MKV (lo conserva todo)"),
+    ("MKA (keeps every track)", "MKA (conserva todas las pistas)"),
+    ("FLAC (lossless)", "FLAC (sin pérdidas)"),
+    ("WAV (uncompressed)", "WAV (sin comprimir)"),
+    ("MP3 (stereo)", "MP3 (estéreo)"),
+    (
+        "MP3 has two channels at most: the new track is written in stereo.",
+        "MP3 tiene dos canales como máximo: la nueva pista se escribe en estéreo.",
+    ),
+    (
+        "{format} holds one audio track: the picture, the original tracks and the subtitles are not kept.",
+        "{format} contiene una sola pista de audio: no se conservan la imagen, las pistas originales ni los subtítulos.",
+    ),
+    (
+        "{format} holds one track: the original tracks are not kept.",
+        "{format} contiene una sola pista: no se conservan las pistas originales.",
+    ),
+    (
+        "{format} cannot hold these original audio tracks, which are not kept: {tracks}.",
+        "{format} no puede contener estas pistas de audio originales, que no se conservan: {tracks}.",
+    ),
+    (
+        "{format} only holds text subtitles; these ones, made of pictures, are not kept: {tracks}.",
+        "{format} solo admite subtítulos de texto; estos, hechos de imágenes, no se conservan: {tracks}.",
+    ),
+    (
+        "MOV does not say which subtitles are forced.",
+        "MOV no indica qué subtítulos son forzados.",
+    ),
+    (
+        "7.1 sound is written in FLAC (in AAC in a MOV file): AC3 and E-AC3 stop at 5.1.",
+        "El sonido 7.1 se escribe en FLAC (en AAC en un archivo MOV): AC3 y E-AC3 se quedan en 5.1.",
+    ),
+    (
+        "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
+        "Esta película no se puede escribir en {format}: elija {other}, que lo admite todo. ({err})",
+    ),
 ];

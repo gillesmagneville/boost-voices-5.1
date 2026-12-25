@@ -1,6 +1,6 @@
 //! Translation of the interface, the log and the messages.
 //!
-//! The English text itself is the key (as with gettext): `t("Prepare")`.
+//! The English text itself is the key (as with gettext): `t("Quit")`.
 //! Each other language is a plain table English -> translation in
 //! `src/locales/` (no compilation step, no extra dependency, the same choice
 //! as Planche-Contact). A text missing from a table stays in English, and a
@@ -160,6 +160,7 @@ mod tests {
             include_str!("report.rs"),
             include_str!("separate.rs"),
             include_str!("ffmpeg.rs"),
+            include_str!("format.rs"),
             include_str!("settings.rs"),
         ];
         let mut v = Vec::new();
