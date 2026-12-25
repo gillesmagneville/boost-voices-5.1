@@ -144,10 +144,26 @@ if (!string.IsNullOrEmpty(enginePath))
         && info.Defaults[FileFormats.Setting(video)]?.GetValue<string>() == FileFormats.Id(FileFormats.Choices(video)[0])));
     Check("the engine offers the same channels", info.List("channel_choices").Count == Settings.ChannelChoices.Count
         && info.Defaults["channels"]?.GetValue<string>() == Settings.ChannelChoices[0] && info.DefaultTrackTitle(2) != info.DefaultTrackTitle(6) && info.ChannelsNote.Length > 0);
+    // Windows has none of these variables, and hides nothing when they are missing.
+    foreach (var variable in new[] { "LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG", "BOOST_VOICES_LANG" })
+    {
+        Environment.SetEnvironmentVariable(variable, null);
+    }
+    var systemCulture = CultureInfo.CurrentUICulture;
     foreach (var language in new[] { "fr", "de", "es" })
     {
         var t = Translator.Load(engine, language);
         Check($"engine strings {language}", t.Language == language && t.T("Quit") != "Quit");
+
+        // What the engine sends ready to show (channels, formats...) must be
+        // in the language of the window, chosen in the Preferences or, as
+        // here, the one of the system, with no "--language" to say so.
+        CultureInfo.CurrentUICulture = new CultureInfo(language);
+        var shown = engine.Run(["info"]).First<EngineInfo>();
+        CultureInfo.CurrentUICulture = systemCulture;
+        Check($"engine info answers in {language}", shown?.Language == language);
+        var english = Texts(shown?.Json).Where(text => t.T(text) != text).ToList();
+        Check($"engine info has no English text in {language}: {string.Join(" | ", english)}", shown is not null && english.Count == 0);
     }
     Check("engine work files", engine.Run(["work-files"]).First<WorkFiles>() is not null);
     var bad = engine.Run(["probe", Path.Combine(Path.GetTempPath(), "does-not-exist.mkv")]);
@@ -160,3 +176,12 @@ else if (Environment.GetEnvironmentVariable("BOOST_VOICES_REQUIRE_ENGINE") == "1
 
 Console.WriteLine($"{count - failures}/{count} tests passed");
 return failures == 0 ? 0 : 1;
+
+// Every text of an answer of the engine, whatever the field.
+static IEnumerable<string> Texts(JsonNode? node) => node switch
+{
+    JsonObject o => o.SelectMany(p => Texts(p.Value)),
+    JsonArray a => a.SelectMany(Texts),
+    JsonValue v when v.TryGetValue<string>(out var text) => [text],
+    _ => [],
+};

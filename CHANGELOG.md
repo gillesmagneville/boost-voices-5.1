@@ -42,6 +42,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 
+- **File chooser on Linux**: its texts follow the language chosen in the Preferences, and no longer only that of the system (if the system has them in that language).
+
 ### Documentation
 
 - **Graphics cards**: the Titan X Pascal has now been tried on Windows; the README and the manuals say that the gain depends on the model of the card as much as on its generation.

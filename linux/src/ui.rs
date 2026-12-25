@@ -1088,7 +1088,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
                 "No translation is available for the language of your system ({code}). English is used instead.",
                 &[("code", &code)],
             ))
-            .buttons(["OK"])
+            .buttons([t("OK")])
             .build();
         dlg.show(Some(&window));
     }

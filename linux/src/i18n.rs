@@ -119,88 +119,163 @@ pub fn tf(en: &'static str, args: &[(&str, &dyn std::fmt::Display)]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n_scan::{Scan, looks_like_text, scan_folder};
+    use std::path::Path;
 
-    /// Reads Rust string literals the way the compiler does (enough for our texts).
-    fn unescape(raw: &str) -> String {
-        let mut out = String::new();
-        let mut it = raw.chars().peekable();
-        while let Some(c) = it.next() {
-            if c != '\\' {
-                out.push(c);
-                continue;
-            }
-            match it.next() {
-                Some('n') => out.push('\n'),
-                Some('t') => out.push('\t'),
-                Some('"') => out.push('"'),
-                Some('\\') => out.push('\\'),
-                Some('\'') => out.push('\''),
-                Some('\n') => {
-                    while it.peek().map(|c| c.is_whitespace()).unwrap_or(false) {
-                        it.next();
-                    }
-                }
-                Some(o) => {
-                    out.push('\\');
-                    out.push(o);
-                }
-                None => {}
-            }
-        }
-        out
+    /// No text may be written in the sources without going through the
+    /// translation, except these: names, units, and words looked for in the
+    /// files. Add a text here only if it is the same in every language.
+    const NOT_TRANSLATED: &[&str] = &[
+        "MOV (QuickTime)",
+        "M4A (AAC)",
+        "OGG (Vorbis)",
+        "AAC {kbps} kb/s",
+        "MP3 320 kb/s",
+        "Vorbis",
+        "PCM",
+        "ALAC",
+        "MKA",
+        "ffmpeg {}",
+        "film {}.mkv",
+        "{v} dB",
+        "{v} ms",
+        "{} dB",
+        " {} kb/s",
+        "{} {k} kb/s",
+        "{stem} ({n}).txt",
+        "boost-voices {}",
+        "LANGUAGE",
+        "non forc",
+        "not forc",
+        "no forz",
+        "nicht erzw",
+        "BPS",
+        "LUFS",
+        "CUDA",
+        "══ {action} · Boost voices 5.1 {} · {}",
+        "{v} LUFS",
+        "{hz} Hz {gain:+}",
+        "ONNX Runtime : {msg}",
+        "ONNX Runtime : {e}",
+        "HOME",
+        "Model:",
+        "fp16 (GRU fp32)",
+        "AC3",
+        "E-AC3",
+        "FLAC",
+        "640 kb/s",
+        "448 kb/s",
+        "Boost voices 5.1",
+        "Gilles MAGNEVILLE",
+        "English",
+        "Français",
+        "Deutsch",
+        "Español",
+        "%Y-%m-%d %H.%M.%S",
+        "%Y-%m-%d %H:%M",
+        "Software",
+        "GTK",
+        "APPDIR",
+        "Boost Voices 5.1",
+        "<span size='large'><b>Boost Voices 5.1</b></span>",
+        "<span size='small'>{markup}</span>",
+        "<a href=\"https://claude.ai\">Claude.ai</a>",
+        "<a href=\"https://github.com/gillesmagneville/boost-voices-5.1\">github.com/gillesmagneville/boost-voices-5.1</a>",
+        "\nffmpeg · ONNX Runtime · GTK 4",
+        "APERCU\n{}\n{}",
+        "EXTRAIT\n{}",
+        "EXPORT\n{}\n{}",
+        "APERCU\n",
+        "EXTRAIT\n",
+        "EXPORT\n",
+        "MKV",
+        "MP4",
+    ];
+
+    fn sources() -> Scan {
+        let mut scan = Scan::default();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        scan_folder(&root.join("src"), "rs", &mut scan);
+        scan
     }
 
-    /// Every literal passed to t( or tf( in the sources.
+    /// Every text the program asks the translation of.
     fn used_texts() -> Vec<String> {
-        let sources = [
-            include_str!("main.rs"),
-            include_str!("ui.rs"),
-            include_str!("pipeline.rs"),
-            include_str!("work.rs"),
-            include_str!("report.rs"),
-            include_str!("separate.rs"),
-            include_str!("ffmpeg.rs"),
-            include_str!("format.rs"),
-            include_str!("settings.rs"),
-        ];
-        let mut v = Vec::new();
-        for src in sources {
-            let b = src.as_bytes();
-            let mut i = 0;
-            while i + 3 < b.len() {
-                let after = if b[i..].starts_with(b"tf(") {
-                    i + 3
-                } else if b[i..].starts_with(b"t(") {
-                    i + 2
-                } else {
-                    0
-                };
-                let is_call = after > 0
-                    && (i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_'))
-                    && src[after..].trim_start().starts_with('"');
-                if !is_call {
-                    i += 1;
-                    continue;
-                }
-                let start = src[after..].find('"').unwrap() + after + 1;
-                let mut j = start;
-                while j < b.len() {
-                    if b[j] == b'\\' {
-                        j += 2;
-                        continue;
-                    }
-                    if b[j] == b'"' {
-                        break;
-                    }
-                    j += 1;
-                }
-                v.push(unescape(&src[start..j]));
-                i = j + 1;
-            }
-        }
+        let mut v: Vec<String> = sources()
+            .literals
+            .into_iter()
+            .filter(|l| l.translated)
+            .map(|l| l.text)
+            .collect();
         v.sort();
         v.dedup();
         v
+    }
+
+    #[test]
+    fn no_text_escapes_the_translation() {
+        let scan = sources();
+        assert!(
+            scan.unreadable_calls.is_empty(),
+            "write the text itself in the call, so that the tests see it: {:#?}",
+            scan.unreadable_calls
+        );
+        let bare: Vec<_> = scan
+            .literals
+            .iter()
+            .filter(|l| !l.translated && looks_like_text(&l.text))
+            .collect();
+        let escaped: Vec<String> = bare
+            .iter()
+            .filter(|l| !NOT_TRANSLATED.contains(&l.text.as_str()))
+            .map(|l| format!("{}: {:?}", l.place, l.text))
+            .collect();
+        assert!(escaped.is_empty(), "not translated: {escaped:#?}");
+        let unused: Vec<_> = NOT_TRANSLATED
+            .iter()
+            .filter(|n| !bare.iter().any(|l| l.text == **n))
+            .collect();
+        assert!(unused.is_empty(), "no longer in the sources: {unused:#?}");
+    }
+
+    /// "vous", "Sie", "usted": never the familiar address.
+    #[test]
+    fn formal_address() {
+        for (code, table, familiar) in [
+            ("fr", fr::STRINGS, "tu te toi ton ta tes"),
+            (
+                "de",
+                de::STRINGS,
+                "du dich dir dein deine deinen deinem deiner deines",
+            ),
+            (
+                "es",
+                es::STRINGS,
+                "tú tu tus ti contigo puedes quieres debes tienes",
+            ),
+        ] {
+            for (_, text) in table {
+                // Without the {placeholders} ({dir} is a folder).
+                let bare: String = text
+                    .split('{')
+                    .enumerate()
+                    .map(|(i, p)| {
+                        if i == 0 {
+                            p
+                        } else {
+                            p.split_once('}').unwrap().1
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                for word in bare.to_lowercase().split(|c: char| !c.is_alphabetic()) {
+                    assert!(
+                        !familiar.split(' ').any(|f| f == word),
+                        "{code}: familiar address ({word}) in {text}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

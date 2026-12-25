@@ -135,7 +135,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   `locales/{fr,de,es}.rs`. Language: `--language`, else *☰ → Preferences*,
   else the system language; English when unavailable, with a warning at
   startup. The test `every_text_is_translated` checks completeness,
-  placeholders and unused entries. Formal address in every
+  placeholders and unused entries; `no_text_escapes_the_translation`
+  finds texts written without `t(…)`. Formal address in every
   language (decided by the user, 2026-12-25): "vous", "Sie", "usted".
 - **Documentation**: `.md` files in English (`X.md`) and French (`X.fr.md`);
   shared documents at the root, what concerns one system in its folder; the
@@ -203,7 +204,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 |---|---|
 | Rust engine + C# WinUI 3 window + NSIS installer | The structure of planche-contact-windows, requested by the user for all the author's Windows programs |
 | One engine process per task, JSON lines on stdout, answers on stdin | The window stays responsive; stopping = stopping the process; the CPU-fallback question goes through stdin |
-| Translations come from the engine (`strings` command) | One table for the engine and the window; the test checks the C# texts too |
+| Translations come from the engine (`strings` command) | One table for the engine and the window; the test checks the C# texts too. `EngineRunner` adds `--system-language` to every command: without it, the engine cannot know the language of Windows and answered `info` in English (fixed in 2.2.1) |
 | **DirectML**, not CUDA; ONNX Runtime **1.24.4** | Works on any DirectX 12 card (NVIDIA, AMD, Intel) with only the graphics driver; the CUDA 13 limit of Linux does not concern DirectML |
 | ffmpeg "lgpl" builds, on both systems | The "gpl" ones contain libdvdcss (DVD decryption), which the program must not ship; `tools/check-no-dvdcss.sh` stops the build if it comes back. Same decoders and filters for our use; when BtbN's files are missing, our copy in the release `ffmpeg-n8.1-lgpl` |
 | ffmpeg "shared" build on Windows | About 200 MB for ffmpeg + ffprobe + ffplay, against about 400 MB for three static executables |

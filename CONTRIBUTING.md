@@ -86,9 +86,9 @@ The user manual exists for each system (`linux/docs/`, `windows/docs/`) in four 
 
 ## Translations
 
-The interface is available in English, French, German and Spanish. The English text in the source code is the key; the translations live in `linux/src/locales/` and `windows/engine/src/locales/` (`fr.rs`, `de.rs`, `es.rs`; on Windows they serve both the engine and the window, which reads them with `boost-voices-engine strings`). The test `every_text_is_translated` (`cargo test`) checks that every text of the sources (and, on Windows, of the window's `.cs` files) is translated in every language, with the same `{placeholders}`, and that no translation is left unused.
+The interface is available in English, French, German and Spanish. The English text in the source code is the key; the translations live in `linux/src/locales/` and `windows/engine/src/locales/` (`fr.rs`, `de.rs`, `es.rs`; on Windows they serve both the engine and the window, which reads them with `boost-voices-engine strings`). The test `every_text_is_translated` (`cargo test`) checks that every text of the sources (and, on Windows, of the window's `.cs` files) is translated in every language, with the same `{placeholders}`, and that no translation is left unused. The test `no_text_escapes_the_translation` finds the texts written without `t(…)` or `T(…)`: translate them, or, for a name or a unit that is the same in every language, add them to its `NOT_TRANSLATED` list. It also refuses a call such as `t(label)`, whose text it cannot read. On Windows, the CI then checks that the engine and the real window show no English text in the other languages.
 
-The interface uses the formal address in every language: "vous" in French, "Sie" in German, "usted" in Spanish. The Windows installer has its own texts, in `windows/installer/installer.nsi`. New languages are welcome: add a file in both `locales/` folders, then the language in both `i18n.rs`.
+The interface uses the formal address in every language: "vous" in French, "Sie" in German, "usted" in Spanish (the test `formal_address` refuses the familiar forms it knows). The Windows installer has its own texts, in `windows/installer/installer.nsi`. New languages are welcome: add a file in both `locales/` folders, then the language in both `i18n.rs`.
 
 ## Questions
 

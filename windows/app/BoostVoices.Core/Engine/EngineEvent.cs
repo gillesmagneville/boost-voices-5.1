@@ -175,6 +175,9 @@ public sealed record EngineInfo(JsonObject Json) : EngineEvent
     public string? SpeedTest => Str(Json, "speed_test");
     public string? SpeedTestFile => Str(Json, "speed_test_file");
 
+    /// <summary>The language the engine answered in.</summary>
+    public string Language => Str(Json, "language") ?? "en";
+
     public IReadOnlyList<string> List(string name) =>
         Json[name] is JsonArray values ? values.Select(v => v?.GetValue<string>() ?? "").ToList() : [];
 }

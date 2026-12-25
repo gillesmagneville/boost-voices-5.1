@@ -1443,7 +1443,7 @@ pub fn safe_file_name(name: &str) -> String {
         .collect();
     let s = s.trim_end_matches([' ', '.']).to_string();
     if s.is_empty() {
-        "film [voix+].mkv".into()
+        format!("film {}.mkv", t("[voices+]"))
     } else {
         s
     }
@@ -1914,7 +1914,7 @@ mod tests {
             "John Wick _ Chapitre 4 (2023) [voix+].mkv"
         );
         assert_eq!(safe_file_name("a/b\\c?.mkv"), "a_b_c_.mkv");
-        assert_eq!(safe_file_name(" . "), "film [voix+].mkv");
+        assert_eq!(safe_file_name(" . "), "film [voices+].mkv");
     }
 
     #[test]

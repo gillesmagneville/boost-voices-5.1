@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # check-layout.ps1 - checks that the main window shows every setting without
-# scrolling when the screen is large enough, in every language, and that a
-# narrow window moves the third column of settings below the other two.
+# scrolling when the screen is large enough, in every language, that none of
+# its texts stayed in English, and that a narrow window moves the third column
+# of settings below the other two.
 # Used by the continuous integration (it changes the language saved in the
 # settings, then puts them back).
 #
@@ -58,6 +59,26 @@ function Test-ThreeColumns($form) {
     $combos[-1].Left -gt ($sliders | Measure-Object -Property Right -Maximum).Maximum
 }
 
+# The texts the window shows: labels, buttons and boxes of the settings, every
+# choice of the lists, and the texts around the settings. (The buttons of the
+# title bar are named by Windows, in its own language.)
+function Get-Texts($window, $form) {
+    $elements = @($form.FindAll($descendants, [System.Windows.Automation.Condition]::TrueCondition))
+    $elements += @($window.FindAll($descendants, (OfType 'Text')))
+    foreach ($combo in $form.FindAll($descendants, (OfType 'ComboBox'))) {
+        $elements += @($combo.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection())
+        if (-not $combo.Current.IsEnabled) { continue }
+        $list = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+        $list.Expand()
+        Start-Sleep -Milliseconds 500
+        $elements += @($combo.FindAll($descendants, (OfType 'ListItem')))
+        $list.Collapse()
+        Start-Sleep -Milliseconds 300
+    }
+    $elements | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Sort-Object -Unique -CaseSensitive
+}
+
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Write-Host "screen: $($screen.Width) x $($screen.Height)"
 $file = (& $engine info | ConvertFrom-Json).settings_file
@@ -82,6 +103,15 @@ foreach ($language in 'en', 'fr', 'de', 'es') {
         Check "${language}: every setting is visible without scrolling" (-not (Test-Scrolls $form))
         Check "${language}: three columns" (Test-ThreeColumns $form)
         Check "${language}: the channels are named in this language" ($null -ne $form.FindFirst($descendants, (New-Condition $A::NameProperty $frontLeft[$language])))
+        if ($language -ne 'en') {
+            $table = (& $engine strings --language $language | ConvertFrom-Json -AsHashtable).strings
+            $translations = [System.Collections.Generic.HashSet[string]]::new([string[]] $table.Values)
+            $texts = @(Get-Texts $window $form)
+            $english = @($texts | Where-Object { $table.ContainsKey($_) -and -not $translations.Contains($_) })
+            Write-Host "${language}: $($texts.Count) texts read: $($texts -join ' | ')"
+            Check "${language}: the texts of the window were read" ($texts.Count -gt 40)
+            Check "${language}: no text left in English: $($english -join ' | ')" ($english.Count -eq 0)
+        }
 
         $transform = $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
         $transform.Resize(1000, 700)
