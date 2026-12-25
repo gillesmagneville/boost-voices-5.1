@@ -134,13 +134,13 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 | Result saved in the film, plays on any device | ✅ | ❌ | ❌ | ✅ |
 | Original tracks kept | ✅ | ✅ | ✅ | ⚠️ |
 | Stereo / mono films | ✅ | ✅ | ❌ | ⚠️ |
-| Time per film | minutes to tens of minutes, unattended | none | none | an evening |
+| Time per film | depends on the graphics card, unattended | none | none | an evening |
 
 ## Features
 
 - **Everything is adjustable** in the window, and a **30-second excerpt** can be compared (*Original* / *Processed*) before exporting the whole film.
 - **AC3** (plays everywhere), **E-AC3** or **FLAC** output, at the bit rate of the original track by default, or at 640 or 448 kb/s.
-- **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor.
+- **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
 - **The separation is done once per film** and resumes where it stopped if interrupted; the settings can then be changed and the film exported again in a few minutes.
 - **Clear log**: time of each line, duration of each step, copy button.
 - **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
@@ -148,10 +148,29 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 - **Command line** on Linux, for scripts: `boost-voices --cli FILM`.
 - No Python, no Audacity: Rust for the processing, a native window on each system (GTK 4 on Linux, WinUI 3 on Windows).
 
+## Which graphics card?
+
+A graphics card is not required, but voice separation is much faster with one. **At the minimum: an NVIDIA GTX 10xx on Linux, a DirectX 12 card on Windows.** 4 GB of graphics memory is enough; nothing has been tried with less.
+
+| Graphics card | Linux | Windows | Expected gain over the processor |
+|:--|:--|:--|:--|
+| **NVIDIA GTX 900 and older** | ❌ runs on the processor | expected, from the GTX 600 on | on Windows: uncertain, modest at best |
+| **NVIDIA GTX 10xx, Titan X Pascal** | ✅ tried (GTX 1050 Ti, 4 GB) | expected | already clear; within a generation, a higher-end card is faster |
+| **NVIDIA GTX 16xx** | expected | expected | a little better than GTX 10xx cards of the same class: these cards compute fast in fp16 |
+| **NVIDIA RTX 20xx** | expected | expected | clearly better than the GTX 10xx: fast fp16 and computing units made for AI |
+| **NVIDIA RTX 30xx and 40xx** | expected | expected | large, growing with each generation |
+| **NVIDIA RTX 50xx** | expected; slower first start | expected | the largest, within the same class |
+| **AMD Radeon and Intel Arc** | ❌ runs on the processor | expected | on Windows: depends on the model; the most recent ones are best placed |
+| **Graphics built into the processor** | ❌ runs on the processor | possible | on Windows: small, sometimes none |
+
+**Tried**: the program has run on this card. **Expected**: the components used (ONNX Runtime, CUDA, DirectML) accept these cards according to their documentation or contents, but the program has not been tried on them yet; the gain given is deduced from their architecture, not measured. Is your card not "tried"? [Tell us how it behaves](CONTRIBUTING.md), with the log: it shows the computation time per block.
+
+The model comes in two precisions, fp32 and fp16, which sound the same. Recent cards are often much faster in fp16, GTX 10xx cards are not: a speed test picks the best one for your card at the first separation.
+
 ## Using it
 
 1. **Choose the film**, then the soundtrack to process (5.1, stereo or mono).
-2. **Prepare**: voice separation by the AI, the longest step (a few tens of minutes for a 2-hour film with a graphics card).
+2. **Prepare**: voice separation by the AI, the longest step; how long depends mostly on the [graphics card](#which-graphics-card).
 3. **Listen to 30 s** at the chosen place, compare *Original* and *Processed*, adjust, listen again.
 4. **Export**: the new file is created next to the original.
 
