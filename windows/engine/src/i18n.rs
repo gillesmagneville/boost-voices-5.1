@@ -65,7 +65,9 @@ pub fn detect_system_language() -> Option<String> {
 /// Resolves a preference ("system", "en", "fr", "de", "es") into the language
 /// to use. The second value is the detected system language when it has no
 /// translation ("?" if it could not be detected) and English is used instead.
-pub fn resolve(preference: &str) -> (&'static str, Option<String>) {
+/// `system`: the system language, when the window tells it: Windows does not
+/// give it in the environment, where `detect_system_language` looks for it.
+pub fn resolve(preference: &str, system: Option<&str>) -> (&'static str, Option<String>) {
     if preference != "system" {
         if let Some(c) = AVAILABLE
             .iter()
@@ -74,7 +76,10 @@ pub fn resolve(preference: &str) -> (&'static str, Option<String>) {
             return (c, None);
         }
     }
-    match detect_system_language() {
+    let detected = system
+        .map(str::to_lowercase)
+        .or_else(detect_system_language);
+    match detected {
         Some(d) if supported(&d) => (AVAILABLE.iter().find(|c| **c == d).unwrap(), None),
         Some(d) => (FALLBACK, Some(d)),
         None => (FALLBACK, Some("?".into())),
@@ -83,9 +88,9 @@ pub fn resolve(preference: &str) -> (&'static str, Option<String>) {
 
 /// Activates the language for the rest of the process (first call wins).
 /// Returns what `resolve` returned.
-pub fn init(preference: &str) -> (&'static str, Option<String>) {
+pub fn init(preference: &str, system: Option<&str>) -> (&'static str, Option<String>) {
     let env = std::env::var("BOOST_VOICES_LANG").ok();
-    let r = resolve(env.as_deref().unwrap_or(preference));
+    let r = resolve(env.as_deref().unwrap_or(preference), system);
     let _ = ACTIVE.set(Active {
         code: r.0,
         table: table_of(r.0).map(|t| t.iter().copied().collect()),
@@ -128,129 +133,163 @@ pub fn tf(en: &'static str, args: &[(&str, &dyn std::fmt::Display)]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n_scan::{Scan, looks_like_text, scan_folder};
+    use std::path::Path;
 
-    /// Reads Rust string literals the way the compiler does (enough for our texts).
-    fn unescape(raw: &str) -> String {
-        let mut out = String::new();
-        let mut it = raw.chars().peekable();
-        while let Some(c) = it.next() {
-            if c != '\\' {
-                out.push(c);
-                continue;
-            }
-            match it.next() {
-                Some('n') => out.push('\n'),
-                Some('t') => out.push('\t'),
-                Some('"') => out.push('"'),
-                Some('\\') => out.push('\\'),
-                Some('\'') => out.push('\''),
-                Some('\n') => {
-                    while it.peek().map(|c| c.is_whitespace()).unwrap_or(false) {
-                        it.next();
-                    }
-                }
-                Some(o) => {
-                    out.push('\\');
-                    out.push(o);
-                }
-                None => {}
-            }
-        }
-        out
+    /// No text may be written in the sources without going through the
+    /// translation, except these: names, units, and words looked for in the
+    /// files. Add a text here only if it is the same in every language.
+    const NOT_TRANSLATED: &[&str] = &[
+        "MOV (QuickTime)",
+        "M4A (AAC)",
+        "OGG (Vorbis)",
+        "AAC {kbps} kb/s",
+        "MP3 320 kb/s",
+        "Vorbis",
+        "PCM",
+        "ALAC",
+        "MKA",
+        "MP4",
+        "MKV",
+        "Stereo",
+        "ffmpeg {}",
+        "film {}.mkv",
+        "{v} dB",
+        "{v} ms",
+        "{} dB",
+        " {} kb/s",
+        "{} {k} kb/s",
+        "boost-voices-engine {}",
+        "usage: boost-voices-engine info|strings|probe|tracks|preview|export|export-excerpt|clean|work-files|clean-work-files ...",
+        "{} ({}).txt",
+        "non forc",
+        "not forc",
+        "no forz",
+        "nicht erzw",
+        "BPS",
+        "LUFS",
+        "CUDA",
+        "══ {action} · Boost voices 5.1 {} · {}",
+        "{v} LUFS",
+        "{hz} Hz {gain:+}",
+        "ONNX Runtime : {msg}",
+        "ONNX Runtime : {e}",
+        "HOME",
+        "Model:",
+        "fp16 (GRU fp32)",
+        "AC3",
+        "E-AC3",
+        "FLAC",
+        "640 kb/s",
+        "448 kb/s",
+        "Boost voices 5.1",
+        "Gilles MAGNEVILLE",
+        "English",
+        "Français",
+        "Deutsch",
+        "Español",
+        "\nffmpeg · ONNX Runtime (DirectML) · Windows App SDK",
+        "Assets",
+        "FL",
+        "FR",
+        "LFE",
+        "BL",
+        "BR",
+        "Cascadia Mono, Consolas",
+        "yyyy-MM-dd HH.mm.ss",
+        "yyyy-MM-dd HH:mm",
+        "Ac3",
+        "Eac3",
+        "Flac",
+        "Source",
+    ];
+
+    fn sources() -> Scan {
+        let mut scan = Scan::default();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        scan_folder(&root.join("src"), "rs", &mut scan);
+        // The window takes its texts from the same tables (`_t.T("...")`).
+        scan_folder(&root.join("../app"), "cs", &mut scan);
+        scan
     }
 
-    /// The C# files of the window (app/), which take their texts from the
-    /// same tables (`_t.T("...")`, through the engine's `strings` command).
-    fn window_sources() -> Vec<String> {
-        fn walk(dir: &std::path::Path, out: &mut Vec<String>) {
-            let Ok(entries) = std::fs::read_dir(dir) else {
-                return;
-            };
-            for e in entries.flatten() {
-                let p = e.path();
-                if p.is_dir() {
-                    let name = p
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .to_string();
-                    if name != "bin" && name != "obj" && !name.ends_with(".Tests") {
-                        walk(&p, out);
-                    }
-                } else if p.extension().is_some_and(|x| x == "cs") {
-                    out.push(std::fs::read_to_string(&p).unwrap());
-                }
-            }
-        }
-        let mut v = Vec::new();
-        walk(
-            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../app"),
-            &mut v,
-        );
-        assert!(!v.is_empty(), "the C# sources of the window were not found");
-        v
-    }
-
-    /// Every literal passed to t( or tf( in the sources of the engine, and to
-    /// T( in those of the window.
+    /// Every text the program asks the translation of.
     fn used_texts() -> Vec<String> {
-        let mut sources: Vec<(String, bool)> = [
-            include_str!("main.rs"),
-            include_str!("pipeline.rs"),
-            include_str!("work.rs"),
-            include_str!("report.rs"),
-            include_str!("separate.rs"),
-            include_str!("ffmpeg.rs"),
-            include_str!("format.rs"),
-            include_str!("settings.rs"),
-            include_str!("tracks.rs"),
-            include_str!("events.rs"),
-        ]
-        .iter()
-        .map(|s| (s.to_string(), false))
-        .collect();
-        sources.extend(window_sources().into_iter().map(|s| (s, true)));
-        let mut v = Vec::new();
-        for (src, csharp) in &sources {
-            let src = src.as_str();
-            let b = src.as_bytes();
-            let mut i = 0;
-            while i + 3 < b.len() {
-                let after = if *csharp {
-                    if b[i..].starts_with(b"T(") { i + 2 } else { 0 }
-                } else if b[i..].starts_with(b"tf(") {
-                    i + 3
-                } else if b[i..].starts_with(b"t(") {
-                    i + 2
-                } else {
-                    0
-                };
-                let is_call = after > 0
-                    && (i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_'))
-                    && src[after..].trim_start().starts_with('"');
-                if !is_call {
-                    i += 1;
-                    continue;
-                }
-                let start = src[after..].find('"').unwrap() + after + 1;
-                let mut j = start;
-                while j < b.len() {
-                    if b[j] == b'\\' {
-                        j += 2;
-                        continue;
-                    }
-                    if b[j] == b'"' {
-                        break;
-                    }
-                    j += 1;
-                }
-                v.push(unescape(&src[start..j]));
-                i = j + 1;
-            }
-        }
+        let mut v: Vec<String> = sources()
+            .literals
+            .into_iter()
+            .filter(|l| l.translated)
+            .map(|l| l.text)
+            .collect();
         v.sort();
         v.dedup();
         v
+    }
+
+    #[test]
+    fn no_text_escapes_the_translation() {
+        let scan = sources();
+        assert!(
+            scan.unreadable_calls.is_empty(),
+            "write the text itself in the call, so that the tests see it: {:#?}",
+            scan.unreadable_calls
+        );
+        let bare: Vec<_> = scan
+            .literals
+            .iter()
+            .filter(|l| !l.translated && looks_like_text(&l.text))
+            .collect();
+        let escaped: Vec<String> = bare
+            .iter()
+            .filter(|l| !NOT_TRANSLATED.contains(&l.text.as_str()))
+            .map(|l| format!("{}: {:?}", l.place, l.text))
+            .collect();
+        assert!(escaped.is_empty(), "not translated: {escaped:#?}");
+        let unused: Vec<_> = NOT_TRANSLATED
+            .iter()
+            .filter(|n| !bare.iter().any(|l| l.text == **n))
+            .collect();
+        assert!(unused.is_empty(), "no longer in the sources: {unused:#?}");
+    }
+
+    /// "vous", "Sie", "usted": never the familiar address.
+    #[test]
+    fn formal_address() {
+        for (code, table, familiar) in [
+            ("fr", fr::STRINGS, "tu te toi ton ta tes"),
+            (
+                "de",
+                de::STRINGS,
+                "du dich dir dein deine deinen deinem deiner deines",
+            ),
+            (
+                "es",
+                es::STRINGS,
+                "tú tu tus ti contigo puedes quieres debes tienes",
+            ),
+        ] {
+            for (_, text) in table {
+                // Without the {placeholders} ({dir} is a folder).
+                let bare: String = text
+                    .split('{')
+                    .enumerate()
+                    .map(|(i, p)| {
+                        if i == 0 {
+                            p
+                        } else {
+                            p.split_once('}').unwrap().1
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                for word in bare.to_lowercase().split(|c: char| !c.is_alphabetic()) {
+                    assert!(
+                        !familiar.split(' ').any(|f| f == word),
+                        "{code}: familiar address ({word}) in {text}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -290,7 +329,11 @@ mod tests {
 
     #[test]
     fn fallback_to_english() {
-        assert_eq!(resolve("de").0, "de");
-        assert_eq!(resolve("xx").0, resolve("system").0);
+        assert_eq!(resolve("de", None).0, "de");
+        assert_eq!(resolve("xx", None).0, resolve("system", None).0);
+        // The language told by the window, then the choice of the user.
+        assert_eq!(resolve("system", Some("fr")), ("fr", None));
+        assert_eq!(resolve("system", Some("ja")), ("en", Some("ja".into())));
+        assert_eq!(resolve("es", Some("fr")), ("es", None));
     }
 }

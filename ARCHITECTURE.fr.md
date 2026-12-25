@@ -124,7 +124,8 @@ Windows :
 | `format.rs` | Les formats du fichier produit et ce que chacun garde | identique |
 | `tracks.rs` | Les noms et les langues des pistes du fichier produit | identique |
 | `settings.rs` | `Settings` (toutes les valeurs réglables), `%APPDATA%\boost-voices\config\settings.json` | identique, plus `settings_file()` |
-| `i18n.rs`, `locales/` | Traductions : le texte anglais est la clé ; `fr.rs`, `de.rs`, `es.rs` | identique, plus `table()` ; le test parcourt aussi `app\*.cs` |
+| `i18n.rs`, `locales/` | Traductions : le texte anglais est la clé ; `fr.rs`, `de.rs`, `es.rs` | identique, plus `table()` et la langue du système donnée par la fenêtre ; les tests parcourent aussi `app\*.cs` |
+| `i18n_scan.rs` | Tests seulement : trouve les textes des sources, traduits ou non | identique |
 
 Le moteur est compilé de façon croisée sous Linux pour
 `x86_64-pc-windows-gnu`, en liaison statique (`.cargo/config.toml`) : il

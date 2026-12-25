@@ -121,7 +121,8 @@ Two separate programs, on purpose, as in Planche-Contact for Windows:
 | `format.rs` | The formats of the output file and what each one keeps | identical |
 | `tracks.rs` | The names and languages of the tracks of the output file | identical |
 | `settings.rs` | `Settings` (every adjustable value), `%APPDATA%\boost-voices\config\settings.json` | identical, plus `settings_file()` |
-| `i18n.rs`, `locales/` | Translations: English text is the key; `fr.rs`, `de.rs`, `es.rs` | identical, plus `table()`; the test also scans `app\*.cs` |
+| `i18n.rs`, `locales/` | Translations: English text is the key; `fr.rs`, `de.rs`, `es.rs` | identical, plus `table()` and the system language given by the window; the tests also scan `app\*.cs` |
+| `i18n_scan.rs` | Tests only: finds the texts of the sources, translated or not | identical |
 
 The engine is cross-compiled on Linux for `x86_64-pc-windows-gnu`, linked
 statically (`.cargo/config.toml`): it needs no MinGW DLL (checked by the CI

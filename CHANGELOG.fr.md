@@ -45,6 +45,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 
+- **Sélecteur de fichiers sous Linux** : ses textes suivent la langue choisie dans les Préférences, et plus seulement celle du système (si le système les possède dans cette langue).
+
 ### Documentation
 
 - **Cartes graphiques** : la Titan X Pascal est maintenant essayée sous Windows ; le README et les manuels précisent que le gain dépend autant du modèle de la carte que de sa génération.

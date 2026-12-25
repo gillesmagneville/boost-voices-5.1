@@ -145,7 +145,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   *☰ → Préférences*, sinon la langue du système ; anglais si elle n'existe
   pas, avec un avertissement au démarrage. Le test
   `every_text_is_translated` vérifie la complétude, les paramètres et les
-  entrées inutilisées. Vouvoiement dans toutes les langues (décision
+  entrées inutilisées ; `no_text_escapes_the_translation` trouve les
+  textes écrits sans `t(…)`. Vouvoiement dans toutes les langues (décision
   de l'utilisateur, 2026-12-25) : « vous », « Sie », « usted ».
 - **Documentation** : fichiers `.md` en anglais (`X.md`) et en français
   (`X.fr.md`) ; documents communs à la racine, ce qui ne concerne qu'un
@@ -217,7 +218,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 |---|---|
 | Moteur Rust + fenêtre C# WinUI 3 + installeur NSIS | La structure de planche-contact-windows, demandée par l'utilisateur pour tous les programmes Windows de l'auteur |
 | Un processus moteur par tâche, lignes JSON sur stdout, réponses sur stdin | La fenêtre reste réactive ; arrêter = arrêter le processus ; la question du repli sur le processeur passe par stdin |
-| Les traductions viennent du moteur (commande `strings`) | Une seule table pour le moteur et la fenêtre ; le test vérifie aussi les textes C# |
+| Les traductions viennent du moteur (commande `strings`) | Une seule table pour le moteur et la fenêtre ; le test vérifie aussi les textes C#. `EngineRunner` ajoute `--system-language` à chaque commande : sans elle, le moteur ne peut pas connaître la langue de Windows et répondait à `info` en anglais (corrigé en 2.2.1) |
 | **DirectML**, pas CUDA ; ONNX Runtime **1.24.4** | Fonctionne sur toute carte DirectX 12 (NVIDIA, AMD, Intel) avec le seul pilote graphique ; la limite CUDA 13 de Linux ne concerne pas DirectML |
 | ffmpeg en version « lgpl », sur les deux systèmes | Les versions « gpl » contiennent libdvdcss (déchiffrement des DVD), que le programme ne doit pas livrer ; `tools/check-no-dvdcss.sh` arrête la construction si elle revient. Mêmes décodeurs et filtres pour notre usage ; si les fichiers de BtbN manquent, notre copie dans la release `ffmpeg-n8.1-lgpl` |
 | ffmpeg en version « shared » sous Windows | Environ 200 Mo pour ffmpeg + ffprobe + ffplay, contre environ 400 Mo pour trois exécutables statiques |

@@ -24,6 +24,10 @@
 //! boost-voices-engine clean-work-files --dir FOLDER... [--language L]
 //! ```
 //!
+//! Without `--language`, the language is the one saved in the Preferences; when
+//! that is "system", the one given by `--system-language L` (the window always
+//! gives it, since Windows does not put it in the environment).
+//!
 //! Once `export` has begun on a film, the settings it began with
 //! are used whatever `--settings` says, until its work files are cleaned up
 //! (see `work.rs`); `probe` gives them to the window.
@@ -46,6 +50,8 @@ mod events;
 mod ffmpeg;
 mod format;
 mod i18n;
+#[cfg(test)]
+mod i18n_scan;
 mod pipeline;
 mod report;
 mod separate;
@@ -170,7 +176,8 @@ fn parse_options(args: &[String]) -> Result<Options> {
             }
             "--track-edits" => o.track_edits = Some(PathBuf::from(val()?)),
             "--settings" => o.settings = Some(PathBuf::from(val()?)),
-            "--language" => {
+            // Read in `main`, before anything else.
+            "--language" | "--system-language" => {
                 val()?;
             }
             _ if o.film.is_none() && !a.starts_with("--") => o.film = Some(PathBuf::from(a)),
@@ -509,12 +516,15 @@ fn main() {
         println!("boost-voices-engine {}", version());
         return;
     }
-    let lang = args
-        .iter()
-        .position(|a| a == "--language")
-        .and_then(|i| args.get(i + 1).cloned())
-        .unwrap_or_else(|| "system".into());
-    i18n::init(&lang);
+    let value_of = |option: &str| {
+        args.iter()
+            .position(|a| a == option)
+            .and_then(|i| args.get(i + 1).cloned())
+    };
+    // Without `--language`: the choice saved in the Preferences, so that no
+    // command answers in English to a window in another language.
+    let lang = value_of("--language").unwrap_or_else(|| settings::Settings::load().language);
+    i18n::init(&lang, value_of("--system-language").as_deref());
     let Some(command) = args.first().cloned() else {
         eprintln!(
             "usage: boost-voices-engine info|strings|probe|tracks|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
