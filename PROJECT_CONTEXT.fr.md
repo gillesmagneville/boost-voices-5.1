@@ -186,6 +186,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Décision | Pourquoi |
 |---|---|
 | Fenêtre GTK 4 + ligne de commande dans un seul exécutable | La fenêtre pour l'usage courant, `--cli` pour les scripts ; les deux appellent le même traitement |
+| Fenêtre principale en trois colonnes, plus large que haute ; la troisième passe dessous quand la fenêtre est étroite | Demandé par l'utilisateur (2026-12-25) : tous les réglages principaux visibles sans défiler quand l'écran le permet. Un nouveau réglage va dans la colonne dont il relève, et `windows/tools/check-layout.ps1` vérifie que rien ne défile en 1920 × 1080 |
 | ONNX Runtime **1.23.2** | Construite pour CUDA 12, avec du code pour les cartes à partir de Pascal (*compute capability* 6.0, GTX 10xx) : pas pour les GTX 900. La carte de l'utilisateur est une GTX 1050 Ti ; CUDA 13 abandonne Pascal. Avant de changer de version, vérifier les architectures contenues dans `libonnxruntime_providers_cuda.so` |
 | cuDNN **9.10** dans la commande `pip` des documents | cuDNN 9.11 et les suivantes ne contiennent plus le code des cartes antérieures à Turing : avec `==9.*`, une GTX 10xx ne fonctionnerait plus |
 | Cartes graphiques décrites par génération, sans chiffre, en séparant « essayé » et « attendu » | Seules la GTX 1050 Ti (Linux, CUDA) et la Titan X Pascal (Windows, DirectML) ont été mesurées ; fp32 est retenu sur les deux ; mettre à jour le tableau du README et les manuels quand une autre carte est essayée |

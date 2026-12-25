@@ -175,6 +175,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Decision | Why |
 |---|---|
 | GTK 4 window + command line in one executable | The window for everyday use, `--cli` for scripts; both call the same pipeline |
+| Main window in three columns, wider than high; the third one moves below when it is narrow | Requested by the user (2026-12-25): every main setting visible without scrolling when the screen allows it. A new setting goes in the column it belongs to, and `windows/tools/check-layout.ps1` checks that nothing scrolls at 1920 × 1080 |
 | ONNX Runtime **1.23.2** | Built for CUDA 12, with code for cards from Pascal on (compute capability 6.0, GTX 10xx): not for the GTX 900. The user's card is a GTX 1050 Ti; CUDA 13 drops Pascal. Before changing version, check the architectures held in `libonnxruntime_providers_cuda.so` |
 | cuDNN **9.10** in the `pip` command of the documents | cuDNN 9.11 and later no longer hold the code for cards older than Turing: with `==9.*`, a GTX 10xx would no longer work |
 | Graphics cards described by generation, without figures, keeping "tried" and "expected" apart | Only the GTX 1050 Ti (Linux, CUDA) and the Titan X Pascal (Windows, DirectML) have been measured; fp32 is kept on both; update the table of the README and the manuals when another card is tried |
