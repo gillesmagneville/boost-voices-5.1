@@ -25,6 +25,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
+- **Cases cochées qui semblaient vides sous Linux** : avec le thème clair d'Ubuntu, une case cochée perdait sa couleur et sa coche quand les réglages étaient grisés, et paraissait donc décochée. Le réglage lui-même était bon.
 
 ### Documentation
 
