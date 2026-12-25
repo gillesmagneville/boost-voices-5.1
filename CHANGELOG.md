@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-25
+
 ### Changed
 
 - **ffmpeg without libdvdcss**: the ffmpeg shipped with the AppImage and with the Windows version no longer contains this library, which decrypts protected DVDs and which the program did not use. The sound and the formats read do not change. The `.deb` package still uses the ffmpeg of the system.
