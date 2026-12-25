@@ -389,17 +389,6 @@ jobs:
         run: |
           powershell -NoProfile -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force"
           pwsh -NoProfile -File tools\check-layout.ps1 -App dist\boost-voices\BoostVoices.exe -Screenshots screenshots
-          $code = $LASTEXITCODE
-          # TEMPORARY: a few screenshots in the log.
-          Add-Type -AssemblyName System.Drawing
-          foreach ($n in 'layout-fr', 'layout-es', 'layout-fr-narrow', 'layout-es-narrow', 'layout-es-failure') {
-            $f = "screenshots\$n.png"
-            if (Test-Path $f) {
-              $i = [System.Drawing.Image]::FromFile((Resolve-Path $f)); $i.Save("$PWD\$n.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
-              Write-Host "IMG $n $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\$n.jpg")))"
-            }
-          }
-          $global:LASTEXITCODE = $code
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v4
