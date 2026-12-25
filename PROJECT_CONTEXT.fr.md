@@ -139,8 +139,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   *☰ → Préférences*, sinon la langue du système ; anglais si elle n'existe
   pas, avec un avertissement au démarrage. Le test
   `every_text_is_translated` vérifie la complétude, les paramètres et les
-  entrées inutilisées. Le français tutoie (comme Planche-Contact),
-  l'allemand vouvoie (« Sie »), l'espagnol aussi (« usted »).
+  entrées inutilisées. Vouvoiement dans toutes les langues (décision
+  de l'utilisateur, 2026-12-25) : « vous », « Sie », « usted ».
 - **Documentation** : fichiers `.md` en anglais (`X.md`) et en français
   (`X.fr.md`) ; documents communs à la racine, ce qui ne concerne qu'un
   système dans son dossier ; le manuel de chaque système en quatre langues.

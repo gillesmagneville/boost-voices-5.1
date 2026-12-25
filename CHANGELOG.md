@@ -18,6 +18,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 ### Changed
 
 - **Reset** is now under the voice settings, next to **Save as default**, and no longer changes the theme and the calculation precision chosen in the Preferences.
+- The French interface now uses the formal **"vous"**, like the German and Spanish ones and the manuals.
 
 ### Fixed
 

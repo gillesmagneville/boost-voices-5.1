@@ -18,6 +18,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 ### Modifié
 
 - **Réinitialiser** se trouve maintenant sous les réglages de la voix, à côté de **Enregistrer par défaut**, et ne change plus le thème ni la précision du calcul choisis dans les Préférences.
+- L'interface française **vouvoie**, comme l'allemande, l'espagnole et les manuels.
 
 ### Corrigé
 

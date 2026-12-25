@@ -85,7 +85,7 @@ The user manual exists for each system (`linux/docs/`, `windows/docs/`) in four 
 
 The interface is available in English, French, German and Spanish. The English text in the source code is the key; the translations live in `linux/src/locales/` and `windows/engine/src/locales/` (`fr.rs`, `de.rs`, `es.rs`; on Windows they serve both the engine and the window, which reads them with `boost-voices-engine strings`). The test `every_text_is_translated` (`cargo test`) checks that every text of the sources (and, on Windows, of the window's `.cs` files) is translated in every language, with the same `{placeholders}`, and that no translation is left unused.
 
-The French interface says "tu", the German one "Sie", the Spanish one "usted". The Windows installer has its own texts, in `windows/installer/installer.nsi`. New languages are welcome: add a file in both `locales/` folders, then the language in both `i18n.rs`.
+The interface uses the formal address in every language: "vous" in French, "Sie" in German, "usted" in Spanish. The Windows installer has its own texts, in `windows/installer/installer.nsi`. New languages are welcome: add a file in both `locales/` folders, then the language in both `i18n.rs`.
 
 ## Questions
 

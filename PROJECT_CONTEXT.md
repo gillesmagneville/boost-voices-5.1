@@ -128,8 +128,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   `locales/{fr,de,es}.rs`. Language: `--language`, else *☰ → Preferences*,
   else the system language; English when unavailable, with a warning at
   startup. The test `every_text_is_translated` checks completeness,
-  placeholders and unused entries. French says "tu" (like Planche-Contact),
-  German "Sie", Spanish "usted".
+  placeholders and unused entries. Formal address in every
+  language (decided by the user, 2026-12-25): "vous", "Sie", "usted".
 - **Documentation**: `.md` files in English (`X.md`) and French (`X.fr.md`);
   shared documents at the root, what concerns one system in its folder; the
   manual of each system in four languages. Any user-visible change goes into
