@@ -448,6 +448,17 @@ public sealed partial class MainWindow : Window
         _formatArea = formatArea;
         form.Children.Add(_files);
 
+        // For screen readers: the label beside a field is not its name.
+        foreach (var (field, label) in new (FrameworkElement, string)[]
+        {
+            (_track, _t.T("Audio track:")), (_output, _t.T("Output file:")), (_fileFormat, _t.T("File format:")),
+            (_channels, _t.T("Channels:")), (_codec, _t.T("Audio format:")), (_bitrate, _t.T("Bit rate:")),
+            (_quality, _t.T("Separation quality:")),
+        })
+        {
+            AutomationProperties.SetName(field, Ui.Header(label));
+        }
+
         // Voice and ducking, then final levels, then output file and separation.
         Ui.Rows(_columns, 2);
         var left = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(68));
