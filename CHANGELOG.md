@@ -13,7 +13,6 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Work folder chosen in a window**: in the advanced settings, the “Choose…” button opens a dialog to choose a folder, with no path to type, and “Default folder” goes back to the original one.
 - **Path of the separation model** shown in the advanced settings, read-only.
 - **Manuals**: every setting is explained in detail (what it does, the effect of raising or lowering it, its original value), with a short glossary and a “Which setting to change?” table.
-
 - **Clean-up offered when closing**: if work files are left, a window lists the films, with the space they take and how far their processing got. Films already exported are ticked in advance.
 
 ### Changed
@@ -26,6 +25,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
+
+### Documentation
+
+- **Graphics cards**: the Titan X Pascal has now been tried on Windows; the README and the manuals say that the gain depends on the model of the card as much as on its generation.
 
 ## [1.6.2] - 2026-12-25
 

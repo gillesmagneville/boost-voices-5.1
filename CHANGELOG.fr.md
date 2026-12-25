@@ -13,7 +13,6 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Dossier de travail choisi dans une fenêtre** : dans les réglages avancés, le bouton « Choisir… » ouvre une boîte de choix de dossier, sans chemin à taper, et « Dossier par défaut » revient au dossier d'origine.
 - **Chemin du modèle de séparation** affiché dans les réglages avancés, en lecture seule.
 - **Manuels** : chaque réglage est expliqué en détail (à quoi il sert, effet quand on l'augmente ou le baisse, valeur d'origine), avec un petit lexique et un tableau « Quel réglage changer ? ».
-
 - **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
 
 ### Modifié
@@ -26,6 +25,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
+
+### Documentation
+
+- **Cartes graphiques** : la Titan X Pascal est maintenant essayée sous Windows ; le README et les manuels précisent que le gain dépend autant du modèle de la carte que de sa génération.
 
 ## [1.6.2] - 2026-12-25
 
