@@ -21,8 +21,18 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Corrigé
 
-- **Le programme utilise toujours le modèle de séparation fourni avec lui.** Une version précédente enregistrait le chemin du modèle dans les réglages : le programme pouvait donc continuer à utiliser une ancienne copie, sans ses variantes fp16, et sauter le test de vitesse sans rien dire. Un chemin enregistré ainsi n'est plus utilisé et le journal le signale, tout comme l'absence des variantes fp16, et le champ « Modèle (bandit.onnx) » disparaît des réglages avancés.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
+
+## [1.6.2] - 2026-12-25
+
+### Corrigé
+
+- **Le programme utilise toujours le modèle de séparation fourni avec lui.** Une version précédente enregistrait le chemin du modèle dans les réglages : le programme pouvait donc continuer à utiliser une ancienne copie, sans ses variantes fp16, et sauter le test de vitesse sans rien dire. Un chemin enregistré ainsi n'est plus utilisé et le journal le signale, tout comme l'absence des variantes fp16, et le champ « Modèle (bandit.onnx) » disparaît des réglages avancés.
+
+### Documentation
+
+- **Quelle carte graphique ?** Le README et les manuels disent à partir de quel modèle le programme fonctionne (GTX 10xx sous Linux, carte DirectX 12 sous Windows) et quel gain attendre selon la génération, en distinguant ce qui a été essayé de ce qui est attendu.
+- **Commande d'installation des bibliothèques CUDA (Linux) corrigée** : elle installait une version de cuDNN qui n'accepte plus les GTX 10xx ; elle demande maintenant cuDNN 9.10. Si vous avez une GTX 10xx et avez utilisé l'ancienne commande, relancez la nouvelle.
 
 ## [1.6.1] - 2026-12-25
 

@@ -211,6 +211,21 @@
     <li><strong>Calculation precision:</strong> in automatic mode (§3.6), a speed test picks the fastest precision on your card between fp32 and fp16; the log shows the measured times and the choice. On the processor, the computation is always in fp32 (fp16 is slower there).</li>
 </ul>
 
+<h3>Which card, and what gain?</h3>
+<p>At least a <strong>DirectX 12</strong> card is needed. The table gives the expected gain by generation, without figures: it also depends on the class of the card and on the film.</p>
+<table>
+<tr><th>Graphics card</th><th>Works</th><th>Expected gain over the processor</th></tr>
+<tr><td><strong>NVIDIA GTX 900 and older</strong></td><td>expected, from the GTX 600 on</td><td>uncertain, modest at best</td></tr>
+<tr><td><strong>NVIDIA GTX 10xx, Titan X Pascal</strong></td><td>expected</td><td>already clear; within a generation, a higher-end card is faster</td></tr>
+<tr><td><strong>NVIDIA GTX 16xx</strong></td><td>expected</td><td>a little better than GTX 10xx cards of the same class: these cards compute fast in fp16</td></tr>
+<tr><td><strong>NVIDIA RTX 20xx</strong></td><td>expected</td><td>clearly better than the GTX 10xx: fast fp16 and computing units made for AI</td></tr>
+<tr><td><strong>NVIDIA RTX 30xx and 40xx</strong></td><td>expected</td><td>large, growing with each generation</td></tr>
+<tr><td><strong>NVIDIA RTX 50xx</strong></td><td>expected</td><td>the largest, within the same class</td></tr>
+<tr><td><strong>AMD Radeon and Intel Arc</strong></td><td>expected</td><td>depends on the model; the most recent ones are best placed</td></tr>
+<tr><td><strong>Graphics built into the processor</strong></td><td>possible</td><td>small, sometimes none</td></tr>
+</table>
+<p>“Expected”: DirectML accepts these cards, but the program has not been tried on any of them on Windows yet; the gain is deduced from their architecture, not measured.</p>
+
 <h2>6. Installing, updating and uninstalling</h2>
 <table>
 <tr><th>Operation</th><th>How</th></tr>

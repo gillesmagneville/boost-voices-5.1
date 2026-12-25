@@ -21,8 +21,18 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Fixed
 
-- **The program always uses the separation model supplied with it.** An earlier version saved the path of the model in the settings, so the program could keep using an old copy, without its fp16 variants, and skip the speed test without a word. A path saved this way is no longer used and is named in the log, missing fp16 variants are too, and the "Model (bandit.onnx)" field is gone from the advanced settings.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
+
+## [1.6.2] - 2026-12-25
+
+### Fixed
+
+- **The program always uses the separation model supplied with it.** An earlier version saved the path of the model in the settings, so the program could keep using an old copy, without its fp16 variants, and skip the speed test without a word. A path saved this way is no longer used and is named in the log, missing fp16 variants are too, and the "Model (bandit.onnx)" field is gone from the advanced settings.
+
+### Documentation
+
+- **Which graphics card?** The README and the manuals say from which model the program works (GTX 10xx on Linux, a DirectX 12 card on Windows) and what gain to expect from each generation, keeping what has been tried apart from what is expected.
+- **Command installing the CUDA libraries (Linux) corrected**: it installed a version of cuDNN that no longer accepts GTX 10xx cards; it now asks for cuDNN 9.10. If you have a GTX 10xx and used the former command, run the new one.
 
 ## [1.6.1] - 2026-12-25
 

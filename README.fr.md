@@ -53,23 +53,23 @@ Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il 
 
 ## Téléchargement
 
-**Dernière version : [v1.6.1](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.6.1)** — une seule version pour Linux et Windows.
+**Dernière version : [v1.6.2](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.6.2)** — une seule version pour Linux et Windows.
 
 **Debian / Ubuntu — 64 bits**
 
-[Télécharger `boost-voices_1.6.1_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.1/boost-voices_1.6.1_amd64.deb)
+[Télécharger `boost-voices_1.6.2_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/boost-voices_1.6.2_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.6.1_amd64.deb
+sudo apt install ./boost-voices_1.6.2_amd64.deb
 ```
 
 **Toute distribution Linux — AppImage**
 
-[Télécharger `Boost-voices-1.6.1-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.1/Boost-voices-1.6.1-x86_64.AppImage) (ffmpeg inclus), puis rendez-le exécutable (`chmod +x`) et lancez-le.
+[Télécharger `Boost-voices-1.6.2-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/Boost-voices-1.6.2-x86_64.AppImage) (ffmpeg inclus), puis rendez-le exécutable (`chmod +x`) et lancez-le.
 
 **Windows 10 (version 1809 ou ultérieure) et Windows 11 — 64 bits**
 
-[Télécharger `boost-voices-1.6.1-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.1/boost-voices-1.6.1-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Vous préférez ne rien installer ? Prenez la **version portable**, `boost-voices-X.Y.Z-windows-portable.zip` : décompressez-la où vous voulez et lancez `BoostVoices.exe`.
+[Télécharger `boost-voices-1.6.2-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/boost-voices-1.6.2-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Vous préférez ne rien installer ? Prenez la **version portable**, `boost-voices-X.Y.Z-windows-portable.zip` : décompressez-la où vous voulez et lancez `BoostVoices.exe`.
 
 Le programme apparaît ensuite dans le menu des applications (menu Démarrer sous Windows), sous le nom *Boost voices 5.1*, et dans le menu *Ouvrir avec* des fichiers vidéo. Chaque fichier a son empreinte `.sha256` sur la page de la version. Détails pour chaque système : [Linux](linux/README.fr.md) · [Windows](windows/README.fr.md).
 
@@ -134,13 +134,13 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 | Résultat enregistré dans le film, lisible partout | ✅ | ❌ | ❌ | ✅ |
 | Pistes d'origine conservées | ✅ | ✅ | ✅ | ⚠️ |
 | Films stéréo / mono | ✅ | ✅ | ❌ | ⚠️ |
-| Temps par film | de quelques minutes à quelques dizaines, sans surveillance | aucun | aucun | une soirée |
+| Temps par film | variable selon la carte graphique, sans surveillance | aucun | aucun | une soirée |
 
 ## Fonctionnalités
 
 - **Tout se règle** dans la fenêtre, et un **extrait de 30 secondes** se compare (*Original* / *Traité*) avant d'exporter le film entier.
 - Sortie en **AC3** (lu partout), **E-AC3** ou **FLAC**, au débit de la piste d'origine par défaut, ou à 640 ou 448 kb/s.
-- **Carte graphique** : sous Linux, les cartes NVIDIA avec CUDA 12 (GTX 10xx et plus récentes) ; sous Windows, toute carte DirectX 12 (NVIDIA, AMD, Intel) grâce à DirectML, sans rien installer d'autre que le pilote. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur.
+- **Carte graphique** : sous Linux, les cartes NVIDIA avec CUDA 12 (GTX 10xx et plus récentes ; pas les GTX 900 ni les précédentes) ; sous Windows, toute carte DirectX 12 (NVIDIA, AMD, Intel) grâce à DirectML, sans rien installer d'autre que le pilote. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur. Voir [Quelle carte graphique ?](#quelle-carte-graphique-)
 - **La séparation ne se fait qu'une fois par film** et reprend là où elle s'est arrêtée ; ensuite, on peut changer les réglages et réexporter le film en quelques minutes.
 - **Journal clair** : heure de chaque ligne, durée de chaque étape, bouton pour le copier.
 - **Quatre langues** : anglais, français, allemand et espagnol (*☰ → Préférences*).
@@ -148,10 +148,29 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 - **Ligne de commande** sous Linux, pour les scripts : `boost-voices --cli FILM`.
 - Ni Python ni Audacity : Rust pour le traitement, une fenêtre native sur chaque système (GTK 4 sous Linux, WinUI 3 sous Windows).
 
+## Quelle carte graphique ?
+
+Une carte graphique n'est pas obligatoire, mais la séparation des voix va beaucoup plus vite avec elle. **Au minimum : une NVIDIA GTX 10xx sous Linux, une carte DirectX 12 sous Windows.** 4 Go de mémoire graphique suffisent ; avec moins, rien n'a été essayé.
+
+| Carte graphique | Linux | Windows | Gain attendu par rapport au processeur |
+|:--|:--|:--|:--|
+| **NVIDIA GTX 900 et plus anciennes** | ❌ calcul sur le processeur | attendu, à partir des GTX 600 | sous Windows : incertain, au mieux modeste |
+| **NVIDIA GTX 10xx, Titan X Pascal** | ✅ essayé (GTX 1050 Ti, 4 Go) | attendu | déjà net ; à génération égale, une carte plus haut de gamme va plus vite |
+| **NVIDIA GTX 16xx** | attendu | attendu | un peu meilleur que les GTX 10xx de même gamme : ces cartes calculent vite en fp16 |
+| **NVIDIA RTX 20xx** | attendu | attendu | nettement meilleur que les GTX 10xx : fp16 rapide et unités de calcul pour l'IA |
+| **NVIDIA RTX 30xx et 40xx** | attendu | attendu | fort, en progrès à chaque génération |
+| **NVIDIA RTX 50xx** | attendu ; premier démarrage plus lent | attendu | le plus élevé, à gamme égale |
+| **AMD Radeon et Intel Arc** | ❌ calcul sur le processeur | attendu | sous Windows : variable selon le modèle ; les plus récentes sont les mieux placées |
+| **Puces graphiques intégrées au processeur** | ❌ calcul sur le processeur | possible | sous Windows : faible, parfois nul |
+
+**Essayé** : le programme a tourné sur cette carte. **Attendu** : les composants utilisés (ONNX Runtime, CUDA, DirectML) acceptent ces cartes d'après leur documentation ou leur contenu, mais le programme n'y a pas encore été essayé ; le gain indiqué se déduit de leur architecture, pas d'une mesure. Votre carte n'est pas « essayée » ? [Dites comment elle se comporte](CONTRIBUTING.fr.md), avec le journal : il affiche le temps de calcul par bloc.
+
+Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les cartes récentes sont souvent bien plus rapides en fp16, les GTX 10xx non : un test de vitesse choisit la meilleure pour votre carte à la première séparation.
+
 ## Utilisation
 
 1. **Choisissez le film**, puis la piste son à traiter (5.1, stéréo ou mono).
-2. **Préparer** : séparation des voix par l'IA, l'étape la plus longue (quelques dizaines de minutes pour un film de 2 heures avec une carte graphique).
+2. **Préparer** : séparation des voix par l'IA, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-).
 3. **Écouter 30 s** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter.
 4. **Exporter** : le nouveau fichier est créé à côté de l'original.
 

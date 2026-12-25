@@ -79,7 +79,7 @@
 <tr><td>Pistes stéréo et mono</td><td>Si le film n'a pas de piste 5.1, une piste <strong>stéréo</strong> ou <strong>mono</strong> (vieux films) convient aussi : Boost Voices en construit une <strong>pseudo 5.1</strong>. Le Centre reçoit la voix séparée et traitée ; l'avant gauche et droit, la piste d'origine sans la voix ; l'arrière, ce qui diffère entre la gauche et la droite (réverbération, largeur) et un peu d'ambiance, légèrement retardés (15 à 30 ms) et adoucis au-dessus de 7 kHz ; le LFE, les graves sous 120 Hz. Ensuite tout se passe comme pour un film 5.1 (ducking, limiteur, niveaux finaux). Le réglage « Ambiance gardée dans le Centre » ne sert pas : l'ambiance est déjà dans les canaux avant. C'est une simulation, pas un vrai 5.1 : d'une piste mono, l'arrière n'apporte qu'un peu d'espace. La piste 5.1 est choisie en priorité, puis la stéréo, puis la mono ; le champ « Piste son » permet d'en choisir une autre.</td></tr>
 <tr><td>Fichier produit</td><td>Matroska : <code>.mkv</code> si le film a une image, <code>.mka</code> sinon. La nouvelle piste est en AC3, E-AC3 ou FLAC au choix.</td></tr>
 <tr><td>ffmpeg</td><td>Paquet <code>ffmpeg</code> (dépendance du paquet <code>.deb</code>, inclus dans l'AppImage).</td></tr>
-<tr><td>Carte graphique</td><td>Facultative mais fortement conseillée : carte <strong>NVIDIA</strong> avec les bibliothèques <strong>CUDA 12</strong> et <strong>cuDNN 9</strong> (voir §5). Sans elle, la séparation tourne sur le processeur, beaucoup plus lentement.</td></tr>
+<tr><td>Carte graphique</td><td>Facultative mais fortement conseillée : carte <strong>NVIDIA GTX 10xx ou plus récente</strong> avec les bibliothèques <strong>CUDA 12</strong> et <strong>cuDNN 9</strong> (voir §5). Sans elle, la séparation tourne sur le processeur, beaucoup plus lentement.</td></tr>
 <tr><td>Espace disque</td><td>Environ <strong>5 Go</strong> de fichiers de travail pour un film de 2 h, supprimables à la fin (bouton « Nettoyer »).</td></tr>
 </table>
 
@@ -210,13 +210,28 @@
     <li><strong>Installer ces bibliothèques sans droits administrateur</strong> (environ 3 Go, une seule fois ; il faut seulement le pilote NVIDIA du système) : Boost Voices les trouve ensuite tout seul.
 <pre><code>python3 -m venv ~/.local/share/boost-voices/cuda
 ~/.local/share/boost-voices/cuda/bin/pip install nvidia-cuda-runtime-cu12 nvidia-cublas-cu12 \
-    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.*"</code></pre></li>
-    <li><strong>Cartes anciennes :</strong> les cartes de la série GTX 10xx (Pascal) fonctionnent, car Boost Voices utilise ONNX Runtime 1.23, construit pour CUDA 12.</li>
+    nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cudnn-cu12==9.10.*"</code></pre></li>
+    <li><strong>Cartes anciennes :</strong> les cartes de la série GTX 10xx (Pascal) fonctionnent, car Boost Voices utilise ONNX Runtime 1.23, construit pour CUDA 12. Gardez cuDNN <strong>9.10</strong> (la version 9.11 et les suivantes n'acceptent plus ces cartes) et le pilote NVIDIA <strong>580</strong>, le dernier à les prendre en charge. Les GTX 900 et plus anciennes ne sont pas utilisées.</li>
     <li><strong>Mémoire :</strong> 4 Go de mémoire graphique suffisent. Fermez si possible le navigateur web pendant la séparation, il en consomme beaucoup.</li>
     <li><strong>Repli sur le processeur :</strong> si la carte ne peut pas servir, une fenêtre en donne la raison, mesure la vitesse du processeur et annonce la durée estimée, puis propose <strong>Continuer sur le processeur</strong> ou <strong>Annuler</strong>.</li>
     <li><strong>Mesure :</strong> le journal affiche le temps de calcul du modèle par bloc de 6 secondes. Avec la qualité « maximale », un film de 2 h compte environ 4 800 blocs.</li>
     <li><strong>Précision du calcul :</strong> en mode automatique (§3.6), un test de vitesse choisit entre fp32 et fp16 la précision la plus rapide sur votre carte ; le journal affiche les temps mesurés et le choix retenu. Sur le processeur, le calcul se fait toujours en fp32 (le fp16 y est plus lent).</li>
 </ul>
+
+<h3>Quelle carte, et quel gain ?</h3>
+<p>Il faut au minimum une carte <strong>NVIDIA GTX 10xx (Pascal)</strong>. Le tableau donne le gain attendu par génération, sans chiffre : il dépend aussi de la gamme de la carte et du film.</p>
+<table>
+<tr><th>Carte graphique</th><th>Fonctionne</th><th>Gain attendu par rapport au processeur</th></tr>
+<tr><td><strong>NVIDIA GTX 900 et plus anciennes</strong></td><td>❌ calcul sur le processeur</td><td>aucun</td></tr>
+<tr><td><strong>NVIDIA GTX 10xx, Titan X Pascal</strong></td><td>✅ essayé (GTX 1050 Ti, 4 Go)</td><td>déjà net ; à génération égale, une carte plus haut de gamme va plus vite</td></tr>
+<tr><td><strong>NVIDIA GTX 16xx</strong></td><td>attendu</td><td>un peu meilleur que les GTX 10xx de même gamme : ces cartes calculent vite en fp16</td></tr>
+<tr><td><strong>NVIDIA RTX 20xx</strong></td><td>attendu</td><td>nettement meilleur que les GTX 10xx : fp16 rapide et unités de calcul pour l'IA</td></tr>
+<tr><td><strong>NVIDIA RTX 30xx et 40xx</strong></td><td>attendu</td><td>fort, en progrès à chaque génération</td></tr>
+<tr><td><strong>NVIDIA RTX 50xx</strong></td><td>attendu ; premier démarrage plus lent</td><td>le plus élevé, à gamme égale</td></tr>
+<tr><td><strong>AMD Radeon et Intel Arc</strong></td><td>❌ calcul sur le processeur</td><td>aucun</td></tr>
+<tr><td><strong>Puces graphiques intégrées au processeur</strong></td><td>❌ calcul sur le processeur</td><td>aucun</td></tr>
+</table>
+<p>« Essayé » : le programme a tourné sur cette carte. « Attendu » : les composants utilisés acceptent ces cartes, mais le programme n'y a pas encore été essayé ; le gain se déduit de leur architecture, pas d'une mesure.</p>
 
 <h2>6. Interface en ligne de commande (CLI)</h2>
 <pre><code>boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB]
