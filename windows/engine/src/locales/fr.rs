@@ -1007,6 +1007,10 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Dossier des fichiers de travail (voix et ambiance séparées : environ 5 Go pour 2 heures de film). Choisissez un disque qui a assez de place. Après un changement, les films déjà préparés doivent être séparés de nouveau.",
     ),
     (
+        "New track and output file",
+        "Nouvelle piste et fichier produit",
+    ),
+    (
         "Bit rate:",
         "Débit :",
     ),

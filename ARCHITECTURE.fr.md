@@ -23,7 +23,7 @@ windows/              le programme Windows : moteur Rust + fenêtre C# WinUI 3
   app/                  BoostVoices (fenêtre), BoostVoices.Core (+ .Tests)
   installer/            installer.nsi (NSIS)
   docs/                 le manuel de la version Windows (fr, en, de, es)
-  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-lock.ps1
+  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-layout.ps1, check-lock.ps1
   build-installer.sh
 assets/icons/         l'icône (SVG + PNG 16…512), commune
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
@@ -59,7 +59,7 @@ ligne de commande (`--cli`), qui appellent le même traitement.
 | Fichier | Rôle |
 |---|---|
 | `main.rs` | Point d'entrée : langue, `--cli`, `--version`, film passé en argument ; `resource_dirs()` (à côté du programme, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) et `ort_library()` |
-| `ui.rs` | La fenêtre : onglets *Traitement*, *Aide*, *À propos*, menu ☰ → *Préférences* (langue), réglages avancés, lecteur d'extrait, journal, dialogue de repli sur le processeur |
+| `ui.rs` | La fenêtre : onglets *Traitement*, *Aide*, *À propos*, menu ☰ → *Préférences* (langue), réglages avancés, lecteur d'extrait, journal, dialogue de repli sur le processeur. Les réglages sont en trois colonnes ; `fit_width` place la troisième sous les autres quand la fenêtre est trop étroite pour la langue et la police |
 | `thumbs.rs` | Vignettes manquantes du sélecteur de film, faites avec ffmpeg (et le contournement de GTK 4.22) |
 
 La fenêtre ne traite jamais le son : elle construit un `Job` et lance le
@@ -155,7 +155,7 @@ la tâche au bloc suivant. Si stdin est fermé, la réponse est `no`.
 |---|---|
 | `BoostVoices.Core` | Sans WinUI : `EngineRunner` (lance le moteur, lit ses événements, répond), `EngineEvent` (événements typés), `Translator` (charge la table `strings`, `T("anglais", ("nom", valeur))`), `Settings` (les réglages JSON du moteur, modifiés par nom de champ) |
 | `BoostVoices.Core.Tests` | Tests console du cœur, exécutés aussi avec le vrai moteur (`BOOST_VOICES_ENGINE`) |
-| `BoostVoices` | La fenêtre WinUI 3, construite en code (pas de pages XAML) : `MainWindow.cs` (onglets, réglages, boutons, journal, lecture des extraits par `engine\ffplay.exe`), `MainWindow.Dialogs.cs` (messages, choix de fichiers, réglages avancés, Préférences, Aide, À propos), `App.xaml.cs` (démarrage, journal d'erreurs `%TEMP%\boost-voices-app.log`) |
+| `BoostVoices` | La fenêtre WinUI 3, construite en code (pas de pages XAML) : `MainWindow.cs` (onglets, réglages, boutons, journal, lecture des extraits par `engine\ffplay.exe` ; `Arrange` et `LimitFormHeight` adaptent les trois colonnes de réglages à la taille de la fenêtre), `MainWindow.Dialogs.cs` (messages, choix de fichiers, réglages avancés, Préférences, Aide, À propos), `App.xaml.cs` (démarrage, journal d'erreurs `%TEMP%\boost-voices-app.log`) |
 
 La fenêtre est *non empaquetée* et *autonome* : `dotnet publish` produit un
 dossier avec les runtimes .NET et Windows App SDK, et

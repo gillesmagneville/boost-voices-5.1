@@ -681,6 +681,10 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Open", "Ouvrir"),
     ("Save", "Enregistrer"),
+    (
+        "New track and output file",
+        "Nouvelle piste et fichier produit",
+    ),
     ("Bit rate:", "Débit :"),
     (
         "same as the original track",

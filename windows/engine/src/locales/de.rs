@@ -1007,6 +1007,10 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ordner der Arbeitsdateien (getrennte Stimme und Atmosphäre: etwa 5 GB für 2 Stunden Film). Wählen Sie ein Laufwerk mit genügend freiem Platz. Nach einer Änderung müssen bereits vorbereitete Filme erneut getrennt werden.",
     ),
     (
+        "New track and output file",
+        "Neue Spur und Ausgabedatei",
+    ),
+    (
         "Bit rate:",
         "Bitrate:",
     ),

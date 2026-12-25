@@ -23,7 +23,7 @@ windows/              the Windows program: Rust engine + C# WinUI 3 window
   app/                  BoostVoices (window), BoostVoices.Core (+ .Tests)
   installer/            installer.nsi (NSIS)
   docs/                 the manual of the Windows version (fr, en, de, es)
-  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-lock.ps1
+  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-layout.ps1, check-lock.ps1
   build-installer.sh
 assets/icons/         the icon (SVG + PNG 16…512), shared
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
@@ -58,7 +58,7 @@ line (`--cli`), both calling the same pipeline.
 | File | Role |
 |---|---|
 | `main.rs` | Entry point: language, `--cli`, `--version`, film given as argument; `resource_dirs()` (next to the program, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) and `ort_library()` |
-| `ui.rs` | The window: *Processing*, *Help*, *About* tabs, ☰ menu → *Preferences* (language), advanced settings, excerpt player, log, CPU-fallback dialog |
+| `ui.rs` | The window: *Processing*, *Help*, *About* tabs, ☰ menu → *Preferences* (language), advanced settings, excerpt player, log, CPU-fallback dialog. The settings are in three columns; `fit_width` moves the third one below the others when the window is too narrow for the language and the font |
 | `thumbs.rs` | Missing thumbnails of the film chooser, made with ffmpeg (and the GTK 4.22 workaround) |
 
 The window never processes audio: it builds a `Job` and runs the pipeline
@@ -151,7 +151,7 @@ task at the next block. If stdin is closed, the answer is `no`.
 |---|---|
 | `BoostVoices.Core` | No WinUI: `EngineRunner` (starts the engine, reads its events, answers), `EngineEvent` (typed events), `Translator` (loads the `strings` table, `T("english", ("name", value))`), `Settings` (the engine's JSON settings, edited by field name) |
 | `BoostVoices.Core.Tests` | Console tests of the core, also run against the real engine (`BOOST_VOICES_ENGINE`) |
-| `BoostVoices` | The WinUI 3 window, built in code (no XAML pages): `MainWindow.cs` (tabs, settings, buttons, log, excerpt player through `engine\ffplay.exe`), `MainWindow.Dialogs.cs` (messages, file pickers, advanced settings, Preferences, Help, About), `App.xaml.cs` (start, crash log `%TEMP%\boost-voices-app.log`) |
+| `BoostVoices` | The WinUI 3 window, built in code (no XAML pages): `MainWindow.cs` (tabs, settings, buttons, log, excerpt player through `engine\ffplay.exe`; `Arrange` and `LimitFormHeight` adapt the three columns of settings to the size of the window), `MainWindow.Dialogs.cs` (messages, file pickers, advanced settings, Preferences, Help, About), `App.xaml.cs` (start, crash log `%TEMP%\boost-voices-app.log`) |
 
 The window is *unpackaged* and *self-contained*: `dotnet publish` gives a
 folder with the .NET and Windows App SDK runtimes, and

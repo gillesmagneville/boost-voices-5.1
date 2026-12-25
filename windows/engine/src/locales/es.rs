@@ -1007,6 +1007,10 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película). Elija un disco con espacio suficiente. Tras un cambio, las películas ya preparadas deben separarse de nuevo.",
     ),
     (
+        "New track and output file",
+        "Pista nueva y archivo de salida",
+    ),
+    (
         "Bit rate:",
         "Tasa de bits:",
     ),
