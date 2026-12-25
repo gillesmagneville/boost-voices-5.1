@@ -49,8 +49,10 @@ la main dans Audacity (macros `Voix-1-export-centre`,
    multiplexées avec les flux d'origine.
 
 Les pistes stéréo et mono reçoivent une **pseudo-5.1** (voir §6). Un extrait
-de 30 secondes peut être calculé avec les réglages du moment et écouté
-(*Original* / *Traité*) avant l'export. La séparation (l'étape lente) n'est
+(5 à 600 s, `excerpt_seconds`) peut être calculé avec les réglages du moment
+et écouté (*Original* / *Traité*), ou exporté comme le serait le film entier,
+dans `<film>-test-voix-<durée>`. Écouter ou exporter un extrait ne verrouille
+jamais les réglages : c'est ainsi qu'on les juge avant le traitement complet. La séparation (l'étape lente) n'est
 faite qu'une fois par film et mise en cache ; tout ce qui suit est rapide.
 
 Le programme existe pour **Linux** (un exécutable Rust avec une fenêtre

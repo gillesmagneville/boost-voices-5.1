@@ -1,7 +1,7 @@
 //! The whole processing chain, from the film to the new 5.1 track.
 
 use crate::dsp::{DuckDetector, Ducker, Limiter, db};
-use crate::ffmpeg::{self, AudioStream, MediaInfo, s};
+use crate::ffmpeg::{self, AudioStream, Cut, MediaInfo, s};
 use crate::i18n::{t, tf};
 use crate::separate::{self, MODEL_SR, SepFiles};
 use crate::settings::{Codec, Precision, Settings};
@@ -1179,20 +1179,31 @@ fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
     (maps, options)
 }
 
-fn writer_for_export(job: &Job, language: &str) -> Vec<String> {
+/// `excerpt`: only this stretch of the film (where it starts, its length).
+fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> Vec<String> {
     let set = &job.settings;
     let (subtitles, subtitle_options) = subtitle_args(job, language);
     let n_audio = job.info.audio.len();
-    let mut a = vec![
-        s("-i"),
-        job.input.to_string_lossy().into(),
-        s("-f"),
-        s("f32le"),
-        s("-ar"),
-        s(job.sr()),
-        s("-ac"),
-        s("6"),
-    ];
+    let film = || {
+        let mut f = Vec::new();
+        if let Some((cut, len)) = excerpt {
+            f.extend([
+                s("-ss"),
+                format!("{:.3}", cut.start + cut.lead),
+                s("-t"),
+                format!("{:.3}", len - cut.lead),
+            ]);
+        }
+        f.extend([s("-i"), job.input.to_string_lossy().into()]);
+        f
+    };
+    let mut a = film();
+    if let Some((cut, _)) = excerpt {
+        // The new track starts at `cut.start`, the film is read from `lead`
+        // seconds later: without this, they would be out of step.
+        a.extend([s("-itsoffset"), format!("{:.3}", -cut.lead)]);
+    }
+    a.extend([s("-f"), s("f32le"), s("-ar"), s(job.sr()), s("-ac"), s("6")]);
     if !job.stream.out_layout().is_empty() {
         a.extend([s("-ch_layout"), job.stream.out_layout()]);
     }
@@ -1205,7 +1216,7 @@ fn writer_for_export(job: &Job, language: &str) -> Vec<String> {
     // order (TV boxes) load forever.
     let extras = job.info.has_extras;
     if extras {
-        a.extend([s("-i"), job.input.to_string_lossy().into()]);
+        a.extend(film());
     }
     a.extend([s("-map"), s("0:V?"), s("-map"), s("1:a")]);
     if set.keep_original_audio {
@@ -1344,10 +1355,21 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
         bail!(t("the output file must differ from the original film"));
     }
     let output = writable_output(job, progress)?;
-    let work = job.work_dir();
-    let centre = work.join("centre_traite.f32");
-    let src = Source::whole(job);
-    render_centre(job, &src, &centre, None, progress)?;
+    let centre = job.work_dir().join("centre_traite.f32");
+    write_output(job, &Source::whole(job), output, &centre, None, progress)
+}
+
+/// Processes the film, or an excerpt of it, and writes it to `output`.
+fn write_output(
+    job: &Job,
+    src: &Source,
+    output: PathBuf,
+    centre: &Path,
+    excerpt: Option<(Cut, f64)>,
+    progress: &Progress,
+) -> Result<PathBuf> {
+    let range = excerpt.map(|(cut, len)| (cut.start, len));
+    render_centre(job, src, centre, range, progress)?;
     let tmp_out = partial_name(&output);
     let mut job2 = Job {
         input: job.input.clone(),
@@ -1357,7 +1379,7 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
         settings: job.settings.clone(),
     };
     let language = crate::i18n::language();
-    let args = writer_for_export(&job2, language);
+    let args = writer_for_export(&job2, language, excerpt);
     if job.settings.forced_subtitles {
         if let Some(f) = job.info.forced_subtitles(language) {
             let track = f.describe();
@@ -1382,9 +1404,9 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     progress.begin_step(&label);
     let r = mix(
         &job2,
-        &src,
-        &centre,
-        None,
+        src,
+        centre,
+        range,
         args,
         progress,
         t("Mixing and encoding"),
@@ -1402,7 +1424,10 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
         .audio
         .first()
         .context(t("the output file has no audio track"))?;
-    let dd = (out.duration - job.info.duration).abs();
+    let expected = range.map_or(job.info.duration, |r| r.1);
+    let dd = (out.duration - expected).abs();
+    // An excerpt can only be cut on certain pictures of the film.
+    let allowed = if range.is_some() { 12.0 } else { 2.0 };
     progress.log(&tf(
         "Check: {track}; duration {d} (difference {dd} s).",
         &[
@@ -1411,13 +1436,13 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
             ("dd", &format!("{dd:.1}")),
         ],
     ));
-    if first.channels != 6 || dd > 2.0 {
+    if first.channels != 6 || dd > allowed {
         bail!(t(
             "the output file does not look right (channels or duration): check it before using it"
         ));
     }
-    let _ = fs::remove_file(&centre);
-    let _ = fs::remove_file(control_path(&centre));
+    let _ = fs::remove_file(centre);
+    let _ = fs::remove_file(control_path(centre));
     progress.log(&format!(
         "✔ {}",
         tf("File written: {file}", &[("file", &output.display())])
@@ -1425,21 +1450,114 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     Ok(output)
 }
 
-/// Renders a 30 s excerpt, original and processed, as WAV files to listen to.
-/// Before the whole film is separated, only the excerpt is (a minute or so).
-pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(PathBuf, PathBuf)> {
+/// Length of an excerpt in a file name: "45s", "2min", "1min30s".
+fn length_name(seconds: f64) -> String {
+    let s = seconds.round() as u64;
+    match (s / 60, s % 60) {
+        (0, s) => format!("{s}s"),
+        (m, 0) => format!("{m}min"),
+        (m, s) => format!("{m}min{s}s"),
+    }
+}
+
+/// Name of the file of an excerpt, "<film>-voice-test-<length>", in the
+/// folder and in the format of the output file.
+fn excerpt_output(job: &Job, len: f64) -> PathBuf {
+    let stem = job
+        .input
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "film".into());
+    let ext = job
+        .output
+        .extension()
+        .map(|e| e.to_string_lossy().to_string())
+        .unwrap_or_else(|| if job.info.has_video { "mkv" } else { "mka" }.into());
+    let name = format!("{stem}-{}-{}.{ext}", t("voice-test"), length_name(len));
+    job.output.with_file_name(name)
+}
+
+/// `path`, or "… (2)", "… (3)" when it exists: exporting an excerpt again
+/// with other settings keeps the first one, to compare them.
+fn free_name(path: PathBuf) -> PathBuf {
+    let stem = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let ext = path
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    std::iter::once(path.clone())
+        .chain((2..).map(|n| path.with_file_name(format!("{stem} ({n}){ext}"))))
+        .find(|p| !p.exists())
+        .unwrap_or(path)
+}
+
+/// The stretch of the film for an excerpt asked at `t0`. With a picture, it
+/// starts where the film can be cut without re-encoding it, up to a few
+/// seconds earlier: what is listened to is then what is exported.
+fn excerpt_range(job: &Job, t0: f64, len: f64) -> (Cut, f64) {
+    let len = len.max(1.0).min(job.info.duration.max(1.0));
+    let t0 = t0.clamp(0.0, (job.info.duration - len).max(0.0));
+    let cut = if job.info.has_video {
+        ffmpeg::cut_before(&job.input, t0)
+    } else {
+        Cut {
+            start: t0,
+            lead: 0.0,
+        }
+    };
+    (cut, len)
+}
+
+/// The separated files for an excerpt: those of the whole film when they
+/// are ready, else only the excerpt is separated (a minute or so).
+fn excerpt_source(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<Source> {
     let work = job.work_dir();
     fs::create_dir_all(&work)
         .with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
+    if SepFiles::in_dir(&work).done.exists() {
+        Ok(Source::whole(job))
+    } else {
+        separate_excerpt(job, t0, len, progress)
+    }
+}
+
+/// Writes an excerpt of the film as the export would write the whole film
+/// (picture, new track, other tracks), to try it on the real player.
+/// Returns the file written.
+pub fn export_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<PathBuf> {
+    let (cut, len) = excerpt_range(job, t0, len);
+    let job = &Job {
+        input: job.input.clone(),
+        info: job.info.clone(),
+        stream: job.stream.clone(),
+        output: excerpt_output(job, len),
+        settings: job.settings.clone(),
+    };
+    let output = free_name(writable_output(job, progress)?);
+    progress.log(&tf(
+        "Export of an excerpt: {start} to {end}.",
+        &[
+            ("start", &crate::hms(cut.start)),
+            ("end", &crate::hms(cut.start + len)),
+        ],
+    ));
+    let src = excerpt_source(job, cut.start, len, progress)?;
+    let centre = job.work_dir().join("apercu_centre.f32");
+    write_output(job, &src, output, &centre, Some((cut, len)), progress)
+}
+
+/// Renders an excerpt, original and processed, as WAV files to listen to.
+/// Before the whole film is separated, only the excerpt is (a minute or so).
+pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(PathBuf, PathBuf)> {
+    let (Cut { start: t0, .. }, len) = excerpt_range(job, t0, len);
+    let src = excerpt_source(job, t0, len, progress)?;
+    let work = job.work_dir();
     let centre = work.join("apercu_centre.f32");
     let orig = work.join("apercu_original.wav");
     let proc_ = work.join("apercu_traite.wav");
-    let t0 = t0.clamp(0.0, (job.info.duration - len).max(0.0));
-    let src = if SepFiles::in_dir(&work).done.exists() {
-        Source::whole(job)
-    } else {
-        separate_excerpt(job, t0, len, progress)?
-    };
     ffmpeg::run(
         &[
             s("-ss"),
@@ -1580,6 +1698,46 @@ mod tests {
     }
 
     #[test]
+    fn excerpt_files_are_named_after_the_film_and_the_length() {
+        for (seconds, name) in [(45.0, "45s"), (120.0, "2min"), (90.0, "1min30s")] {
+            assert_eq!(length_name(seconds), name);
+        }
+        let mut job = Job {
+            input: "/films/John.Wick.2014.mp4".into(),
+            info: MediaInfo {
+                has_video: true,
+                ..Default::default()
+            },
+            stream: AudioStream::default(),
+            output: "/out/John Wick.mkv".into(),
+            settings: Settings::default(),
+        };
+        assert_eq!(
+            excerpt_output(&job, 30.0),
+            Path::new("/out/John.Wick.2014-voice-test-30s.mkv")
+        );
+        job.output = "/out/film".into();
+        assert_eq!(
+            excerpt_output(&job, 90.0),
+            Path::new("/out/John.Wick.2014-voice-test-1min30s.mkv")
+        );
+    }
+
+    #[test]
+    fn exporting_an_excerpt_again_keeps_the_first_one() {
+        let dir = std::env::temp_dir().join(format!("bv-free-name-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("a.b-voice-test-30s.mkv");
+        assert_eq!(free_name(file.clone()), file);
+        fs::write(&file, b"").unwrap();
+        let second = dir.join("a.b-voice-test-30s (2).mkv");
+        assert_eq!(free_name(file.clone()), second);
+        fs::write(&second, b"").unwrap();
+        assert_eq!(free_name(file), dir.join("a.b-voice-test-30s (3).mkv"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn export_puts_our_track_and_the_forced_subtitles_first() {
         let sub = |index, language: &str, forced| ffmpeg::SubtitleStream {
             index,
@@ -1611,7 +1769,7 @@ mod tests {
             settings: Settings::default(),
         };
         let maps = |job: &Job, language: &str| -> Vec<String> {
-            let a = writer_for_export(job, language);
+            let a = writer_for_export(job, language, None);
             a.windows(2)
                 .filter(|w| w[0] == "-map")
                 .map(|w| w[1].clone())
@@ -1621,7 +1779,7 @@ mod tests {
             "0:V?", "1:a", "0:a", "2:v?", "-2:V?", "2:s:2", "2:s:0", "2:s:1", "2:t?",
         ];
         assert_eq!(maps(&job, "fr"), all);
-        let args = writer_for_export(&job, "fr").join(" ");
+        let args = writer_for_export(&job, "fr", None).join(" ");
         assert!(args.contains("-disposition:a:0 default -disposition:a:1 0 -disposition:a:2 0"));
         assert!(args.contains(
             "-disposition:s:0 +default+forced -disposition:s:1 -default -disposition:s:2 -default"
@@ -1638,12 +1796,21 @@ mod tests {
         assert_eq!(maps(&job, "de"), untouched);
         job.settings.forced_subtitles = false;
         assert_eq!(maps(&job, "fr"), untouched);
-        let args = writer_for_export(&job, "fr").join(" ");
+        let args = writer_for_export(&job, "fr", None).join(" ");
         assert!(!args.contains("-disposition:s") && !args.contains("-c:s"));
         // The text subtitles of MP4 are converted for Matroska.
         job.info.subtitles[1].codec = "mov_text".into();
-        let args = writer_for_export(&job, "fr").join(" ");
+        let args = writer_for_export(&job, "fr", None).join(" ");
         assert!(args.contains("-c:s:1 srt") && !args.contains("-c:s:0"));
+        // An excerpt: both openings of the film are cut at the same place, and
+        // the new track is moved by the difference.
+        let cut = Cut {
+            start: 60.0,
+            lead: 0.15,
+        };
+        let args = writer_for_export(&job, "fr", Some((cut, 30.0))).join(" ");
+        assert_eq!(args.matches("-ss 60.150 -t 29.850 -i film.mkv").count(), 2);
+        assert!(args.contains("-itsoffset -0.150 -f f32le"));
     }
 
     #[test]

@@ -308,6 +308,10 @@ jobs:
           $out | Select-Object -Last 15
           if ($code -ne 0) { exit $code }
           if (-not ($out | Select-String '"event":"preview"')) { Write-Host "::error::no preview produced"; exit 1 }
+          Set-Content -Path smoke\excerpt.json -Value '{"use_gpu": false, "excerpt_seconds": 10}'
+          & "$engine\boost-voices-engine.exe" export-excerpt smoke\film.mka --track 1 --start 5 --settings smoke\excerpt.json --out smoke\out.mka | Select-Object -Last 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path smoke\film-voice-test-10s.mka)) { Write-Host "::error::no excerpt exported"; exit 1 }
 
       - name: Build the window
         shell: pwsh

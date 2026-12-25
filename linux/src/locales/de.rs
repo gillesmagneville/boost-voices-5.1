@@ -42,7 +42,23 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Originale Tonspuren behalten",
     ),
     ("Excerpt from:", "Ausschnitt ab:"),
-    ("Listen to 30 s", "30 s anhören"),
+    ("Listen to the excerpt", "Ausschnitt anhören"),
+    ("Length (s):", "Dauer (s):"),
+    (
+        "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
+        "Dauer des Ausschnitts in Sekunden (5 bis 600). Vor „Vorbereiten“ dauert die Trennung eines längeren Ausschnitts länger.",
+    ),
+    ("Export the excerpt", "Ausschnitt exportieren"),
+    (
+        "Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
+        "Schreibt den Ausschnitt mit den aktuellen Einstellungen in eine Datei, so wie der Export den ganzen Film schreiben würde: zum Ausprobieren auf Ihrem Fernseher oder Verstärker. Die Datei heißt „<Film>-Stimmtest-<Dauer>“ und liegt im Ordner der Ausgabedatei. Ein früherer Ausschnitt wird nie ersetzt.",
+    ),
+    ("voice-test", "Stimmtest"),
+    (
+        "Export of an excerpt: {start} to {end}.",
+        "Export eines Ausschnitts: {start} bis {end}.",
+    ),
+    ("Excerpt written: {file}", "Ausschnitt geschrieben: {file}"),
     ("▶ Original", "▶ Original"),
     ("▶ Processed", "▶ Bearbeitet"),
     ("Start the export", "Export starten"),
@@ -323,8 +339,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "unbekannter Codec: {c}"),
     ("unknown argument: {arg}", "unbekanntes Argument: {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]",
-        "Verwendung: boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "Verwendung: boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--export-excerpt SEKUNDEN] [--excerpt-length SEKUNDEN] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "Spur {n} existiert nicht"),
     ("Work folder: {dir}", "Arbeitsordner: {dir}"),
@@ -505,8 +521,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Schnelles Anhören: Der ganze Film ist noch nicht getrennt, daher nur dieser Ausschnitt ({start} bis {end}). „Vorbereiten“ oder der Export trennen den ganzen Film.",
     ),
     (
-        "Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute).",
-        "Erstellt einen 30-Sekunden-Ausschnitt mit den aktuellen Einstellungen und spielt ihn ab. Vor „Vorbereiten“ wird nur dieser Ausschnitt getrennt (etwa eine Minute).",
+        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
+        "Erzeugt den Ausschnitt mit den aktuellen Einstellungen und spielt ihn ab. Vor „Vorbereiten“ wird nur dieser Ausschnitt getrennt (etwa eine Minute für 30 Sekunden).",
     ),
     (
         "Voice separation of the excerpt",
@@ -565,8 +581,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Kopiert auch die ursprünglichen Tonspuren des Films in die erzeugte Datei, nach der neuen Spur (die die Standardspur bleibt).",
     ),
     (
-        "Moment of the film where the 30-second excerpt starts.",
-        "Stelle im Film, an der der 30-Sekunden-Ausschnitt beginnt.",
+        "Moment of the film where the excerpt starts. With a picture, it can start a few seconds earlier: a film can only be cut on certain pictures.",
+        "Stelle im Film, an der der Ausschnitt beginnt. Bei einem Film mit Bild kann er einige Sekunden früher beginnen: Ein Film lässt sich nur an bestimmten Bildern schneiden.",
     ),
     (
         "Plays the original excerpt, to compare.",

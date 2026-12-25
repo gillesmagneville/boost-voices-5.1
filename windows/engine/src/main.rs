@@ -17,11 +17,15 @@
 //! boost-voices-engine probe    FILM [--language L]
 //! boost-voices-engine prepare  FILM --track N [--settings FILE] [--language L]
 //! boost-voices-engine preview  FILM --track N --start SECONDS [--settings FILE] [--language L]
+//! boost-voices-engine export-excerpt FILM --track N --start SECONDS [--out FILE] [--settings FILE] [--language L]
 //! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--language L]
 //! boost-voices-engine clean    FILM [--language L]
 //! ```
 //!
-//! While `prepare`, `preview` or `export` run, a question may be asked
+//! The length of the excerpt is a setting (`excerpt_seconds`); `--out` is the
+//! output file of the whole film, the excerpt goes in the same folder.
+//!
+//! While `prepare`, `preview`, `export-excerpt` or `export` run, a question may be asked
 //! (`{"event":"question",...}`, e.g. the separation would run on the
 //! processor): the window answers with a line `yes` or `no` on the standard
 //! input of the engine.
@@ -311,7 +315,7 @@ fn probe(o: &Options) -> Result<()> {
     Ok(())
 }
 
-/// prepare, preview and export: the work runs on a thread while this one
+/// prepare, preview, export and export-excerpt: the work runs on a thread while this one
 /// reports its progress as events.
 fn run_task(command: &str, o: &Options) -> Result<()> {
     let job = job_for(o)?;
@@ -329,7 +333,8 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
         ));
         // A quick listen separates only its excerpt when the whole film is
         // not separated yet (see `pipeline::preview`).
-        let full = command != "preview";
+        let full = !matches!(command.as_str(), "preview" | "export-excerpt");
+        let len = job.settings.excerpt_seconds as f64;
         if full {
             pipeline::extract_centre(&job, p)?;
         }
@@ -339,8 +344,12 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
         }
         match command.as_str() {
             "preview" => {
-                let (a, b) = pipeline::preview(&job, start, 30.0, p)?;
+                let (a, b) = pipeline::preview(&job, start, len, p)?;
                 Ok(json!({"event": "preview", "original": a, "processed": b}))
+            }
+            "export-excerpt" => {
+                let output = pipeline::export_excerpt(&job, start, len, p)?;
+                Ok(json!({"event": "done", "output": output}))
             }
             "export" => {
                 // The file really written: it can differ from the one chosen
@@ -398,7 +407,7 @@ fn main() {
         .unwrap_or_else(|| "system".into());
     i18n::init(&lang);
     let Some(command) = args.first().cloned() else {
-        eprintln!("usage: boost-voices-engine info|strings|probe|prepare|preview|export|clean ...");
+        eprintln!("usage: boost-voices-engine info|strings|probe|prepare|preview|export|export-excerpt|clean ...");
         std::process::exit(2);
     };
     let rest = &args[1..];
@@ -411,7 +420,7 @@ fn main() {
                 Ok(())
             }
             "probe" => probe(&o),
-            "prepare" | "preview" | "export" => run_task(&command, &o),
+            "prepare" | "preview" | "export" | "export-excerpt" => run_task(&command, &o),
             "clean" => clean(&o),
             c => bail!(tf("unknown argument: {arg}", &[("arg", &c)])),
         }

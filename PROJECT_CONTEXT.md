@@ -43,9 +43,12 @@ in Audacity (macros `Voix-1-export-centre`, `Voix-2-import-et-traitement`,
    processed track by default, or 640 or 448 kb/s) and
    muxed with the original streams.
 
-Stereo and mono tracks get a **pseudo 5.1** (see §6). A 30-second excerpt
-can be rendered with the current settings and played (*Original* /
-*Processed*) before exporting. The separation (the slow step) is done once
+Stereo and mono tracks get a **pseudo 5.1** (see §6). An excerpt
+(5 to 600 s, `excerpt_seconds`) can be rendered with the current settings
+and played (*Original* / *Processed*), or exported as the whole film would
+be, to `<film>-voice-test-<length>` (translated: `-test-voix-` in French).
+Listening to or exporting an excerpt never locks the settings: it is how
+they are judged before the full processing. The separation (the slow step) is done once
 per film and cached; everything after it is fast.
 
 The program exists for **Linux** (one Rust executable with a GTK 4 window

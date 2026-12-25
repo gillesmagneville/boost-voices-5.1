@@ -97,7 +97,7 @@ Film.mkv (piste 5.1, stéréo ou mono)
         │
         ├──► Préparer : l'IA sépare la voix (une fois par film)
         │
-        ├──► Écouter 30 s : Original / Traité, ajuster, réécouter
+        ├──► Écouter un extrait : Original / Traité, ajuster, réécouter
         │
         └──► Exporter : Film [voix+].mkv
                    │
@@ -120,7 +120,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 
 - **La voix est séparée, pas seulement amplifiée** : la musique et les effets sont retirés du Centre avant le traitement de la voix ; monter la voix ne monte donc pas ce qui la couvre.
 - **Ducking seulement pendant qu'on parle** : les autres pistes baissent pendant les dialogues et reviennent entre les répliques ; les scènes d'action gardent leur puissance.
-- **Chaque niveau vous appartient** : le niveau final de chacune des six pistes s'applique après tous les effets, et un extrait de 30 secondes permet de comparer avant d'exporter le film entier.
+- **Chaque niveau vous appartient** : le niveau final de chacune des six pistes s'applique après tous les effets, et un extrait, de la durée de votre choix, permet de comparer avant d'exporter le film entier.
 - **Rien n'est perdu** : une nouvelle piste est ajoutée ; l'image, les pistes d'origine, les sous-titres et les chapitres sont copiés tels quels.
 - **Les vieux films aussi** : les pistes stéréo ou mono deviennent une pseudo-5.1 avec la voix au Centre.
 - **Tout se passe sur votre ordinateur** : ni compte, ni envoi de fichiers, ni abonnement ; la carte graphique est utilisée s'il y en a une.
@@ -138,7 +138,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 
 ## Fonctionnalités
 
-- **Tout se règle** dans la fenêtre, et un **extrait de 30 secondes** se compare (*Original* / *Traité*) avant d'exporter le film entier.
+- **Tout se règle** dans la fenêtre, et un **extrait de la durée de votre choix** se compare (*Original* / *Traité*), ou s'exporte pour l'essayer sur votre téléviseur, avant de traiter le film entier.
 - Sortie en **AC3** (lu partout), **E-AC3** ou **FLAC**, au débit de la piste d'origine par défaut, ou à 640 ou 448 kb/s.
 - **Carte graphique** : sous Linux, les cartes NVIDIA avec CUDA 12 (GTX 10xx et plus récentes) ; sous Windows, toute carte DirectX 12 (NVIDIA, AMD, Intel) grâce à DirectML, sans rien installer d'autre que le pilote. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur.
 - **La séparation ne se fait qu'une fois par film** et reprend là où elle s'est arrêtée ; ensuite, on peut changer les réglages et réexporter le film en quelques minutes.
@@ -152,7 +152,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 
 1. **Choisissez le film**, puis la piste son à traiter (5.1, stéréo ou mono).
 2. **Préparer** : séparation des voix par l'IA, l'étape la plus longue (quelques dizaines de minutes pour un film de 2 heures avec une carte graphique).
-3. **Écouter 30 s** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter.
+3. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<film>-test-voix-<durée>`.
 4. **Exporter** : le nouveau fichier est créé à côté de l'original.
 
 Les fichiers de travail (environ 5 Go pour un film de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).

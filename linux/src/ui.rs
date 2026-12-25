@@ -35,6 +35,7 @@ button.start:disabled { background-color: alpha(#26a269, 0.4); }
 enum Task {
     Prepare,
     Preview,
+    ExportExcerpt,
     Export,
 }
 
@@ -43,6 +44,8 @@ struct State {
     input: Option<PathBuf>,
     info: Option<MediaInfo>,
     output: Option<PathBuf>,
+    /// The last file written for this film, an excerpt or the whole film.
+    written: Option<PathBuf>,
     running: Option<(Task, JoinHandle<Result<String>>)>,
     progress: Progress,
     log_len: usize,
@@ -77,7 +80,9 @@ struct W {
     keep_subs: gtk::CheckButton,
     subs_note: gtk::Label,
     preview_pos: gtk::Scale,
+    preview_len: gtk::SpinButton,
     preview_btn: gtk::Button,
+    export_excerpt: gtk::Button,
     play_orig: gtk::Button,
     play_proc: gtk::Button,
     stop_play: gtk::Button,
@@ -538,7 +543,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     opts.append(&subs_note);
     page.append(&opts);
 
-    // preview row
+    // The excerpt: where and how long, then what to do with it.
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let pos_label = label(t("Excerpt from:"));
     prev.append(&pos_label);
@@ -549,12 +554,28 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     preview_pos.set_format_value_func(|_, v| hms(v));
     tip(
         &[pos_label.upcast_ref(), preview_pos.upcast_ref()],
-        t("Moment of the film where the 30-second excerpt starts."),
+        t(
+            "Moment of the film where the excerpt starts. With a picture, it can start a few seconds earlier: a film can only be cut on certain pictures.",
+        ),
     );
     prev.append(&preview_pos);
-    let preview_btn = gtk::Button::with_label(t("Listen to 30 s"));
+    let len_label = label(t("Length (s):"));
+    let (shortest, longest) = EXCERPT_LENGTHS;
+    let preview_len = gtk::SpinButton::with_range(shortest, longest, 5.0);
+    preview_len.set_value(s.excerpt_seconds as f64);
+    tip(
+        &[len_label.upcast_ref(), preview_len.upcast_ref()],
+        t(
+            "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
+        ),
+    );
+    prev.append(&len_label);
+    prev.append(&preview_len);
+    let excerpt_place = prev;
+    let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    let preview_btn = gtk::Button::with_label(t("Listen to the excerpt"));
     preview_btn.set_tooltip_text(Some(t(
-        "Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute).",
+        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
     )));
     let play_orig = gtk::Button::with_label(t("▶ Original"));
     let play_proc = gtk::Button::with_label(t("▶ Processed"));
@@ -562,10 +583,20 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     play_orig.set_tooltip_text(Some(t("Plays the original excerpt, to compare.")));
     play_proc.set_tooltip_text(Some(t("Plays the processed excerpt.")));
     stop_play.set_tooltip_text(Some(t("Stops playback.")));
-    for b in [&preview_btn, &play_orig, &play_proc, &stop_play] {
+    let export_excerpt = gtk::Button::with_label(t("Export the excerpt"));
+    export_excerpt.set_tooltip_text(Some(t(
+        "Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
+    )));
+    for b in [
+        &preview_btn,
+        &play_orig,
+        &play_proc,
+        &stop_play,
+        &export_excerpt,
+    ] {
         prev.append(b);
     }
-    page.append(&prev);
+    let excerpt_buttons = prev;
 
     // buttons
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -596,12 +627,15 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     spacer.set_hexpand(true);
     btns.append(&spacer);
     btns.append(&quit);
-    // Bottom part, always visible (outside the scrolling form): buttons,
+    // Bottom part, always visible (outside the scrolling form): excerpt, buttons,
     // status, progress and log.
     let bottom = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    bottom.set_margin_top(6);
     bottom.set_margin_bottom(14);
     bottom.set_margin_start(20);
     bottom.set_margin_end(20);
+    bottom.append(&excerpt_place);
+    bottom.append(&excerpt_buttons);
     bottom.append(&btns);
     let status = gtk::Label::new(None);
     status.set_wrap(true);
@@ -635,7 +669,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let scroll = gtk::ScrolledWindow::builder()
         .child(&log)
         .vexpand(true)
-        .min_content_height(120)
+        .min_content_height(80)
         .build();
     bottom.append(&scroll);
 
@@ -678,6 +712,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         gpu.clone().upcast(),
         keep.clone().upcast(),
         preview_pos.clone().upcast(),
+        preview_len.clone().upcast(),
         advanced.clone().upcast(),
         save_defaults.clone().upcast(),
         reset.clone().upcast(),
@@ -710,7 +745,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         keep_subs,
         subs_note,
         preview_pos,
+        preview_len,
         preview_btn,
+        export_excerpt,
         play_orig,
         play_proc,
         stop_play,
@@ -732,6 +769,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         input: None,
         info: None,
         output: None,
+        written: None,
         running: None,
         progress: Progress::default(),
         log_len: 0,
@@ -1191,6 +1229,7 @@ fn read_settings(a: &App) {
     s.keep_original_audio = w.keep.is_active();
     s.forced_subtitles = w.forced_subs.is_active();
     s.keep_other_subtitles = w.keep_subs.is_active();
+    s.excerpt_seconds = w.preview_len.value() as u32;
     let out = w.output.text().to_string();
     st.output = if out.is_empty() {
         None
@@ -1262,8 +1301,7 @@ fn open_film(a: &App, p: PathBuf) {
             w.track.set_selected(first as u32);
             let out = pipeline::default_output(&p, info.has_video);
             w.output.set_text(&out.to_string_lossy());
-            w.preview_pos
-                .set_range(0.0, (info.duration - 30.0).max(1.0));
+            limit_excerpt_start(w, info.duration);
             w.preview_pos.set_value((info.duration / 3.0).floor());
             let usable = info.audio.iter().any(|t| t.usable());
             w.film_info
@@ -1278,10 +1316,20 @@ fn open_film(a: &App, p: PathBuf) {
             st.input = Some(p);
             st.output = Some(out);
             st.previews = None;
+            st.written = None;
         }
         Err(e) => set_status(a, &format!("{e:#}"), true),
     }
     refresh(a);
+}
+
+/// Shortest and longest excerpt that the window offers, in seconds.
+const EXCERPT_LENGTHS: (f64, f64) = (5.0, 600.0);
+
+/// The excerpt must end before the film does.
+fn limit_excerpt_start(w: &W, duration: f64) {
+    let last = (duration - w.preview_len.value()).max(1.0);
+    w.preview_pos.set_range(0.0, last);
 }
 
 /// Says that a 5.1 track will be built from a stereo or mono track.
@@ -1339,26 +1387,32 @@ fn refresh(a: &App) {
         t("Prepare")
     });
     w.preview_btn.set_sensitive(!busy && has_job);
+    w.export_excerpt.set_sensitive(!busy && has_job);
     w.play_orig.set_sensitive(has_prev);
     w.play_proc.set_sensitive(has_prev);
     w.stop.set_sensitive(busy);
     w.clean.set_sensitive(!busy && has_job);
-    let out_exists =
-        a.1.borrow()
-            .output
-            .as_ref()
-            .map(|o| o.exists())
-            .unwrap_or(false);
-    w.results.set_sensitive(out_exists);
+    w.results.set_sensitive(result_file(a).is_some());
 }
 
-/// Starts the export, after asking for the bit rate when that of the track
+/// The file “Show the result” opens the folder of: the last one written,
+/// else the output file of an earlier session.
+fn result_file(a: &App) -> Option<PathBuf> {
+    let st = a.1.borrow();
+    [&st.written, &st.output]
+        .into_iter()
+        .flatten()
+        .find(|f| f.exists())
+        .cloned()
+}
+
+/// Starts an export (`task`: the film or the excerpt), after asking for the bit rate when that of the track
 /// to process is too high for the format. The answer is for this film only:
 /// the setting does not change.
-fn start_export(a: &App) {
+fn start_export(a: &App, task: Task) {
     let Some(job) = job(a) else { return };
     let Some(q) = job.settings.bitrate_question(&job.stream) else {
-        return start(a, Task::Export);
+        return start(a, task);
     };
     let (head, detail) = q.split_once("\n\n").unwrap_or((&q, ""));
     let dlg = gtk::AlertDialog::builder()
@@ -1376,7 +1430,7 @@ fn start_export(a: &App) {
             Ok(2) => Bitrate::K640,
             _ => return,
         };
-        start_with(&a2, Task::Export, Some(chosen));
+        start_with(&a2, task, Some(chosen));
     });
 }
 
@@ -1407,14 +1461,16 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
     let progress = a.1.borrow().progress.clone();
     let pos = a.0.preview_pos.value();
     progress.state.lock().unwrap().interactive = true;
+    let len = job.settings.excerpt_seconds as f64;
     let handle = std::thread::spawn(move || -> Result<String> {
-        // A quick listen separates only its excerpt when the whole film is
-        // not separated yet (see `pipeline::preview`).
-        if !matches!(task, Task::Preview) {
+        // An excerpt is separated alone when the whole film is not separated
+        // yet (see `pipeline::preview`).
+        let whole = !matches!(task, Task::Preview | Task::ExportExcerpt);
+        if whole {
             pipeline::extract_centre(&job, &progress)?;
         }
         ensure_ort()?;
-        if !matches!(task, Task::Preview) {
+        if whole {
             pipeline::separate(&job, &progress)?;
         }
         match task {
@@ -1432,8 +1488,12 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
                 )
             }
             Task::Preview => {
-                let (o, p) = pipeline::preview(&job, pos, 30.0, &progress)?;
+                let (o, p) = pipeline::preview(&job, pos, len, &progress)?;
                 Ok(format!("APERCU\n{}\n{}", o.display(), p.display()))
+            }
+            Task::ExportExcerpt => {
+                let out = pipeline::export_excerpt(&job, pos, len, &progress)?;
+                Ok(format!("EXTRAIT\n{}", out.display()))
             }
             Task::Export => {
                 let out = pipeline::export(&job, &progress)?;
@@ -1523,11 +1583,17 @@ fn tick(a: &App) {
                     a.1.borrow_mut().previews = Some((o, p.clone()));
                     set_status(a, t("Excerpt ready: playing the processed result."), false);
                     play(a, &p);
+                } else if let Some(path) = msg.strip_prefix("EXTRAIT\n") {
+                    a.1.borrow_mut().written = Some(PathBuf::from(path));
+                    set_status(a, &tf("Excerpt written: {file}", &[("file", &path)]), false);
                 } else if let Some(rest) = msg.strip_prefix("EXPORT\n") {
                     let (path, text) = rest.split_once('\n').unwrap_or((rest, rest));
                     // The file really written (it can differ from the one chosen).
                     a.0.output.set_text(path);
-                    a.1.borrow_mut().output = Some(PathBuf::from(path));
+                    let mut st = a.1.borrow_mut();
+                    st.output = Some(PathBuf::from(path));
+                    st.written = st.output.clone();
+                    drop(st);
                     set_status(a, text, false);
                 } else {
                     set_status(a, &msg, false);
@@ -1889,15 +1955,25 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
             refresh(&a);
         });
     }
+    {
+        let a = a.clone();
+        w.preview_len.connect_value_changed(move |_| {
+            let duration = a.1.borrow().info.as_ref().map(|i| i.duration);
+            if let Some(d) = duration {
+                limit_excerpt_start(&a.0, d);
+            }
+        });
+    }
     for b in [
         (&w.start, Task::Export),
         (&w.prepare, Task::Prepare),
         (&w.preview_btn, Task::Preview),
+        (&w.export_excerpt, Task::ExportExcerpt),
     ] {
         let a = a.clone();
         let t = b.1;
         b.0.connect_clicked(move |_| match t {
-            Task::Export => start_export(&a),
+            Task::Export | Task::ExportExcerpt => start_export(&a, t),
             _ => start(&a, t),
         });
     }
@@ -1980,8 +2056,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     {
         let a = a.clone();
         w.results.connect_clicked(move |_| {
-            let out = a.1.borrow().output.clone();
-            if let Some(o) = out {
+            if let Some(o) = result_file(&a) {
                 let log = a.1.borrow().progress.clone();
                 open_file(&a.0.window, &o, true, move |err| {
                     log.log(&format!(

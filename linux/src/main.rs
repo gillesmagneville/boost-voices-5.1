@@ -100,6 +100,7 @@ fn cli(args: Vec<String>) -> Result<()> {
     let mut out = None;
     let mut track: Option<usize> = None;
     let mut preview: Option<f64> = None;
+    let mut excerpt: Option<f64> = None;
     let mut set = settings::Settings::default();
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
@@ -149,6 +150,8 @@ fn cli(args: Vec<String>) -> Result<()> {
                 }
             }
             "--preview" => preview = Some(val()?.parse()?),
+            "--export-excerpt" => excerpt = Some(val()?.parse()?),
+            "--excerpt-length" => set.excerpt_seconds = val()?.parse()?,
             "--language" => {
                 val()?;
             }
@@ -156,7 +159,7 @@ fn cli(args: Vec<String>) -> Result<()> {
             _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
         }
     }
-    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]")))?;
+    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     for a in &info.audio {
@@ -187,15 +190,18 @@ fn cli(args: Vec<String>) -> Result<()> {
         "{}",
         tf("Work folder: {dir}", &[("dir", &job.work_dir().display())])
     );
-    if preview.is_none() {
+    // An excerpt needs only its own stretch of the film to be separated.
+    let whole = preview.is_none() && excerpt.is_none();
+    let len = job.settings.excerpt_seconds as f64;
+    if whole {
         pipeline::extract_centre(&job, &progress)?;
     }
     ensure_ort()?;
-    if preview.is_none() {
+    if whole {
         pipeline::separate(&job, &progress)?;
     }
     if let Some(t0) = preview {
-        let (a, b) = pipeline::preview(&job, t0, 30.0, &progress)?;
+        let (a, b) = pipeline::preview(&job, t0, len, &progress)?;
         eprintln!(
             "\n{}",
             tf(
@@ -204,7 +210,10 @@ fn cli(args: Vec<String>) -> Result<()> {
             )
         );
     } else {
-        let out = pipeline::export(&job, &progress)?;
+        let out = match excerpt {
+            Some(t0) => pipeline::export_excerpt(&job, t0, len, &progress)?,
+            None => pipeline::export(&job, &progress)?,
+        };
         eprintln!("\n{}", tf("Finished: {file}", &[("file", &out.display())]));
     }
     Ok(())

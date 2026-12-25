@@ -77,6 +77,8 @@ pub struct Settings {
     pub precision: Precision,
     /// Interface theme: "system", "dark" or "light".
     pub theme: String,
+    /// Length of the excerpt to listen to or to export, in seconds.
+    pub excerpt_seconds: u32,
 }
 
 /// Number format used by the separation model. Each variant is its own
@@ -326,6 +328,7 @@ impl Default for Settings {
             work_dir: default_work_dir(),
             precision: Precision::Auto,
             theme: "system".into(),
+            excerpt_seconds: 30,
         }
     }
 }
@@ -396,6 +399,7 @@ impl Settings {
             model_path: current.model_path.clone(),
             ignored_model: current.ignored_model.clone(),
             work_dir: current.work_dir.clone(),
+            excerpt_seconds: current.excerpt_seconds,
             ..self
         }
     }

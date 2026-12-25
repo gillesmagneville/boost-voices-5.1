@@ -82,8 +82,36 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Fragmento a partir de:",
     ),
     (
-        "Listen to 30 s",
-        "Escuchar 30 s",
+        "Listen to the excerpt",
+        "Escuchar el fragmento",
+    ),
+    (
+        "Length (s):",
+        "Duración (s):",
+    ),
+    (
+        "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
+        "Duración del fragmento, en segundos (de 5 a 600). Antes de «Preparar», un fragmento más largo tarda más en separarse.",
+    ),
+    (
+        "Export the excerpt",
+        "Exportar el fragmento",
+    ),
+    (
+        "Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
+        "Escribe el fragmento en un archivo, con los ajustes actuales, como la exportación lo haría con la película entera: para probarlo en su televisor o su amplificador. El archivo se llama «<película>-prueba-voces-<duración>» y se guarda en la carpeta del archivo de salida. Un fragmento anterior nunca se reemplaza.",
+    ),
+    (
+        "voice-test",
+        "prueba-voces",
+    ),
+    (
+        "Export of an excerpt: {start} to {end}.",
+        "Exportación de un fragmento: {start} a {end}.",
+    ),
+    (
+        "Excerpt written: {file}",
+        "Fragmento escrito: {file}",
     ),
     (
         "▶ Original",
@@ -811,8 +839,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Escucha rápida: la película entera aún no está separada, así que solo se separa este fragmento ({start} a {end}). «Preparar» o la exportación separan toda la película.",
     ),
     (
-        "Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute).",
-        "Genera un fragmento de 30 segundos con los ajustes actuales y luego lo reproduce. Antes de «Preparar», solo se separa este fragmento (alrededor de un minuto).",
+        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
+        "Genera el fragmento con los ajustes actuales y lo reproduce. Antes de «Preparar», solo se separa este fragmento (alrededor de un minuto para 30 segundos).",
     ),
     (
         "Voice separation of the excerpt",
@@ -871,8 +899,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Copia también las pistas de audio originales de la película en el archivo generado, después de la nueva pista (que sigue siendo la predeterminada).",
     ),
     (
-        "Moment of the film where the 30-second excerpt starts.",
-        "Momento de la película en que empieza el fragmento de 30 segundos.",
+        "Moment of the film where the excerpt starts. With a picture, it can start a few seconds earlier: a film can only be cut on certain pictures.",
+        "Momento de la película en el que empieza el fragmento. Con imagen, puede empezar unos segundos antes: una película solo se puede cortar en ciertas imágenes.",
     ),
     (
         "Plays the original excerpt, to compare.",
