@@ -349,6 +349,9 @@ fn open_separation_model(
 ) -> Result<(ort::session::Session, separate::Device, Precision)> {
     let set = &job.settings;
     let fp32 = &set.model_path;
+    if let Some(note) = set.ignored_model_note() {
+        progress.log(&note);
+    }
     if set.precision != Precision::Auto {
         let mut p = set.precision;
         let mut file = p.model_file(fp32);
@@ -370,7 +373,14 @@ fn open_separation_model(
         .filter(|p| p.model_file(fp32).exists())
         .collect();
     // On the processor the fp16 variants are slower: fp32 without a test.
-    if !on_gpu(&device) || others.is_empty() {
+    if !on_gpu(&device) {
+        return Ok((session, device, Precision::Fp32));
+    }
+    if others.is_empty() {
+        progress.log(&tf(
+            "The fp16 variants of the model were not found next to {file}: no speed test, the fp32 model is used.",
+            &[("file", &fp32.display())],
+        ));
         return Ok((session, device, Precision::Fp32));
     }
     let size = |p: Precision| {

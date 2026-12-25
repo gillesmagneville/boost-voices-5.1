@@ -154,6 +154,10 @@ public sealed partial class MainWindow : Window
         Content = BuildFrame();
         ApplyTheme(_settings.Text("theme"));
         LoadControls();
+        if (_info?.ModelNote is { } modelNote)
+        {
+            AppendLog(modelNote);
+        }
 
         AppWindow.Closing += OnWindowClosing;
         Closed += (_, _) => CleanUp();
@@ -413,7 +417,7 @@ public sealed partial class MainWindow : Window
             }
         };
         var reset = new Button { Content = _t.T("Reset") };
-        Tip(_t.T("Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept)."), reset);
+        Tip(_t.T("Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences and the work folder are kept)."), reset);
         reset.Click += async (_, _) =>
         {
             var mine = false;
@@ -532,7 +536,7 @@ public sealed partial class MainWindow : Window
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
         var advanced = new Button { Content = _t.T("Advanced settings…") };
         advanced.Click += async (_, _) => await OpenAdvancedSettingsAsync();
-        Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder."), advanced);
+        Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder."), advanced);
         _showResult.Content = _t.T("Show the result");
         _showResult.Click += (_, _) => ShowInExplorer(_output.Text.Trim());
         Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);

@@ -290,13 +290,11 @@ public sealed partial class MainWindow
         }
         var defaultTitle = _info?.DefaultTrackTitle ?? "";
         var title = new TextBox { Text = _settings.Text("track_title") is { Length: > 0 } t ? t : defaultTitle };
-        var model = new TextBox { Text = _settings.Text("model_path") };
         var work = new TextBox { Text = _settings.Text("work_dir") };
         var r = rows.Length;
         foreach (var (label, box, tip) in new[]
         {
             (_t.T("Name of the new track:"), title, _t.T("Name of the new audio track, shown by players.")),
-            (_t.T("Model (bandit.onnx):"), model, _t.T("Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it.")),
             (_t.T("Work folder:"), work, _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).")),
         })
         {
@@ -334,7 +332,6 @@ public sealed partial class MainWindow
         }
         // The default name stays empty in the settings: it then follows the language.
         _settings.SetText("track_title", title.Text.Trim() == defaultTitle ? "" : title.Text.Trim());
-        _settings.SetText("model_path", model.Text.Trim());
         _settings.SetText("work_dir", work.Text.Trim());
         _settings.Save();
     }

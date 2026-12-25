@@ -166,9 +166,7 @@ fn load_settings(path: Option<&Path>) -> Result<settings::Settings> {
         }
         None => settings::Settings::load(),
     };
-    if !set.model_path.exists() {
-        set.model_path = settings::default_model_path();
-    }
+    set.use_supplied_model(settings::default_model_path());
     if set.work_dir.as_os_str().is_empty() {
         set.work_dir = settings::default_work_dir();
     }
@@ -234,6 +232,8 @@ fn info() -> Result<()> {
         "codecs": settings::Codec::ALL.iter().map(|c| c.label()).collect::<Vec<_>>(),
         "bitrates": settings::Bitrate::ALL.iter().map(|b| b.label()).collect::<Vec<_>>(),
         "default_track_title": t("5.1 boosted voices"),
+        // Said in the log when a saved model path is not used (null otherwise).
+        "model_note": current.ignored_model_note(),
         "model_found": current.model_path.exists(),
         // Calculation precision (☰ → Preferences): ids as saved in the
         // settings, their labels, and the last speed test.
