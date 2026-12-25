@@ -164,7 +164,7 @@ Tout le traitement se fait sur votre ordinateur, séparation des voix par l'IA c
 ## Utilisation légale et redistribution
 
 - **Vos droits sur les fichiers.** Vous devez disposer des droits nécessaires sur les fichiers que vous traitez, et respecter la loi de votre pays. Vous êtes responsable de l'usage que vous faites du programme.
-- **Aucun contournement de protection.** Boost voices 5.1 n'offre aucune fonction pour obtenir des films, ni pour contourner des mesures de protection ou de contrôle d'accès (DRM, chiffrement de disques ou de services de vidéo). Il traite seulement des fichiers que vous pouvez déjà lire.
+- **Aucun contournement de protection.** Boost voices 5.1 ne fournit aucun moyen d'obtenir des films, ni de contourner des mesures de protection ou de contrôle d'accès (DRM, chiffrement de disques ou de services de vidéo). Il traite seulement des fichiers que vous pouvez déjà lire.
 - **Aucun droit de diffusion.** Exporter une nouvelle piste ne vous donne aucun droit de diffuser, de partager ou de mettre à disposition le film transformé. Les droits sur l'œuvre restent à leurs titulaires, et le but d'accessibilité du programme ne remplace pas leur autorisation quand elle est nécessaire.
 
 Ces précisions portent sur les films que vous traitez. Elles n'ajoutent aucune restriction à la licence du programme lui-même (voir [Licence](#licence)).
