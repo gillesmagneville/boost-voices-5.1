@@ -196,7 +196,7 @@ These points are about the films you process. They add no restriction to the lic
 | [`windows/`](windows/README.md) | The Windows program: Rust engine, C# WinUI 3 window, NSIS installer, its manual |
 | `assets/` | The icon, shared by both |
 | `tools/` | Version and release scripts, model conversion (`tools/model/`), check of the shared audio code |
-| `.github/workflows/` | One workflow: tests and packages for both systems, then one draft release |
+| `.github/workflows/` | One workflow: tests and packages for both systems, then one release when a release pull request is merged |
 
 How to build each version is explained in [linux/README.md](linux/README.md) and [windows/README.md](windows/README.md); how the parts fit together, in [ARCHITECTURE.md](ARCHITECTURE.md).
 

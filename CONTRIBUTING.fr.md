@@ -53,17 +53,20 @@ Le mainteneur travaille comme pour Planche-Contact :
 - Le workflow compile et teste chaque pull request, pour les deux systèmes. Une modification qui change ce que voit l'utilisateur ajoute ses lignes à la section `[Non publié]` de `CHANGELOG.fr.md` et `[Unreleased]` de `CHANGELOG.md`, en précisant le système concerné s'il n'y en a qu'un.
 - Les versions suivent SemVer et sont **communes à Linux et Windows** : correctif (`1.3.0` → `1.3.1`) pour les corrections, mineure (`1.4.0`) dès qu'il y a une nouvelle fonction, majeure pour un changement incompatible. Une correction qui ne concerne qu'un système donne quand même une version des deux.
 - Une modification du traitement audio se fait une seule fois, dans la même pull request, dans `linux/src/` et `windows/engine/src/` (le CI vérifie que les modules communs sont identiques : `tools/check-shared-code.sh`).
-- Un assistant IA (Claude) travaille de la même façon : il ouvre la pull request, ne la fusionne jamais et ne publie jamais de version.
+- Un assistant IA (Claude) travaille de la même façon : il ouvre la pull request, ne la fusionne jamais, et ne publie donc jamais de version.
 
 ## Publier une version
 
 1. Sur une branche `release/X.Y.Z`, mettez la version partout où elle est écrite : `tools/set-version.sh X.Y.Z`. Le script transforme aussi la section `[Non publié]` (`[Unreleased]`) en section de la version, datée du jour, et en ouvre une nouvelle, vide, au-dessus.
 2. Vérifiez les notes qui seront publiées, `tools/release-notes.sh X.Y.Z` (il échoue si une section manque ou est vide), et `tools/set-version.sh --check`.
-3. Ouvrez la pull request `release: X.Y.Z` ; le mainteneur la fusionne.
-4. Sur `main`, le workflow compile et teste tout, puis prépare une seule version **brouillon** `vX.Y.Z` avec le `.deb`, l'AppImage, l'installeur Windows, leurs `.sha256` et les notes (anglais, puis français).
-5. Le mainteneur relit le brouillon sur la page Releases, l'essaie, puis le **publie** : cela crée le tag `vX.Y.Z` sur le commit construit, sans relancer de compilation. Ne poussez pas le tag vous-même.
+3. Ouvrez la pull request, avec exactement le titre `release: X.Y.Z`. La fusionner publie la version : le mainteneur la fusionne quand la version est prête.
+4. Sur `main`, le workflow compile et teste tout de nouveau. Si tout réussit, sous Linux et Windows, il **publie** la version `vX.Y.Z` avec le `.deb`, l'AppImage, l'installeur Windows, le zip portable, leurs `.sha256` et les notes (anglais, puis français). Cela crée le tag `vX.Y.Z` sur le commit construit, sans relancer de compilation. Ne poussez pas le tag vous-même.
 
-Tant que le brouillon n'est pas publié, chaque nouveau push sur `main` le remplace par la dernière construction. Une version publiée n'est jamais modifiée par le workflow. Le workflow échoue si `VERSION`, `linux/Cargo.toml`, `linux/Cargo.lock`, `windows/engine/Cargo.toml`, `windows/Cargo.lock`, les README et les métadonnées AppStream ne concordent pas, ou si un CHANGELOG n'a pas la section de `VERSION`.
+Une fusion ordinaire ne publie rien. Si une tâche échoue, rien n'est publié : après un échec passager (réseau…), utilisez *Re-run failed jobs* sur cette exécution ; sinon, corrigez le problème et préparez la version suivante.
+
+**Si une version publiée est défectueuse**, supprimez-la sur la page Releases et signalez le problème. Rien ne la publie de nouveau, sauf si son exécution du workflow est relancée à la main. La correction sort sous un nouveau numéro, jamais le même : des utilisateurs ont peut-être déjà les fichiers défectueux, et le tag reste sur l'ancien commit.
+
+Une version publiée n'est jamais modifiée par le workflow. Le workflow échoue si `VERSION`, `linux/Cargo.toml`, `linux/Cargo.lock`, `windows/engine/Cargo.toml`, `windows/Cargo.lock`, les README et les métadonnées AppStream ne concordent pas, si un CHANGELOG n'a pas la section de `VERSION`, ou si le titre de la pull request de version ne nomme pas `VERSION`.
 
 La version ne se règle qu'avec `tools/set-version.sh`. Pour un paquet Linux local, utilisez `linux/build-deb.sh --no-version-change` (ses questions de version ne changent que `VERSION`, ce que le workflow refuse ensuite).
 

@@ -72,7 +72,7 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// </summary>
     public void Reset(bool mine = false)
     {
-        var keep = new[] { "language", "theme", "precision", "model_path", "work_dir" };
+        var keep = new[] { "language", "theme", "precision", "work_dir" };
         var fresh = (JsonObject)(mine && UserDefaults is not null ? UserDefaults : Defaults).DeepClone();
         foreach (var name in keep)
         {

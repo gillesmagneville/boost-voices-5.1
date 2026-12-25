@@ -64,7 +64,14 @@ pub struct Settings {
     pub track_title: String,
     /// "system", "en", "fr", "de" or "es" (applied at the next start).
     pub language: String,
+    /// The separation model: the one supplied with the program. Never saved,
+    /// so that a settings file cannot point to an old copy of it.
+    #[serde(skip_serializing)]
     pub model_path: PathBuf,
+    /// Another model found in a settings file of a version up to 1.6, which
+    /// saved the path: not used, only named in the log.
+    #[serde(skip)]
+    pub ignored_model: Option<PathBuf>,
     pub work_dir: PathBuf,
     /// Number format of the model on the graphics card.
     pub precision: Precision,
@@ -315,6 +322,7 @@ impl Default for Settings {
             track_title: String::new(),
             language: "system".into(),
             model_path: default_model_path(),
+            ignored_model: None,
             work_dir: default_work_dir(),
             precision: Precision::Auto,
             theme: "system".into(),
@@ -386,9 +394,35 @@ impl Settings {
             theme: current.theme.clone(),
             precision: current.precision,
             model_path: current.model_path.clone(),
+            ignored_model: current.ignored_model.clone(),
             work_dir: current.work_dir.clone(),
             ..self
         }
+    }
+    /// Uses the model supplied with the program, whatever path the settings
+    /// file holds: an old copy may lack the fp16 variants. Another path is
+    /// kept only when the program has no model of its own.
+    pub fn use_supplied_model(&mut self, supplied: PathBuf) {
+        if self.model_path == supplied || (!supplied.exists() && self.model_path.exists()) {
+            return;
+        }
+        let old = std::mem::replace(&mut self.model_path, supplied);
+        // Named in the log only if it is really another file: the folder of
+        // an AppImage, for example, changes at every start.
+        if let (Ok(a), Ok(b)) = (old.canonicalize(), self.model_path.canonicalize()) {
+            if a != b {
+                self.ignored_model = Some(old);
+            }
+        }
+    }
+    /// What to say in the log when a saved model path is not used.
+    pub fn ignored_model_note(&self) -> Option<String> {
+        self.ignored_model.as_ref().map(|old| {
+            tf(
+                "The model {old}, saved in the settings by an earlier version, is no longer used: the program uses the one supplied with it ({new}).",
+                &[("old", &old.display()), ("new", &self.model_path.display())],
+            )
+        })
     }
     /// The settings at start-up: the user's defaults, or, while none are
     /// saved, the last settings used.
@@ -405,10 +439,7 @@ impl Settings {
             .or_else(|| old_config_file().and_then(|p| std::fs::read(p).ok()))
             .and_then(|b| serde_json::from_slice::<Settings>(&b).ok())
             .map(|mut s| {
-                // The program may have moved (archive, .deb, AppImage).
-                if !s.model_path.exists() {
-                    s.model_path = default_model_path();
-                }
+                s.use_supplied_model(default_model_path());
                 s
             })
             .unwrap_or_default()
@@ -503,6 +534,40 @@ mod tests {
         assert_eq!((s.language.as_str(), s.theme.as_str()), ("fr", "dark"));
         assert_eq!(s.precision, Precision::Fp16);
         assert_eq!(s.work_dir, PathBuf::from("/w"));
+    }
+
+    #[test]
+    fn the_supplied_model_replaces_a_saved_path() {
+        let dir = std::env::temp_dir().join(format!("boost-voices-model-{}", std::process::id()));
+        let (old, new) = (dir.join("old.onnx"), dir.join("bandit.onnx"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&old, b"old").unwrap();
+        let saved = serde_json::json!({ "model_path": old }).to_string();
+        let read = || serde_json::from_str::<Settings>(&saved).unwrap();
+
+        // No model supplied (built from source): the saved one is kept.
+        let mut s = read();
+        s.use_supplied_model(new.clone());
+        assert_eq!((&s.model_path, &s.ignored_model), (&old, &None));
+
+        std::fs::write(&new, b"new").unwrap();
+        let mut s = read();
+        s.use_supplied_model(new.clone());
+        assert_eq!(
+            (&s.model_path, &s.ignored_model),
+            (&new, &Some(old.clone()))
+        );
+        let note = s.ignored_model_note().unwrap();
+        assert!(note.contains("old.onnx") && note.contains("bandit.onnx"));
+        // The path is not saved any more.
+        assert!(!serde_json::to_string(&s).unwrap().contains("model"));
+
+        // A path that no longer exists is replaced without a word.
+        std::fs::remove_file(&old).unwrap();
+        let mut s = read();
+        s.use_supplied_model(new.clone());
+        assert_eq!((&s.model_path, &s.ignored_model), (&new, &None));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -67,8 +67,9 @@ folder, `linux/` and `windows/`). The layout is described in
   writes it everywhere (both Cargo packages and locks, the READMEs, the
   AppStream metadata, the CHANGELOGs) and `--check` verifies it.
 - One workflow (`.github/workflows/build.yml`) builds and tests both systems
-  on every pull request; on `main` it prepares **one draft
-  release** with the `.deb`, the AppImage and the Windows installer.
+  on every pull request; the merge of a `release: X.Y.Z` pull request then
+  publishes **one release** with the `.deb`, the AppImage, the Windows
+  installer and the portable zip. An ordinary merge publishes nothing.
 - `tools/check-shared-code.sh` makes sure the audio modules are identical in
   `linux/src/` and `windows/engine/src/`.
 
@@ -151,6 +152,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | The model is exported with **fixed sizes** and simplified with `onnxsim` | With dynamic sizes, CUDA spent most of its time in thousands of small shape operations: a film took more than 3 hours on a GTX 1050 Ti, about 3× slower than the PyTorch script. Fixed sizes: 3,350 nodes instead of 11,715 |
 | The model runs on its own thread, with channels of capacity 1 | The next block (STFT) is prepared while the graphics card computes; both channels are dropped on early exit to avoid a deadlock |
 | **Model precision chosen by a speed test** on each graphics card (fp32, fp16, fp16 with GRU in fp32), remembered in `speed-test.txt` | fp16 is much faster on recent cards but its arithmetic is very slow on Pascal cards (GTX 10xx); only a measurement on the machine tells. Same sound (difference below −60 dB) |
+| **The model supplied with the program is always used**; its path is not saved in the settings | Up to 1.6, a saved path could keep pointing to an old copy without the fp16 variants, and the speed test was skipped without a word. Only the command line (`--model`) and `BOOST_VOICES_MODEL` choose another one |
 | If the separation would run on the processor, ask first (dialog with reason and estimate) | Requested by the user: the CPU is about 10× slower; the CLI answers yes |
 | **The clarity EQ applies to the separated voice only**, with a strength slider (50 % by default) | Applied to the whole Centre (as in the macros), it removed the bass of the ambiance as well; with the ducking of the bass-rich other channels, the result sounded "higher-pitched". Tone tests showed no pitch change |
 | EQ = `firequalizer` with points every 1/6 octave, flat stretches reduced to their ends | `scale=loglog` did not give the intended curve; ffmpeg 8 refuses expressions of more than about a hundred entries |
@@ -158,7 +160,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
 | **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |
-| **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, the CI prepares a **draft** release that the maintainer publishes (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`, and nothing is published before the maintainer has tried it. Claude never pushes to `main`, never merges and never publishes |
+| **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, whose merge makes the CI **publish** the release (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`. Claude never pushes to `main`, never merges and never publishes |
+| **Releases published automatically** after the merge of the `release: X.Y.Z` pull request, without trying a draft first | Requested by the user (2026-12-25), instead of the draft published by hand. If a release is defective, the maintainer deletes it and reports the problem; the fix gets a new version number |
 | GPL-3.0-only | Choice of the user, as for the other projects of the author |
 
 ### 6.2 Linux

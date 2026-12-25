@@ -26,9 +26,9 @@ windows/              le programme Windows : moteur Rust + fenêtre C# WinUI 3
   tools/                fetch-runtime.sh, check-install.ps1
   build-installer.sh
 assets/icons/         l'icône (SVG + PNG 16…512), commune
-tools/                set-version.sh, release-notes.sh, draft-release.sh,
-                      check-shared-code.sh, model/ (conversion du modèle)
-.github/workflows/    build.yml : les deux systèmes, puis une seule version brouillon
+tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
+                      publish-release.sh, check-shared-code.sh, model/ (conversion du modèle)
+.github/workflows/    build.yml : les deux systèmes, puis une seule version (PR de version)
 VERSION               la version des deux systèmes
 ```
 

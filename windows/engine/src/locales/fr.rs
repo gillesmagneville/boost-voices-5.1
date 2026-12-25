@@ -251,10 +251,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Nom de la nouvelle piste :",
     ),
     (
-        "Model (bandit.onnx):",
-        "Modèle (bandit.onnx) :",
-    ),
-    (
         "Work folder:",
         "Dossier de travail :",
     ),
@@ -899,12 +895,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Arrête le traitement en cours. Une séparation des voix interrompue reprend là où elle s'était arrêtée la fois suivante.",
     ),
     (
-        "Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder.",
-        "Réglages plus fins : sonie et compresseur de la voix, temps du ducking, nom de la nouvelle piste, modèle et dossier de travail.",
+        "Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder.",
+        "Réglages plus fins : sonie et compresseur de la voix, temps du ducking, nom de la nouvelle piste et dossier de travail.",
     ),
     (
-        "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
-        "Remet tous les réglages à leur valeur par défaut : les vôtres si vous en avez enregistré, ou ceux d'origine (les Préférences, le modèle et le dossier de travail sont gardés).",
+        "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences and the work folder are kept).",
+        "Remet tous les réglages à leur valeur par défaut : les vôtres si vous en avez enregistré, ou ceux d'origine (les Préférences et le dossier de travail sont gardés).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -971,8 +967,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Nom de la nouvelle piste son, affiché par les lecteurs.",
     ),
     (
-        "Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it.",
-        "Chemin du modèle de séparation (bandit.onnx). Ses variantes fp16 doivent être à côté.",
+        "The model {old}, saved in the settings by an earlier version, is no longer used: the program uses the one supplied with it ({new}).",
+        "Le modèle {old}, enregistré dans les réglages par une version précédente, n'est plus utilisé : le programme se sert de celui qui est fourni avec lui ({new}).",
+    ),
+    (
+        "The fp16 variants of the model were not found next to {file}: no speed test, the fp32 model is used.",
+        "Les variantes fp16 du modèle sont introuvables à côté de {file} : pas de test de vitesse, le modèle fp32 est utilisé.",
     ),
     (
         "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",

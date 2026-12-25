@@ -196,7 +196,7 @@ Ces précisions portent sur les films que vous traitez. Elles n'ajoutent aucune 
 | [`windows/`](windows/README.fr.md) | Le programme Windows : moteur Rust, fenêtre C# WinUI 3, installeur NSIS, son manuel |
 | `assets/` | L'icône, commune aux deux |
 | `tools/` | Scripts de version et de publication, conversion du modèle (`tools/model/`), contrôle du code audio commun |
-| `.github/workflows/` | Un seul workflow : tests et paquets des deux systèmes, puis une seule version en brouillon |
+| `.github/workflows/` | Un seul workflow : tests et paquets des deux systèmes, puis une seule version publiée à la fusion d'une pull request de version |
 
 La compilation de chaque version est expliquée dans [linux/README.fr.md](linux/README.fr.md) et [windows/README.fr.md](windows/README.fr.md) ; l'articulation des parties, dans [ARCHITECTURE.fr.md](ARCHITECTURE.fr.md).
 

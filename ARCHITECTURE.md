@@ -26,9 +26,9 @@ windows/              the Windows program: Rust engine + C# WinUI 3 window
   tools/                fetch-runtime.sh, check-install.ps1
   build-installer.sh
 assets/icons/         the icon (SVG + PNG 16…512), shared
-tools/                set-version.sh, release-notes.sh, draft-release.sh,
-                      check-shared-code.sh, model/ (conversion of the model)
-.github/workflows/    build.yml: both systems, then one draft release
+tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
+                      publish-release.sh, check-shared-code.sh, model/ (conversion of the model)
+.github/workflows/    build.yml: both systems, then one release (release PRs)
 VERSION               the version of both systems
 ```
 

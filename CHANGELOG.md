@@ -8,6 +8,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- **The program always uses the separation model supplied with it.** An earlier version saved the path of the model in the settings, so the program could keep using an old copy, without its fp16 variants, and skip the speed test without a word. A path saved this way is no longer used and is named in the log, missing fp16 variants are too, and the "Model (bandit.onnx)" field is gone from the advanced settings.
+
 ### Documentation
 
 - **Which graphics card?** The README and the manuals say from which model the program works (GTX 10xx on Linux, a DirectX 12 card on Windows) and what gain to expect from each generation, keeping what has been tried apart from what is expected.
