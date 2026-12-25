@@ -44,8 +44,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Listen to the excerpt", "Écouter l'extrait"),
     ("Length (s):", "Durée (s) :"),
     (
-        "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
-        "Durée de l'extrait, en secondes (5 à 600). Avant « Préparer », un extrait plus long est plus long à séparer.",
+        "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
+        "Durée de l'extrait, en secondes (5 à 600). Un extrait plus long est plus long à séparer.",
     ),
     ("Export the excerpt", "Exporter l'extrait"),
     (
@@ -61,11 +61,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("▶ Original", "▶ Original"),
     ("▶ Processed", "▶ Traité"),
     ("Start the export", "Lancer l'export"),
-    ("Prepare", "Préparer"),
-    (
-        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Séparation des voix par l'IA : l'étape la plus longue, faite une seule fois par film. Elle verrouille les réglages jusqu'au « Nettoyer » : jugez-les d'abord sur un extrait.",
-    ),
     ("Stop", "Arrêter"),
     ("Advanced settings…", "Réglages avancés…"),
     ("Reset", "Réinitialiser"),
@@ -82,10 +77,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Help", "Aide"),
     ("About", "À propos"),
     ("Separation done ✔", "Séparation faite ✔"),
-    (
-        "Separation ready: listen to an excerpt, then start the export.",
-        "Séparation prête : écoutez un extrait, puis lancez l'export.",
-    ),
     ("Cancel", "Annuler"),
     ("Continue on the processor", "Continuer sur le processeur"),
     (
@@ -390,10 +381,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
         "Coupe les graves de la voix et renforce la zone de 2 à 6 kHz. 100 % = la courbe des macros Audacity ; baissez-la si le résultat sonne trop aigu.",
     ),
-    (
-        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-        "Séparation prête. Aucun fichier n'a encore été écrit : cliquez sur « {button} » pour créer le film avec la nouvelle piste.",
-    ),
     ("File written: {file}", "Fichier écrit : {file}"),
     (
         "Cannot write in {dir} ({err}): the file is written to {file} instead.",
@@ -513,12 +500,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Écoute rapide : le niveau de la voix est mesuré sur cet extrait seulement ; l'export le mesure sur tout le film.",
     ),
     (
-        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
-        "Écoute rapide : le film entier n'est pas encore séparé, seul cet extrait l'est donc ({start} à {end}). « Préparer » ou l'export séparent tout le film.",
+        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole film.",
+        "Écoute rapide : seul cet extrait est séparé ({start} à {end}). L'export séparera tout le film.",
     ),
     (
-        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
-        "Produit l'extrait avec les réglages actuels, puis le joue. Avant « Préparer », seul cet extrait est séparé (environ une minute pour 30 secondes).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
+        "Produit l'extrait avec les réglages actuels, puis le joue. Seul cet extrait est séparé, pas le film entier (environ une minute pour 30 secondes).",
     ),
     (
         "Voice separation of the excerpt",
@@ -587,8 +574,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Plays the processed excerpt.", "Joue l'extrait traité."),
     ("Stops playback.", "Arrête la lecture."),
     (
-        "Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Traite le film entier et écrit le fichier produit (la séparation des voix est faite d'abord si besoin). Verrouille les réglages jusqu'au « Nettoyer » : jugez-les d'abord sur un extrait.",
+        "Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Traite le film entier et écrit le fichier produit. La séparation des voix par l'IA, l'étape la plus longue, vient d'abord ; elle est faite une seule fois par film. Verrouille les réglages jusqu'au « Nettoyer » : jugez-les d'abord sur un extrait.",
     ),
     (
         "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
@@ -675,11 +662,15 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Les variantes fp16 du modèle sont introuvables à côté de {file} : pas de test de vitesse, le modèle fp32 est utilisé.",
     ),
     (
-        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
-        "Dossier des fichiers de travail (voix et ambiance séparées : environ 5 Go pour 2 heures de film). Choisissez un disque qui a assez de place. Après un changement, les films déjà préparés doivent être séparés de nouveau.",
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
+        "Dossier des fichiers de travail (voix et ambiance séparées : environ 5 Go pour 2 heures de film). Choisissez un disque qui a assez de place. Après un changement, les films déjà séparés doivent être séparés de nouveau.",
     ),
     ("Open", "Ouvrir"),
     ("Save", "Enregistrer"),
+    (
+        "New track and output file",
+        "Nouvelle piste et fichier produit",
+    ),
     ("Bit rate:", "Débit :"),
     (
         "same as the original track",
@@ -802,6 +793,70 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         "Réglages verrouillés : ce film garde ceux du début de son traitement, pour que le son reste le même du début à la fin. Pour les modifier, cliquez sur « Nettoyer » : le traitement reprendra alors depuis le début.",
     ),
+    ("Save the log", "Enregistrer le journal"),
+    (
+        "Keeps this log, with the settings used, in the saved logs.",
+        "Garde ce journal, avec les réglages utilisés, dans les journaux enregistrés.",
+    ),
+    ("Saved logs…", "Journaux enregistrés…"),
+    ("Saved logs", "Journaux enregistrés"),
+    (
+        "Opens the logs you saved, to read them again or delete them.",
+        "Ouvre les journaux que vous avez enregistrés, pour les relire ou les effacer.",
+    ),
+    (
+        "Save the log of the film “{film}”?",
+        "Enregistrer le journal du film « {film} » ?",
+    ),
+    (
+        "It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.",
+        "Il contient les réglages utilisés et chaque étape du traitement : utile pour comparer des réglages ou signaler un problème. Si vous ne l'enregistrez pas, il est perdu au traitement d'un autre film ou à la fermeture du programme.",
+    ),
+    ("Do not save", "Ne pas enregistrer"),
+    (
+        "Log saved: see “Saved logs…”.",
+        "Journal enregistré : voir « Journaux enregistrés… ».",
+    ),
+    (
+        "The log could not be saved: {err}",
+        "Le journal n'a pas pu être enregistré : {err}",
+    ),
+    ("No saved log.", "Aucun journal enregistré."),
+    ("Delete the ticked logs", "Effacer les journaux cochés"),
+    ("Delete all", "Tout effacer"),
+    ("Delete the ticked logs?", "Effacer les journaux cochés ?"),
+    (
+        "Delete all the saved logs?",
+        "Effacer tous les journaux enregistrés ?",
+    ),
+    (
+        "They cannot be brought back. The films and their work files are not touched.",
+        "Ils ne pourront pas être récupérés. Les films et leurs fichiers de travail ne sont pas touchés.",
+    ),
+    ("Delete", "Effacer"),
+    ("Close", "Fermer"),
+    (
+        "The logs could not be deleted: {err}",
+        "Les journaux n'ont pas pu être effacés : {err}",
+    ),
+    ("Settings used:", "Réglages utilisés :"),
+    ("original value: {value}", "valeur d'origine : {value}"),
+    ("yes", "oui"),
+    ("no", "non"),
+    ("Even voice level:", "Niveau de voix régulier :"),
+    ("Compressor knee:", "Genou du compresseur :"),
+    ("Ducking:", "Ducking :"),
+    ("Final levels:", "Niveaux finaux :"),
+    ("Graphics card:", "Carte graphique :"),
+    (
+        "Original audio tracks kept:",
+        "Pistes son d'origine gardées :",
+    ),
+    (
+        "Forced subtitles shown by default:",
+        "Sous-titres forcés affichés par défaut :",
+    ),
+    ("Other subtitles kept:", "Autres sous-titres gardés :"),
     ("File format:", "Format du fichier :"),
     ("Channels:", "Canaux :"),
     ("Audio format:", "Format audio :"),

@@ -139,7 +139,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   événements JSON.
 - Les étapes sont journalisées avec `begin_step` / `end_step` (« ▶ étape… »,
   « ✔ étape : h:mm:ss ») ; les lignes du journal portent l'heure locale.
-- **Traductions** : le texte anglais du source sert de clé (`t("Prepare")`,
+- **Traductions** : le texte anglais du source sert de clé (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` en C#) ; tables
   dans `locales/{fr,de,es}.rs`. Langue : `--language`, sinon
   *☰ → Préférences*, sinon la langue du système ; anglais si elle n'existe
@@ -176,7 +176,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | `aformat` sur les deux branches avant `amerge` | Sans lui, ffmpeg échouait avec « Error reinitializing filters » une fois l'égaliseur sur une seule branche |
 | Gains de sonie mesurés une fois sur tout le film et mis en cache (`sonie.txt`, clé = réglages) | Deux passes ebur128 complètes ; l'extrait utilise ensuite les mêmes gains que l'export |
 | Niveaux finaux appliqués après le ducking et le limiteur | Exigence explicite : « le niveau de toutes les pistes en fin de traitement (après application de tous les effets, ducking, limiteur, etc.) doit être réglable » |
-| **Un film, un seul jeu de réglages** : dès *Préparer* ou *Lancer l'export*, tous les réglages sont verrouillés jusqu'au nettoyage des fichiers de travail, et repris à la réouverture du film (`work.rs`, `run.json`) | Demande de l'utilisateur (2026-12-25) : un film traité en plusieurs fois doit sonner de la même façon du début à la fin. Changer un seul niveau oblige donc à recommencer, séparation comprise : les réglages se jugent sur un extrait, qui ne verrouille rien. Le programme n'est pas un éditeur de son |
+| **Un film, un seul jeu de réglages** : dès *Lancer l'export*, tous les réglages sont verrouillés jusqu'au nettoyage des fichiers de travail, et repris à la réouverture du film (`work.rs`, `run.json`) | Demande de l'utilisateur (2026-12-25) : un film traité en plusieurs fois doit sonner de la même façon du début à la fin. Changer un seul niveau oblige donc à recommencer, séparation comprise : les réglages se jugent sur un extrait, qui ne verrouille rien. Le programme n'est pas un éditeur de son |
+| Pas de bouton *Préparer* : l'export sépare lui-même les voix, et reprend une séparation déjà commencée | Décidé par l'utilisateur (2026-12-25) pour la 2.1.0 : avec les réglages verrouillés, séparer sans exporter ne servait presque plus à rien et prêtait à confusion. Les fichiers de travail laissés par un ancien *Préparer* servent à l'export |
 | **Nettoyage proposé à la fermeture**, film par film ; films exportés cochés d'avance, traitements inachevés non | Demande de l'utilisateur (2026-12-25) : plusieurs Go par film étaient facilement oubliés. Seuls les dossiers créés par le programme sont supprimés |
 | Dossier de travail choisi dans une boîte de dialogue, jamais tapé ; chemin du modèle affiché en lecture seule | Demande de l'utilisateur (2026-12-25) |
 | **Films stéréo et mono : pseudo-5.1** (`upmix_graph`) : avant = original moins la voix séparée, arrière = différence G−D + un peu d'ambiance retardées de 15 à 30 ms, LFE = graves < 120 Hz ; Centre = voix seule | Demandé par l'utilisateur (1.1.0) pour les films sans 5.1. Retirer la voix évite de l'entendre deux fois |
@@ -193,12 +194,15 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, dont la fusion fait **publier** la version par la CI (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21) ; chaque modification est relue avant `main`. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
 | **Versions publiées automatiquement** après la fusion de la pull request `release: X.Y.Z`, sans essai préalable d'un brouillon | Demandé par l'utilisateur (2026-12-25), à la place du brouillon publié à la main. Si une version est défectueuse, le mainteneur la supprime et signale le problème ; la correction reçoit un nouveau numéro de version |
 | GPL-3.0-only | Choix de l'utilisateur, comme pour ses autres projets |
+| Le journal n'est jamais enregistré tout seul : une fenêtre le propose après chaque traitement (terminé, échoué ou arrêté) ; après des extraits, seulement quand leur journal va être perdu | Décidé par l'utilisateur (2026-12-25). On écoute un extrait de nombreuses fois de suite : une question à chaque fois gênerait |
+| Journaux enregistrés hors du dossier de travail, et tous les réglages écrits au début de chaque tâche | Ils doivent survivre au nettoyage ; ils servent à retrouver de bons réglages et à chercher les problèmes |
 
 ### 6.2 Linux
 
 | Décision | Pourquoi |
 |---|---|
 | Fenêtre GTK 4 + ligne de commande dans un seul exécutable | La fenêtre pour l'usage courant, `--cli` pour les scripts ; les deux appellent le même traitement |
+| Fenêtre principale en trois colonnes, plus large que haute ; la troisième passe dessous quand la fenêtre est étroite | Demandé par l'utilisateur (2026-12-25) : tous les réglages principaux visibles sans défiler quand l'écran le permet. Un nouveau réglage va dans la colonne dont il relève, et `windows/tools/check-layout.ps1` vérifie que rien ne défile en 1920 × 1080 |
 | ONNX Runtime **1.23.2** | Construite pour CUDA 12, avec du code pour les cartes à partir de Pascal (*compute capability* 6.0, GTX 10xx) : pas pour les GTX 900. La carte de l'utilisateur est une GTX 1050 Ti ; CUDA 13 abandonne Pascal. Avant de changer de version, vérifier les architectures contenues dans `libonnxruntime_providers_cuda.so` |
 | cuDNN **9.10** dans la commande `pip` des documents | cuDNN 9.11 et les suivantes ne contiennent plus le code des cartes antérieures à Turing : avec `==9.*`, une GTX 10xx ne fonctionnerait plus |
 | Cartes graphiques décrites par génération, sans chiffre, en séparant « essayé » et « attendu » | Seules la GTX 1050 Ti (Linux, CUDA) et la Titan X Pascal (Windows, DirectML) ont été mesurées ; fp32 est retenu sur les deux ; mettre à jour le tableau du README et les manuels quand une autre carte est essayée |

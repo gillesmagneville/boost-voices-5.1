@@ -14,7 +14,7 @@ Pour désinstaller : *Paramètres › Applications › Applications installées 
 
 ### Version portable
 
-Pour l'utiliser sans l'installer, téléchargez `boost-voices-X.Y.Z-windows-portable.zip` sur la même page, décompressez-le où vous voulez (une clé USB aussi) et lancez `BoostVoices.exe` dans le dossier obtenu. C'est le même programme, sans entrée dans le menu Démarrer ni dans *Ouvrir avec* ; pour l'enlever, supprimez le dossier. Les réglages (`%APPDATA%\boost-voices`) et les fichiers de travail (`%LOCALAPPDATA%\boost-voices`) sont aux mêmes endroits que pour la version installée.
+Pour l'utiliser sans l'installer, téléchargez `boost-voices-X.Y.Z-windows-portable.zip` sur la même page, décompressez-le où vous voulez (une clé USB aussi) et lancez `BoostVoices.exe` dans le dossier obtenu. C'est le même programme, sans entrée dans le menu Démarrer ni dans *Ouvrir avec* ; pour l'enlever, supprimez le dossier. Les réglages (`%APPDATA%\boost-voices`) et les fichiers de travail et journaux enregistrés (`%LOCALAPPDATA%\boost-voices`) sont aux mêmes endroits que pour la version installée.
 
 ## Carte graphique
 
@@ -57,6 +57,6 @@ dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o publish
 | `app/` | La fenêtre (C#, WinUI 3) : `BoostVoices`, `BoostVoices.Core`, `BoostVoices.Core.Tests` |
 | `installer/` | `installer.nsi` (NSIS, quatre langues) |
 | `docs/` | Le manuel d'utilisation : [français](docs/boost-voices-manual.html), [anglais](docs/boost-voices-manual.en.html), [allemand](docs/boost-voices-manual.de.html), [espagnol](docs/boost-voices-manual.es.html) |
-| `tools/` | `fetch-runtime.sh` (ONNX Runtime, ffmpeg, modèle), `check-install.ps1` (test d'installation), `check-advanced-settings.ps1` (infobulles et taille des réglages avancés), `check-lock.ps1` (réglages verrouillés, nettoyage à la fermeture) |
+| `tools/` | `fetch-runtime.sh` (ONNX Runtime, ffmpeg, modèle), `check-install.ps1` (test d'installation), `check-advanced-settings.ps1` (infobulles et taille des réglages avancés), `check-layout.ps1` (tous les réglages de la fenêtre principale visibles sans défiler), `check-lock.ps1` (réglages verrouillés, nettoyage à la fermeture) |
 | `build-installer.sh` | L'installeur |
 | [`CHANGELOG.fr.md`](CHANGELOG.fr.md) | Historique de la version Windows jusqu'à la 1.2.1 (depuis la 1.3.0 : [`../CHANGELOG.fr.md`](../CHANGELOG.fr.md)) |

@@ -14,7 +14,7 @@ To uninstall: *Settings › Apps › Installed apps › Boost voices 5.1 › Uni
 
 ### Portable version
 
-To use it without installing, download `boost-voices-X.Y.Z-windows-portable.zip` from the same page, unzip it anywhere (a USB stick too) and run `BoostVoices.exe` in the folder you get. It is the same program, without a Start menu or *Open with* entry; to remove it, delete the folder. The settings (`%APPDATA%\boost-voices`) and the work files (`%LOCALAPPDATA%\boost-voices`) are in the same places as for the installed version.
+To use it without installing, download `boost-voices-X.Y.Z-windows-portable.zip` from the same page, unzip it anywhere (a USB stick too) and run `BoostVoices.exe` in the folder you get. It is the same program, without a Start menu or *Open with* entry; to remove it, delete the folder. The settings (`%APPDATA%\boost-voices`) and the work files and saved logs (`%LOCALAPPDATA%\boost-voices`) are in the same places as for the installed version.
 
 ## Graphics card
 
@@ -57,6 +57,6 @@ dotnet publish app/BoostVoices -c Release -r win-x64 -p:Platform=x64 -o publish
 | `app/` | The window (C#, WinUI 3): `BoostVoices`, `BoostVoices.Core`, `BoostVoices.Core.Tests` |
 | `installer/` | `installer.nsi` (NSIS, four languages) |
 | `docs/` | The user manual: [French](docs/boost-voices-manual.html), [English](docs/boost-voices-manual.en.html), [German](docs/boost-voices-manual.de.html), [Spanish](docs/boost-voices-manual.es.html) |
-| `tools/` | `fetch-runtime.sh` (ONNX Runtime, ffmpeg, model), `check-install.ps1` (install test), `check-advanced-settings.ps1` (tooltips and size of the advanced settings), `check-lock.ps1` (locked settings, clean-up when closing) |
+| `tools/` | `fetch-runtime.sh` (ONNX Runtime, ffmpeg, model), `check-install.ps1` (install test), `check-advanced-settings.ps1` (tooltips and size of the advanced settings), `check-layout.ps1` (every setting of the main window visible without scrolling), `check-lock.ps1` (locked settings, clean-up when closing) |
 | `build-installer.sh` | The installer |
 | [`CHANGELOG.md`](CHANGELOG.md) | History of the Windows version up to 1.2.1 (since 1.3.0: [`../CHANGELOG.md`](../CHANGELOG.md)) |

@@ -25,6 +25,7 @@ public sealed partial class MainWindow
     private const string RepositoryUrl = "https://github.com/gillesmagneville/boost-voices-5.1";
 
     private bool _dialogOpen;
+    private bool _askingAboutLog;
 
     // ---------------------------------------------------------- messages
 
@@ -85,6 +86,34 @@ public sealed partial class MainWindow
         finally
         {
             _dialogOpen = false;
+        }
+    }
+
+    /// <summary>Whether to save the log of <paramref name="film"/>.</summary>
+    private async Task<bool> AskSaveLogAsync(string film)
+    {
+        if (Content?.XamlRoot is null)
+        {
+            return false;
+        }
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = _t.T("Save the log of the film “{film}”?", ("film", film)),
+            Content = Ui.Text(_t.T("It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.")),
+            PrimaryButtonText = _t.T("Save"),
+            CloseButtonText = _t.T("Do not save"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        _dialogOpen = _askingAboutLog = true;
+        try
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        finally
+        {
+            _dialogOpen = _askingAboutLog = false;
         }
     }
 
@@ -555,7 +584,7 @@ public sealed partial class MainWindow
 
         // Chosen in a dialog, never typed: the field only shows the folder.
         var work = new TextBox { Text = _settings.Text("work_dir"), IsReadOnly = true, IsTabStop = !locked };
-        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.");
+        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.");
         var choose = new Button { Content = _t.T("Choose…"), IsEnabled = !locked };
         Tip(_t.T("Opens a window to choose the work folder."), choose);
         AutomationProperties.SetName(choose, _t.T("Choose the work folder"));

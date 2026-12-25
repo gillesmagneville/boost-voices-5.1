@@ -10,6 +10,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Added
 
+- **Saved logs**: after each processing, whether it succeeded, failed or was stopped, a window offers to save the log; nothing is kept without your agreement. “Saved logs…” opens them again, next to the main window, and deletes some or all of them. A clean-up of the work files does not delete them.
+- **Settings in the log**: each task starts with the film, the track and every setting used, with the original value of those you changed.
 - **Work folder chosen in a window**: in the advanced settings, the “Choose…” button opens a dialog to choose a folder, with no path to type, and “Default folder” goes back to the original one.
 - **Path of the separation model** shown in the advanced settings, read-only.
 - **Manuals**: every setting is explained in detail (what it does, the effect of raising or lowering it, its original value), with a short glossary and a “Which setting to change?” table.
@@ -24,15 +26,22 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Changed
 
+- **The log follows the film**: it goes on as long as the film stays the same, and is cleared from the window when another film is processed. On Linux, it was cleared at every task; on Windows, never.
 - **One film, one set of settings**: as soon as the full processing begins, all the settings are locked, on Windows as on Linux, and stay so until the work files are cleaned up. When the same film is opened again, the window brings back the settings its processing began with. On Windows, they could still be changed during the processing. Listening to an excerpt locks nothing.
+- **Main window without scrolling**: the settings are laid out in three columns and the window opens wider, so that they are all visible at a glance when the screen allows it, on Linux and Windows. The film and its audio track share a row, the excerpt and its buttons another. In a narrow window, the third column moves below the other two.
 - **“Format” is now called “Audio format”**, to tell it apart from the format of the file. The default name of the new track follows its number of channels.
 - **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, over the handle of the sliders, and over greyed-out controls too.
 - **Wider advanced settings window**, with the settings grouped by theme. On Windows, its content was cut on the right.
+
+### Removed
+
+- **“Prepare” button**: *Start the export* already separates the voices when needed, then writes the file. Settings are judged on an excerpt. A stopped export still resumes the separation where it was, and a separation made with *Prepare* in an earlier version is reused.
 
 ### Fixed
 
 - **Names of the tracks in MP4 and MOV**: they are also written where other players look for them, and the names of the tracks of an MP4 film are taken up when somebody named them.
 - **Languages in MOV**: Swedish, Croatian, Serbian, Slovak and Irish were not kept.
+- **Channel names, formats and other lists on Windows**: they stayed in English when the window was in another language.
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 

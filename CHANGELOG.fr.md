@@ -10,6 +10,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Ajouté
 
+- **Journaux enregistrés** : après chaque traitement, qu'il ait réussi, échoué ou été arrêté, une fenêtre propose d'enregistrer le journal ; rien n'est gardé sans votre accord. « Journaux enregistrés… » permet de les relire, à côté de la fenêtre principale, et d'en effacer certains ou tous. Le nettoyage des fichiers de travail ne les efface pas.
+- **Réglages dans le journal** : chaque tâche commence par le film, la piste et tous les réglages utilisés, avec la valeur d'origine de ceux que vous avez modifiés.
 - **Dossier de travail choisi dans une fenêtre** : dans les réglages avancés, le bouton « Choisir… » ouvre une boîte de choix de dossier, sans chemin à taper, et « Dossier par défaut » revient au dossier d'origine.
 - **Chemin du modèle de séparation** affiché dans les réglages avancés, en lecture seule.
 - **Manuels** : chaque réglage est expliqué en détail (à quoi il sert, effet quand on l'augmente ou le baisse, valeur d'origine), avec un petit lexique et un tableau « Quel réglage changer ? ».
@@ -24,15 +26,22 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Modifié
 
+- **Le journal suit le film** : il continue tant que le film reste le même, et il est effacé de la fenêtre quand on traite un autre film. Sous Linux, il était effacé à chaque tâche ; sous Windows, jamais.
 - **Un film, un seul jeu de réglages** : dès le début du traitement complet, tous les réglages sont verrouillés, sous Windows comme sous Linux, et le restent jusqu'au nettoyage des fichiers de travail. À la réouverture du même film, la fenêtre reprend les réglages du début de son traitement. Sous Windows, ils restaient modifiables pendant le traitement. Écouter un extrait ne verrouille rien.
+- **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
 - **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
 - **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, sur le bouton des curseurs, et aussi sur les commandes grisées.
 - **Fenêtre des réglages avancés élargie**, et réglages regroupés par thème. Sous Windows, le contenu était coupé à droite.
+
+### Supprimé
+
+- **Bouton « Préparer »** : *Lancer l'export* sépare déjà les voix si besoin, puis écrit le fichier. Les réglages se jugent sur un extrait. Un export arrêté reprend toujours la séparation là où elle en était, et une séparation faite avec *Préparer* dans une version précédente est réutilisée.
 
 ### Corrigé
 
 - **Noms des pistes en MP4 et en MOV** : ils sont écrits aussi à l'endroit où d'autres lecteurs les cherchent, et le nom des pistes d'un film MP4 est repris quand quelqu'un les a nommées.
 - **Langues en MOV** : le suédois, le croate, le serbe, le slovaque et l'irlandais n'étaient pas gardés.
+- **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 

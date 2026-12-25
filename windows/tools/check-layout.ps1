@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# check-layout.ps1 - checks that the main window shows every setting without
+# scrolling when the screen is large enough, in every language, and that a
+# narrow window moves the third column of settings below the other two.
+# Used by the continuous integration (it changes the language saved in the
+# settings, then puts them back).
+#
+# Usage: pwsh tools/check-layout.ps1 -App dist\boost-voices\BoostVoices.exe -Screenshots FOLDER
+#
+# Exit code 0 when every check passed; otherwise the failed checks are printed.
+
+param(
+    [Parameter(Mandatory = $true)] [string] $App,
+    [Parameter(Mandatory = $true)] [string] $Screenshots
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+New-Item -ItemType Directory -Force $Screenshots | Out-Null
+$App = (Resolve-Path $App).Path
+$engine = Join-Path (Split-Path $App) 'engine\boost-voices-engine.exe'
+
+$A = [System.Windows.Automation.AutomationElement]
+$descendants = [System.Windows.Automation.TreeScope]::Descendants
+$problems = @()
+
+function New-Condition($property, $value) { New-Object System.Windows.Automation.PropertyCondition($property, $value) }
+function OfType([string] $name) { New-Condition $A::ControlTypeProperty ([System.Windows.Automation.ControlType]::$name) }
+function Check([string] $what, [bool] $ok) {
+    if ($ok) { Write-Host "ok: $what" } else { $script:problems += "failed: $what" }
+}
+function Save-Screen([string] $name) {
+    $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($image)
+    $graphics.CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+    $image.Save((Join-Path $Screenshots "$name.png"))
+    $graphics.Dispose(); $image.Dispose()
+}
+# The settings form, once the window shows it.
+function Get-Form($window) {
+    for ($i = 0; $i -lt 60; $i++) {
+        $form = $window.FindFirst($descendants, (New-Condition $A::AutomationIdProperty 'SettingsForm'))
+        if ($form) { return $form }
+        Start-Sleep -Milliseconds 250
+    }
+    throw 'the settings form was not found'
+}
+function Test-Scrolls($form) {
+    $form.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).Current.VerticallyScrollable
+}
+# The third column is right of the sliders, or below them.
+function Test-ThreeColumns($form) {
+    $sliders = @($form.FindAll($descendants, (OfType 'Slider')) | ForEach-Object { $_.Current.BoundingRectangle })
+    $combos = @($form.FindAll($descendants, (OfType 'ComboBox')) | ForEach-Object { $_.Current.BoundingRectangle })
+    # The quality of the separation, the last one.
+    $combos[-1].Left -gt ($sliders | Measure-Object -Property Right -Maximum).Maximum
+}
+
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+Write-Host "screen: $($screen.Width) x $($screen.Height)"
+$file = (& $engine info | ConvertFrom-Json).settings_file
+$before = if (Test-Path $file) { Get-Content $file -Raw } else { $null }
+
+# The first final level, a name that comes from the engine.
+$frontLeft = @{ en = 'Front left'; fr = 'Avant gauche'; de = 'Vorne links'; es = 'Delantero izquierdo' }
+
+foreach ($language in 'en', 'fr', 'de', 'es') {
+    $settings = (& $engine info | ConvertFrom-Json).settings
+    $settings.language = $language
+    New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+    $settings | ConvertTo-Json -Depth 5 | Set-Content $file
+    $process = Start-Process -FilePath $App -PassThru
+    try {
+        for ($i = 0; $i -lt 120 -and $process.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $process.Refresh() }
+        if ($process.MainWindowHandle -eq 0) { throw 'the window did not open' }
+        $window = $A::FromHandle($process.MainWindowHandle)
+        $form = Get-Form $window
+        Start-Sleep -Seconds 2
+        Save-Screen "layout-$language"
+        Check "${language}: every setting is visible without scrolling" (-not (Test-Scrolls $form))
+        Check "${language}: three columns" (Test-ThreeColumns $form)
+        Check "${language}: the channels are named in this language" ($null -ne $form.FindFirst($descendants, (New-Condition $A::NameProperty $frontLeft[$language])))
+
+        $transform = $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
+        $transform.Resize(1000, 700)
+        Start-Sleep -Seconds 1
+        Save-Screen "layout-$language-narrow"
+        Check "${language}: the third column is below in a narrow window" (-not (Test-ThreeColumns $form))
+        Check "${language}: the settings scroll in a low window" (Test-Scrolls $form)
+        $transform.Resize(1360, 900)
+        Start-Sleep -Seconds 1
+        Check "${language}: three columns again" (Test-ThreeColumns $form)
+    }
+    catch {
+        Save-Screen "layout-$language-failure"
+        $problems += "${language}: $_"
+    }
+    finally {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $process.WaitForExit(10000) | Out-Null
+    }
+}
+if ($null -eq $before) { Remove-Item $file -ErrorAction SilentlyContinue } else { Set-Content $file $before -NoNewline }
+
+if ($problems) {
+    $problems | ForEach-Object { Write-Host "::error::$_" }
+    exit 1
+}
+Write-Host 'All checks passed.'

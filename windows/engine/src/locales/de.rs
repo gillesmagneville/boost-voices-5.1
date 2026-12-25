@@ -86,8 +86,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Dauer (s):",
     ),
     (
-        "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
-        "Dauer des Ausschnitts in Sekunden (5 bis 600). Vor „Vorbereiten“ dauert die Trennung eines längeren Ausschnitts länger.",
+        "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
+        "Dauer des Ausschnitts in Sekunden (5 bis 600). Die Trennung eines längeren Ausschnitts dauert länger.",
     ),
     (
         "Export the excerpt",
@@ -120,14 +120,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Start the export",
         "Export starten",
-    ),
-    (
-        "Prepare",
-        "Vorbereiten",
-    ),
-    (
-        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "KI-Stimmtrennung: der längste Schritt, einmal pro Film. Sie sperrt die Einstellungen bis zum „Aufräumen“: Prüfen Sie sie zuerst an einem Ausschnitt.",
     ),
     (
         "Stop",
@@ -180,10 +172,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Separation done ✔",
         "Trennung erledigt ✔",
-    ),
-    (
-        "Separation ready: listen to an excerpt, then start the export.",
-        "Trennung bereit: Hören Sie einen Ausschnitt an und starten Sie dann den Export.",
     ),
     (
         "Cancel",
@@ -671,10 +659,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "{file} kann nicht gelesen werden",
     ),
     (
-        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-        "Trennung fertig. Es wurde noch keine Datei geschrieben: Klicken Sie auf „{button}“, um den Film mit der neuen Spur zu erstellen.",
-    ),
-    (
         "File written: {file}",
         "Datei geschrieben: {file}",
     ),
@@ -831,12 +815,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Schnelles Anhören: Der Stimmpegel wird nur in diesem Ausschnitt gemessen; der Export misst ihn im ganzen Film.",
     ),
     (
-        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
-        "Schnelles Anhören: Der ganze Film ist noch nicht getrennt, daher nur dieser Ausschnitt ({start} bis {end}). „Vorbereiten“ oder der Export trennen den ganzen Film.",
+        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole film.",
+        "Schnelles Anhören: Nur dieser Ausschnitt wird getrennt ({start} bis {end}). Der Export trennt den ganzen Film.",
     ),
     (
-        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
-        "Erzeugt den Ausschnitt mit den aktuellen Einstellungen und spielt ihn ab. Vor „Vorbereiten“ wird nur dieser Ausschnitt getrennt (etwa eine Minute für 30 Sekunden).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
+        "Erzeugt den Ausschnitt mit den aktuellen Einstellungen und spielt ihn ab. Nur dieser Ausschnitt wird getrennt, nicht der ganze Film (etwa eine Minute für 30 Sekunden).",
     ),
     (
         "Voice separation of the excerpt",
@@ -911,8 +895,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Beendet die Wiedergabe.",
     ),
     (
-        "Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Bearbeitet den ganzen Film und schreibt die Ausgabedatei (die Stimmtrennung wird vorher erledigt, falls nötig). Sperrt die Einstellungen bis zum „Aufräumen“: Prüfen Sie sie zuerst an einem Ausschnitt.",
+        "Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Bearbeitet den ganzen Film und schreibt die Ausgabedatei. Zuerst kommt die KI-Stimmtrennung, der längste Schritt; sie wird einmal pro Film ausgeführt. Sperrt die Einstellungen bis zum „Aufräumen“: Prüfen Sie sie zuerst an einem Ausschnitt.",
     ),
     (
         "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
@@ -999,8 +983,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Die fp16-Varianten des Modells wurden neben {file} nicht gefunden: kein Geschwindigkeitstest, das fp32-Modell wird verwendet.",
     ),
     (
-        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
-        "Ordner der Arbeitsdateien (getrennte Stimme und Atmosphäre: etwa 5 GB für 2 Stunden Film). Wählen Sie ein Laufwerk mit genügend freiem Platz. Nach einer Änderung müssen bereits vorbereitete Filme erneut getrennt werden.",
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
+        "Ordner der Arbeitsdateien (getrennte Stimme und Atmosphäre: etwa 5 GB für 2 Stunden Film). Wählen Sie ein Laufwerk mit genügend freiem Platz. Nach einer Änderung müssen bereits getrennte Filme erneut getrennt werden.",
+    ),
+    (
+        "New track and output file",
+        "Neue Spur und Ausgabedatei",
     ),
     (
         "Bit rate:",
@@ -1194,6 +1182,38 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         "Einstellungen gesperrt: Dieser Film behält die Einstellungen vom Beginn seiner Bearbeitung, damit der Ton von Anfang bis Ende gleich bleibt. Um sie zu ändern, klicken Sie auf „Aufräumen“: Die Bearbeitung beginnt dann von vorn.",
     ),
+    ("Save the log", "Protokoll speichern"),
+    ("Keeps this log, with the settings used, in the saved logs.", "Bewahrt dieses Protokoll mit den verwendeten Einstellungen in den gespeicherten Protokollen auf."),
+    ("Saved logs…", "Gespeicherte Protokolle…"),
+    ("Saved logs", "Gespeicherte Protokolle"),
+    ("Opens the logs you saved, to read them again or delete them.", "Öffnet die von Ihnen gespeicherten Protokolle, um sie erneut zu lesen oder zu löschen."),
+    ("Save the log of the film “{film}”?", "Protokoll des Films „{film}“ speichern?"),
+    ("It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.", "Es enthält die verwendeten Einstellungen und jeden Schritt der Verarbeitung: nützlich, um Einstellungen zu vergleichen oder ein Problem zu melden. Wenn Sie es nicht speichern, geht es bei der Verarbeitung eines anderen Films oder beim Beenden des Programms verloren."),
+    ("Do not save", "Nicht speichern"),
+    ("Save", "Speichern"),
+    ("Log saved: see “Saved logs…”.", "Protokoll gespeichert: siehe „Gespeicherte Protokolle…“."),
+    ("The log could not be saved: {err}", "Das Protokoll konnte nicht gespeichert werden: {err}"),
+    ("No saved log.", "Kein gespeichertes Protokoll."),
+    ("Delete the ticked logs", "Angekreuzte Protokolle löschen"),
+    ("Delete all", "Alle löschen"),
+    ("Delete the ticked logs?", "Die angekreuzten Protokolle löschen?"),
+    ("Delete all the saved logs?", "Alle gespeicherten Protokolle löschen?"),
+    ("They cannot be brought back. The films and their work files are not touched.", "Sie können nicht wiederhergestellt werden. Die Filme und ihre Arbeitsdateien bleiben unberührt."),
+    ("Delete", "Löschen"),
+    ("Close", "Schließen"),
+    ("The logs could not be deleted: {err}", "Die Protokolle konnten nicht gelöscht werden: {err}"),
+    ("Settings used:", "Verwendete Einstellungen:"),
+    ("original value: {value}", "ursprünglicher Wert: {value}"),
+    ("yes", "ja"),
+    ("no", "nein"),
+    ("Even voice level:", "Gleichmäßiger Stimmpegel:"),
+    ("Compressor knee:", "Knie des Kompressors:"),
+    ("Ducking:", "Ducking:"),
+    ("Final levels:", "Endpegel:"),
+    ("Graphics card:", "Grafikkarte:"),
+    ("Original audio tracks kept:", "Originale Tonspuren behalten:"),
+    ("Forced subtitles shown by default:", "Erzwungene Untertitel standardmäßig angezeigt:"),
+    ("Other subtitles kept:", "Andere Untertitel behalten:"),
     (
         "File format:",
         "Dateiformat:",

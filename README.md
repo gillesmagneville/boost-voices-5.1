@@ -97,9 +97,7 @@ Film.mkv (7.1, 5.1, stereo or mono soundtrack)
         │
         ├──► Listen to an excerpt: Original / Processed, adjust, listen again
         │
-        ├──► Prepare: the AI separates the voice (once per film)
-        │
-        └──► Export: Film [voix+].mkv
+        └──► Start the export: the AI separates the voice, then Film [voices+].mkv is written
                    │
                    ├── new track, clear dialogue (first, default): 5.1, stereo or 7.1
                    └── video, original tracks, subtitles, chapters: untouched
@@ -145,7 +143,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 - **Stereo, 5.1 or 7.1**: for a television or headphones as for a home cinema. See [Formats and channels](#formats-and-channels).
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
 - **The separation is done once per film** and resumes where it stopped if interrupted; one film keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
-- **Clear log**: time of each line, duration of each step, copy button.
+- **Clear log**: time of each line, duration of each step, every setting used, copy button. After each processing, the program offers to save it; the saved logs can be read again and deleted.
 - **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
 - **Full manual** in the four languages (*Help* tab).
 - **Command line** on Linux, for scripts: `boost-voices --cli FILM`.
@@ -192,8 +190,7 @@ The model comes in two precisions, fp32 and fp16, which sound the same. Recent c
 
 1. **Choose the film**, then the soundtrack to process (7.1, 5.1, stereo or mono), the format of the new file and its number of channels.
 2. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<film>-voice-test-<length>`.
-3. **Prepare** (optional, the export does it if needed): voice separation by the AI, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). From then on the settings are locked, so that the whole film gets the same ones.
-4. **Export**: the new file is created next to the original.
+3. **Start the export**: the AI first separates the voices, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). The new file is then created next to the original. The settings are locked from the start, so that the whole film gets the same ones. A stopped export resumes the separation where it was.
 
 The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*, which also unlocks the settings, or accept the clean-up offered when closing. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
 
