@@ -8,9 +8,21 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Dossier de travail choisi dans une fenêtre** : dans les réglages avancés, le bouton « Choisir… » ouvre une boîte de choix de dossier, sans chemin à taper, et « Dossier par défaut » revient au dossier d'origine.
+- **Chemin du modèle de séparation** affiché dans les réglages avancés, en lecture seule.
+- **Manuels** : chaque réglage est expliqué en détail (à quoi il sert, effet quand on l'augmente ou le baisse, valeur d'origine), avec un petit lexique et un tableau « Quel réglage changer ? ».
+
+### Modifié
+
+- **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, et aussi sur les commandes grisées.
+- **Fenêtre des réglages avancés élargie**, et réglages regroupés par thème. Sous Windows, le contenu était coupé à droite.
+
 ### Corrigé
 
 - **Le programme utilise toujours le modèle de séparation fourni avec lui.** Une version précédente enregistrait le chemin du modèle dans les réglages : le programme pouvait donc continuer à utiliser une ancienne copie, sans ses variantes fp16, et sauter le test de vitesse sans rien dire. Un chemin enregistré ainsi n'est plus utilisé et le journal le signale, tout comme l'absence des variantes fp16, et le champ « Modèle (bandit.onnx) » disparaît des réglages avancés.
+- **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 
 ## [1.6.1] - 2026-12-25
 

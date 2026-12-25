@@ -23,7 +23,7 @@ windows/              the Windows program: Rust engine + C# WinUI 3 window
   app/                  BoostVoices (window), BoostVoices.Core (+ .Tests)
   installer/            installer.nsi (NSIS)
   docs/                 the manual of the Windows version (fr, en, de, es)
-  tools/                fetch-runtime.sh, check-install.ps1
+  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1
   build-installer.sh
 assets/icons/         the icon (SVG + PNG 16…512), shared
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,

@@ -8,9 +8,21 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Work folder chosen in a window**: in the advanced settings, the “Choose…” button opens a dialog to choose a folder, with no path to type, and “Default folder” goes back to the original one.
+- **Path of the separation model** shown in the advanced settings, read-only.
+- **Manuals**: every setting is explained in detail (what it does, the effect of raising or lowering it, its original value), with a short glossary and a “Which setting to change?” table.
+
+### Changed
+
+- **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, and over greyed-out controls too.
+- **Wider advanced settings window**, with the settings grouped by theme. On Windows, its content was cut on the right.
+
 ### Fixed
 
 - **The program always uses the separation model supplied with it.** An earlier version saved the path of the model in the settings, so the program could keep using an old copy, without its fp16 variants, and skip the speed test without a word. A path saved this way is no longer used and is named in the log, missing fp16 variants are too, and the "Model (bandit.onnx)" field is gone from the advanced settings.
+- **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 
 ## [1.6.1] - 2026-12-25
 
