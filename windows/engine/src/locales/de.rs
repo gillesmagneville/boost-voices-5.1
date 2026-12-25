@@ -904,7 +904,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
-        "Setzt alle Einstellungen auf ihre Standardwerte zurück: auf deine, falls gespeichert, oder auf die ursprünglichen (Einstellungen im Menü, Modell und Arbeitsordner bleiben erhalten).",
+        "Setzt alle Einstellungen auf ihre Standardwerte zurück: auf Ihre, falls gespeichert, oder auf die ursprünglichen (Einstellungen im Menü, Modell und Arbeitsordner bleiben erhalten).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -1047,11 +1047,11 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.",
-        "Übernimmt die aktuellen Einstellungen, auch die erweiterten, als deine Standardeinstellungen: Das Programm startet damit, und „Zurücksetzen“ stellt sie wieder her.",
+        "Übernimmt die aktuellen Einstellungen, auch die erweiterten, als Ihre Standardeinstellungen: Das Programm startet damit, und „Zurücksetzen“ stellt sie wieder her.",
     ),
     (
         "Current settings saved as your default settings.",
-        "Aktuelle Einstellungen als deine Standardeinstellungen gespeichert.",
+        "Aktuelle Einstellungen als Ihre Standardeinstellungen gespeichert.",
     ),
     (
         "The default settings could not be saved: {err}",
@@ -1063,7 +1063,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
-        "Du hast eigene Standardeinstellungen gespeichert. Diese wiederherstellen oder zu den ursprünglichen Einstellungen des Programms zurückkehren? Deine gespeicherten Einstellungen werden nicht gelöscht.",
+        "Sie haben eigene Standardeinstellungen gespeichert. Diese wiederherstellen oder zu den ursprünglichen Einstellungen des Programms zurückkehren? Ihre gespeicherten Einstellungen werden nicht gelöscht.",
     ),
     (
         "Original settings",

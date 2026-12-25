@@ -85,7 +85,7 @@ Le manuel d'utilisation existe pour chaque système (`linux/docs/`, `windows/doc
 
 L'interface existe en anglais, français, allemand et espagnol. Le texte anglais du code source sert de clé ; les traductions sont dans `linux/src/locales/` et `windows/engine/src/locales/` (`fr.rs`, `de.rs`, `es.rs` ; sous Windows, elles servent au moteur comme à la fenêtre, qui les lit avec `boost-voices-engine strings`). Le test `every_text_is_translated` (`cargo test`) vérifie que chaque texte des sources (et, sous Windows, des fichiers `.cs` de la fenêtre) est traduit dans chaque langue, avec les mêmes `{paramètres}`, et qu'aucune traduction n'est inutilisée.
 
-L'interface française tutoie, l'allemande vouvoie (« Sie »), l'espagnole aussi (« usted »). L'installeur Windows a ses propres textes, dans `windows/installer/installer.nsi`. Les nouvelles langues sont bienvenues : ajoutez un fichier dans les deux dossiers `locales/`, puis la langue dans les deux `i18n.rs`.
+L'interface vouvoie dans toutes les langues : « vous » en français, « Sie » en allemand, « usted » en espagnol. L'installeur Windows a ses propres textes, dans `windows/installer/installer.nsi`. Les nouvelles langues sont bienvenues : ajoutez un fichier dans les deux dossiers `locales/`, puis la langue dans les deux `i18n.rs`.
 
 ## Questions
 

@@ -27,6 +27,8 @@ Des voix noyées sous la musique et les effets, un volume de télé qu'on monte 
 
 Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il construit une **pseudo-piste 5.1** : la voix séparée au Centre, le reste du son à l'avant, un peu d'ambiance à l'arrière.
 
+**Un logiciel pensé pour l'accessibilité.** Boost voices 5.1 est développé dans le but de faciliter l'accès aux œuvres pour les personnes en situation de handicap auditif (malentendantes). Il ajoute une nouvelle piste son, sans rien modifier d'autre de l'œuvre : votre fichier d'origine n'est jamais modifié et, dans le nouveau fichier, l'image et les pistes son d'origine sont reprises telles quelles.
+
 <p align="center">
   <img src="linux/screenshots/main-window.fr.png" alt="Fenêtre principale" width="760">
 </p>
@@ -39,6 +41,8 @@ Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il 
 - [Qu'est-ce qui le distingue ?](#quest-ce-qui-le-distingue-)
 - [Fonctionnalités](#fonctionnalités)
 - [Utilisation](#utilisation)
+- [Fonctionnement local et confidentialité](#fonctionnement-local-et-confidentialité)
+- [Utilisation légale et redistribution](#utilisation-légale-et-redistribution)
 - [Organisation du dépôt](#organisation-du-dépôt)
 - [Documentation](#documentation)
 - [Feuille de route](#feuille-de-route)
@@ -49,23 +53,23 @@ Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il 
 
 ## Téléchargement
 
-**Dernière version : [v1.5.0](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.5.0)** — une seule version pour Linux et Windows.
+**Dernière version : [v1.6.0](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.6.0)** — une seule version pour Linux et Windows.
 
 **Debian / Ubuntu — 64 bits**
 
-[Télécharger `boost-voices_1.5.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.5.0/boost-voices_1.5.0_amd64.deb)
+[Télécharger `boost-voices_1.6.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.0/boost-voices_1.6.0_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.5.0_amd64.deb
+sudo apt install ./boost-voices_1.6.0_amd64.deb
 ```
 
 **Toute distribution Linux — AppImage**
 
-[Télécharger `Boost-voices-1.5.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.5.0/Boost-voices-1.5.0-x86_64.AppImage) (ffmpeg inclus), puis rendez-le exécutable (`chmod +x`) et lancez-le.
+[Télécharger `Boost-voices-1.6.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.0/Boost-voices-1.6.0-x86_64.AppImage) (ffmpeg inclus), puis rendez-le exécutable (`chmod +x`) et lancez-le.
 
 **Windows 10 (version 1809 ou ultérieure) et Windows 11 — 64 bits**
 
-[Télécharger `boost-voices-1.5.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.5.0/boost-voices-1.5.0-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Vous préférez ne rien installer ? Prenez la **version portable**, `boost-voices-X.Y.Z-windows-portable.zip` : décompressez-la où vous voulez et lancez `BoostVoices.exe`.
+[Télécharger `boost-voices-1.6.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.0/boost-voices-1.6.0-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Vous préférez ne rien installer ? Prenez la **version portable**, `boost-voices-X.Y.Z-windows-portable.zip` : décompressez-la où vous voulez et lancez `BoostVoices.exe`.
 
 Le programme apparaît ensuite dans le menu des applications (menu Démarrer sous Windows), sous le nom *Boost voices 5.1*, et dans le menu *Ouvrir avec* des fichiers vidéo. Chaque fichier a son empreinte `.sha256` sur la page de la version. Détails pour chaque système : [Linux](linux/README.fr.md) · [Windows](windows/README.fr.md).
 
@@ -152,6 +156,18 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 4. **Exporter** : le nouveau fichier est créé à côté de l'original.
 
 Les fichiers de travail (environ 5 Go pour un film de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).
+
+## Fonctionnement local et confidentialité
+
+Tout le traitement se fait sur votre ordinateur, séparation des voix par l'IA comprise : le modèle est fourni avec le programme. **Aucune donnée audio n'est envoyée sur un serveur**, pas plus que l'image ou le nom de vos films. Il n'y a ni compte ni abonnement et, une fois le programme installé, le traitement fonctionne sans connexion à Internet. Les fichiers de travail restent sur votre disque jusqu'à ce que vous cliquiez sur *Nettoyer*.
+
+## Utilisation légale et redistribution
+
+- **Vos droits sur les fichiers.** Vous devez disposer des droits nécessaires sur les fichiers que vous traitez, et respecter la loi de votre pays. Vous êtes responsable de l'usage que vous faites du programme.
+- **Aucun contournement de protection.** Boost voices 5.1 n'offre aucune fonction pour obtenir des films, ni pour contourner des mesures de protection ou de contrôle d'accès (DRM, chiffrement de disques ou de services de vidéo). Il traite seulement des fichiers que vous pouvez déjà lire.
+- **Aucun droit de diffusion.** Exporter une nouvelle piste ne vous donne aucun droit de diffuser, de partager ou de mettre à disposition le film transformé. Les droits sur l'œuvre restent à leurs titulaires, et le but d'accessibilité du programme ne remplace pas leur autorisation quand elle est nécessaire.
+
+Ces précisions portent sur les films que vous traitez. Elles n'ajoutent aucune restriction à la licence du programme lui-même (voir [Licence](#licence)).
 
 ## Organisation du dépôt
 

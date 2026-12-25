@@ -27,6 +27,8 @@ Voices drowned in music and effects, a TV volume that goes up for every line and
 
 No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 5.1** track: the separated voice in the Centre, the rest of the sound in front, a little ambiance at the rear.
 
+**Made with accessibility in mind.** Boost voices 5.1 is developed to make films and other works easier to access for people with a hearing impairment (hard of hearing). It adds a new soundtrack and changes nothing else in the work: your original file is never modified and, in the new file, the picture and the original soundtracks are carried over as they are.
+
 <p align="center">
   <img src="linux/screenshots/main-window.png" alt="Main window" width="760">
 </p>
@@ -39,6 +41,8 @@ No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 
 - [What makes it different?](#what-makes-it-different)
 - [Features](#features)
 - [Using it](#using-it)
+- [Local processing and privacy](#local-processing-and-privacy)
+- [Legal use and redistribution](#legal-use-and-redistribution)
 - [Repository layout](#repository-layout)
 - [Documentation](#documentation)
 - [Roadmap](#roadmap)
@@ -49,23 +53,23 @@ No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 
 
 ## Download
 
-**Latest release: [v1.5.0](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.5.0)** — one release for Linux and Windows.
+**Latest release: [v1.6.0](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.6.0)** — one release for Linux and Windows.
 
 **Debian / Ubuntu — 64-bit**
 
-[Download `boost-voices_1.5.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.5.0/boost-voices_1.5.0_amd64.deb)
+[Download `boost-voices_1.6.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.0/boost-voices_1.6.0_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.5.0_amd64.deb
+sudo apt install ./boost-voices_1.6.0_amd64.deb
 ```
 
 **Any Linux distribution — AppImage**
 
-[Download `Boost-voices-1.5.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.5.0/Boost-voices-1.5.0-x86_64.AppImage) (ffmpeg included), then `chmod +x` it and run it.
+[Download `Boost-voices-1.6.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.0/Boost-voices-1.6.0-x86_64.AppImage) (ffmpeg included), then `chmod +x` it and run it.
 
 **Windows 10 (version 1809 or later) and Windows 11 — 64-bit**
 
-[Download `boost-voices-1.5.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.5.0/boost-voices-1.5.0-setup.exe) and run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). Prefer not to install anything? Take the **portable version**, `boost-voices-X.Y.Z-windows-portable.zip`: unzip it anywhere and run `BoostVoices.exe`.
+[Download `boost-voices-1.6.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.0/boost-voices-1.6.0-setup.exe) and run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). Prefer not to install anything? Take the **portable version**, `boost-voices-X.Y.Z-windows-portable.zip`: unzip it anywhere and run `BoostVoices.exe`.
 
 The program then appears in the applications menu (Start menu on Windows) as *Boost voices 5.1*, and in the *Open with* menu of video files. Each file has its `.sha256` fingerprint on the release page. Details for each system: [Linux](linux/README.md) · [Windows](windows/README.md).
 
@@ -152,6 +156,18 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 4. **Export**: the new file is created next to the original.
 
 The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
+
+## Local processing and privacy
+
+All the processing happens on your computer, including the voice separation by the AI: the model comes with the program. **No audio data is sent to a server**, and neither are the picture or the names of your films. There is no account and no subscription and, once the program is installed, the processing works without an Internet connection. The working files stay on your disk until you click *Clean up*.
+
+## Legal use and redistribution
+
+- **Your rights to the files.** You must hold the necessary rights to the files you process, and comply with the law of your country. You are responsible for how you use the program.
+- **No circumvention of protection.** Boost voices 5.1 offers no function for obtaining films, or for circumventing protection or access-control measures (DRM, encryption of discs or of video services). It only processes files that you can already play.
+- **No right to distribute.** Exporting a new track gives you no right to distribute, share or make available the transformed film. The rights to the work remain with their holders, and the accessibility purpose of the program does not replace their permission where it is required.
+
+These points are about the films you process. They add no restriction to the license of the program itself (see [License](#license)).
 
 ## Repository layout
 
