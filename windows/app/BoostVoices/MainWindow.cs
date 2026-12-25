@@ -353,6 +353,9 @@ public sealed partial class MainWindow : Window
         preferences.Click += async (_, _) => await OpenPreferencesAsync();
         var menu = new MenuFlyout { Placement = FlyoutPlacementMode.BottomEdgeAlignedRight };
         menu.Items.Add(preferences);
+        var workFiles = new MenuFlyoutItem { Text = _t.T("Work files…") };
+        workFiles.Click += async (_, _) => await OpenWorkFilesAsync();
+        menu.Items.Add(workFiles);
         var menuButton = new Button
         {
             Content = new FontIcon { Glyph = "\uE700", FontSize = 16 },
@@ -1122,7 +1125,8 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Asks the engine again whether the film is locked, after a task or a change of work folder.</summary>
-    private async Task CheckLockAsync()
+    /// <param name="keepSettings">After a clean-up: the settings of the film stay in the window, unlocked.</param>
+    private async Task CheckLockAsync(bool keepSettings = false)
     {
         var path = _film.Text.Trim();
         if (_probe is null)
@@ -1137,6 +1141,10 @@ public sealed partial class MainWindow : Window
             if (_probe is not null && _film.Text.Trim() == path && result.First<Probed>() is { } probe)
             {
                 _probe = probe;
+                if (keepSettings && probe.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.LockedSettings is null)
+                {
+                    _settings.Unlock(keepFilm: true);
+                }
                 ApplyLock();
             }
         }
@@ -1792,23 +1800,91 @@ public sealed partial class MainWindow : Window
             {
                 return true;
             }
-            var arguments = new List<string> { "clean-work-files", "--language", _t.Language };
-            foreach (var folder in folders)
-            {
-                arguments.AddRange(["--dir", folder]);
-            }
-            var cleaned = await _engine.RunAsync(arguments);
-            if (cleaned.ExitCode == 0)
-            {
-                return true;
-            }
-            await CheckLockAsync();
-            SetStatus(_t.T("The work files could not be deleted: {err}", ("err", cleaned.ErrorText)), error: true);
-            return false;
+            return await CleanFilmsAsync(folders, quitting: true);
         }
         catch (EngineStartException)
         {
             return true; // No engine, nothing to offer.
+        }
+    }
+
+    /// <summary>
+    /// Deletes these folders of work files; false, with the reason in the
+    /// status line, when some could not be deleted.
+    /// </summary>
+    private async Task<bool> CleanFilmsAsync(IEnumerable<string> folders, bool quitting = false)
+    {
+        StopPlaying(); // An excerpt being played could not be deleted.
+        var arguments = new List<string> { "clean-work-files", "--language", _t.Language };
+        foreach (var folder in folders)
+        {
+            arguments.AddRange(["--dir", folder]);
+        }
+        var cleaned = await _engine.RunAsync(arguments);
+        if (_excerpt is { } excerpt && !File.Exists(excerpt.Processed))
+        {
+            _excerpt = null;
+            _playOriginal.IsEnabled = _playProcessed.IsEnabled = false;
+        }
+        // When quitting, the settings of the film must not become those of the user.
+        if (!Busy && !(quitting && cleaned.ExitCode == 0))
+        {
+            await CheckLockAsync(keepSettings: !quitting);
+        }
+        if (cleaned.ExitCode == 0)
+        {
+            return true;
+        }
+        SetStatus(_t.T("The work files could not be deleted: {err}", ("err", cleaned.ErrorText)), error: true);
+        return false;
+    }
+
+    /// <summary>
+    /// ☰ → Work files…: every film that still has work files, whatever version
+    /// of the program made them, to clean up some or all at any time.
+    /// </summary>
+    private async Task OpenWorkFilesAsync()
+    {
+        try
+        {
+            while (!_dialogOpen)
+            {
+                var result = await _engine.RunAsync(["work-files", "--language", _t.Language]);
+                if (result.First<WorkFiles>() is not { } files)
+                {
+                    SetStatus(result.ErrorText, error: true);
+                    return;
+                }
+                if (files.Films.Count == 0)
+                {
+                    await ShowMessageAsync(_t.T("Work files"), _t.T("There are no work files."));
+                    return;
+                }
+                if (await ChooseWorkFilesAsync(files) is not { } chosen)
+                {
+                    return;
+                }
+                if (!await ConfirmAsync(chosen.All ? _t.T("Clean up all the work files?") : _t.T("Clean up the ticked films?"),
+                        _t.T("The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched."),
+                        _t.T("Clean up")))
+                {
+                    continue; // Back to the list.
+                }
+                if (await CleanFilmsAsync(chosen.Folders))
+                {
+                    if (!Busy)
+                    {
+                        // Instead of “Separation done”, for instance.
+                        SetStatus(_t.T("The work files have been cleaned up."));
+                    }
+                    await ShowMessageAsync(_t.T("Clean-up complete"), _t.T("The work files have been cleaned up."));
+                }
+                return;
+            }
+        }
+        catch (EngineStartException e)
+        {
+            SetStatus(e.Message, error: true);
         }
     }
 

@@ -41,7 +41,7 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 | `pipeline.rs` | Tout le traitement (`Job`) : extraction, appel de la séparation, graphe du Centre (`centre_graph`, `eq_filter`), sonie (mise en cache dans `sonie.txt`), ducking, pseudo-5.1 pour la stéréo et le mono (`upmix_graph`), niveaux finaux, nombre de canaux de la sortie (`Mixer`), export, extrait, contrôle du format de fichier avant la séparation (`check_format`) |
 | `separate.rs` | ONNX Runtime : CUDA (Linux) ou DirectML (Windows), ouverture du modèle sur la carte graphique ou le processeur (`Device` avec la raison), mesure par bloc, boucle de séparation (modèle sur son propre fil, bloc suivant préparé pendant ce temps) |
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalisée, centrée), identiques à `torch.stft` / `torch.istft` |
-| `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture |
+| `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un film en cours de traitement (`in-use.lock`) |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité |
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
 | `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
@@ -118,7 +118,7 @@ Windows :
 | `pipeline.rs` | Tout le traitement (`Job`) : extraction, séparation, graphe du Centre, sonie, ducking, niveaux finaux, export, extrait | `src/pipeline.rs` (identique) |
 | `separate.rs` | ONNX Runtime : DirectML (Windows) ou CUDA (Linux), mesure par bloc, boucle de séparation | `src/separate.rs` (identique) |
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, limiteur à anticipation | identiques |
-| `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture | identique |
+| `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un film en cours de traitement (`in-use.lock`) | identique |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité | identique |
 | `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe, couper les extraits (`cut_before`) | identique |
 | `format.rs` | Les formats du fichier produit et ce que chacun garde | identique |
@@ -145,8 +145,8 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
 | `export FILM --track N [--out FICHIER]` | des événements, puis `{"event":"done","output"}` |
 | `clean FILM` | `{"event":"done"}` |
-| `work-files` | `{"event":"work_files","films":[{"dir","description","finished"}]}` : les films qui ont encore des fichiers de travail |
-| `clean-work-files --dir DOSSIER…` | `{"event":"done"}` ; seuls les dossiers donnés par `work-files` sont supprimés |
+| `work-files` | `{"event":"work_files","total","films":[{"dir","description","finished","in_use"}]}` : les films qui ont encore des fichiers de travail |
+| `clean-work-files --dir DOSSIER…` | `{"event":"done"}` ; seuls les dossiers donnés par `work-files` sont supprimés, sauf ceux d'un film en cours de traitement |
 
 Dès que `export` a commencé sur un film, le moteur utilise les
 réglages du début (`run.json`, donnés par `probe` dans `locked_settings`),

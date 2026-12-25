@@ -1586,4 +1586,60 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Welsh",
         "Walisisch",
     ),
+    (
+        "Work files…",
+        "Arbeitsdateien…",
+    ),
+    (
+        "Work files",
+        "Arbeitsdateien",
+    ),
+    (
+        "The work files take {size} in all. Tick the films whose files you no longer need.",
+        "Die Arbeitsdateien belegen insgesamt {size}. Markieren Sie die Filme, deren Dateien Sie nicht mehr brauchen.",
+    ),
+    (
+        "Clean up the ticked films",
+        "Markierte Filme aufräumen",
+    ),
+    (
+        "Clean up all",
+        "Alles aufräumen",
+    ),
+    (
+        "Clean up the ticked films?",
+        "Markierte Filme aufräumen?",
+    ),
+    (
+        "Clean up all the work files?",
+        "Alle Arbeitsdateien aufräumen?",
+    ),
+    (
+        "The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched.",
+        "Die Arbeitsdateien lassen sich nicht wiederherstellen: Eine erneute Bearbeitung dieser Filme beginnt ganz von vorn, einschließlich der Stimmtrennung. Die Filme und die gespeicherten Protokolle bleiben unberührt.",
+    ),
+    (
+        "There are no work files.",
+        "Es sind keine Arbeitsdateien vorhanden.",
+    ),
+    (
+        "The work files have been cleaned up.",
+        "Die Arbeitsdateien wurden aufgeräumt.",
+    ),
+    (
+        "being processed: cannot be cleaned up now",
+        "wird gerade bearbeitet: kann jetzt nicht aufgeräumt werden",
+    ),
+    (
+        "voices separated by an earlier version of the program",
+        "Stimmen von einer früheren Version des Programms getrennt",
+    ),
+    (
+        "{state}, film not found",
+        "{state}, Film nicht gefunden",
+    ),
+    (
+        "This film is being processed: its work files cannot be cleaned up now.",
+        "Dieser Film wird gerade bearbeitet: Seine Arbeitsdateien können jetzt nicht aufgeräumt werden.",
+    ),
 ];

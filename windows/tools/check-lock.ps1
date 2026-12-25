@@ -2,7 +2,9 @@
 #
 # check-lock.ps1 - processes a short film with settings of its own, then
 # checks in the window that the film is opened with these settings, locked,
-# and that closing the window offers to delete its work files and does so.
+# that closing the window offers to delete its work files and does so, and
+# that the menu deletes all of them at any time, old ones included, except
+# those of a film being processed.
 # Used by the continuous integration, on an English Windows.
 #
 # Usage: pwsh tools/check-lock.ps1 -App dist\boost-voices\BoostVoices.exe -Film film.mka -Screenshots FOLDER
@@ -51,6 +53,22 @@ function Save-Screen([string] $name) {
 function Check([string] $what, [bool] $ok) {
     if ($ok) { Write-Host "ok: $what" } else { $script:problems += "failed: $what" }
 }
+# The first button of the open dialog, whose name may also be in the window behind.
+function Invoke-Primary {
+    $button = $window.FindFirst($descendants, (New-Condition $A::AutomationIdProperty 'PrimaryButton'))
+    if (-not $button) { throw 'no dialog is open' }
+    Invoke-Button $button
+}
+function Get-Tick($box) { $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState }
+# The menu of the window, then "Work files…".
+function Open-WorkFiles {
+    Invoke-Button (Find $window 'Button' 'Menu')
+    # The open menu can be in a window of its own.
+    $item = try { Find $window 'MenuItem' 'Work files…' } catch { Find ([System.Windows.Automation.AutomationElement]::RootElement) 'MenuItem' 'Work files…' }
+    Invoke-Button $item
+    Find $window 'Text' 'The work files take *' | Out-Null
+    Start-Sleep -Seconds 1
+}
 # The films that have work files, as the engine lists them.
 function Get-WorkFiles { (& $engine work-files | ConvertFrom-Json).films }
 
@@ -67,11 +85,29 @@ if ($LASTEXITCODE -ne 0) { $out | Select-Object -Last 10; Write-Host '::error::t
 $dir = @(Get-WorkFiles)[0].dir
 Check 'the exported film is listed, ready for the clean-up' (@(Get-WorkFiles).Count -eq 1 -and @(Get-WorkFiles)[0].finished)
 
-$process = Start-Process -FilePath $App -ArgumentList "`"$Film`"" -PassThru
-try {
+# Work files of an earlier version, others of a film being processed, and
+# something else that the user put in the work folder.
+$root = Split-Path $dir
+$old = Join-Path $root 'Old film 0123456789abcdef'
+$busy = Join-Path $root 'Busy film 1123456789abcdef'
+$foreign = Join-Path $root 'my photos'
+foreach ($folder in $old, $busy, $foreign) { New-Item -ItemType Directory -Force $folder | Out-Null }
+foreach ($file in "$old\separation.ok", "$busy\centre_44k.f32", "$foreign\photo.jpg") { Set-Content -LiteralPath $file -Value 'x' }
+$held = [System.IO.File]::Open("$busy\in-use.lock", 'OpenOrCreate', 'ReadWrite', 'ReadWrite')
+$held.Lock(0, 1)
+$copy = Join-Path ([System.IO.Path]::GetTempPath()) 'check-lock-copy'
+Copy-Item -LiteralPath $dir -Destination $copy -Recurse
+
+# Opens the program with the film.
+function Open-Window {
+    $script:process = Start-Process -FilePath $App -ArgumentList "`"$Film`"" -PassThru
     for ($i = 0; $i -lt 120 -and $process.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $process.Refresh() }
     if ($process.MainWindowHandle -eq 0) { throw 'the window did not open' }
-    $window = $A::FromHandle($process.MainWindowHandle)
+    $script:window = $A::FromHandle($process.MainWindowHandle)
+}
+
+try {
+    Open-Window
     Find $window 'Text' '*Settings locked: this film keeps*' | Out-Null
     Save-Screen 'lock-main'
     $duck = Find $window 'Slider' 'Reduction during dialogue'
@@ -131,6 +167,26 @@ try {
     Check "the output file takes the format ($name)" ($name -like '*.mp3')
     Check 'the channels stay locked' (-not (Find $window 'ComboBox' 'Channels').Current.IsEnabled)
 
+    # The menu: only the ticked film is cleaned up.
+    Open-WorkFiles
+    $film_box = Find $window 'CheckBox' 'film: *'
+    $old_box = Find $window 'CheckBox' 'Old film: *'
+    $busy_box = Find $window 'CheckBox' 'Busy film: *'
+    Save-Screen 'lock-work-files'
+    Write-Host "listed: $($film_box.Current.Name) / $($old_box.Current.Name) / $($busy_box.Current.Name)"
+    Check 'the work files of an earlier version are listed, not ticked' ($old_box.Current.Name -like '*earlier version*' -and (Get-Tick $old_box) -eq 'Off')
+    Check 'a film being processed cannot be ticked' (-not $busy_box.Current.IsEnabled)
+    foreach ($box in $film_box, $old_box) { $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+    Invoke-Button (Find $window 'Button' 'Clean up the ticked films')
+    Find $window 'Text' 'Clean up the ticked films[?]' | Out-Null
+    Start-Sleep -Seconds 1
+    Save-Screen 'lock-work-files-confirm'
+    Invoke-Primary
+    Invoke-Button (Find $window 'Button' 'OK')
+    Start-Sleep -Seconds 1
+    Check 'only the ticked film is cleaned up' (-not (Test-Path -LiteralPath $old) -and (Test-Path -LiteralPath $dir) -and (Test-Path -LiteralPath $busy))
+    Check 'the film of the window stays locked' (-not (Find $window 'Slider' 'Reduction during dialogue').Current.IsEnabled)
+
     # Closing: the clean-up is offered, the exported film already ticked.
     $process.CloseMainWindow() | Out-Null
     $box = Find $window 'CheckBox' 'film: *'
@@ -149,13 +205,33 @@ try {
     # The settings of the film were not saved as those of the user.
     $saved = (& $engine info | ConvertFrom-Json).settings
     Check "the user's own settings are kept" ($saved.duck_db -ne -7 -and $saved.sound_format -eq 'Mp3' -and $saved.comp_ratio -ne 4.5)
+
+    # The menu again: everything is cleaned up, except the film being processed.
+    Copy-Item -LiteralPath $copy -Destination $dir -Recurse
+    Open-Window
+    Find $window 'Text' '*Settings locked: this film keeps*' | Out-Null
+    Open-WorkFiles
+    Invoke-Button (Find $window 'Button' 'Clean up all')
+    Find $window 'Text' 'Clean up all the work files[?]' | Out-Null
+    Start-Sleep -Seconds 1
+    Invoke-Primary
+    Invoke-Button (Find $window 'Button' 'OK')
+    Start-Sleep -Seconds 1
+    Save-Screen 'lock-all-cleaned'
+    Check 'everything is cleaned up, except the film being processed' (-not (Test-Path -LiteralPath $dir) -and (Test-Path -LiteralPath "$busy\centre_44k.f32"))
+    Check 'the status line follows' (@($window.FindAll($descendants, (OfType 'Text')) | Where-Object { $_.Current.Name -like 'Separation done*' }).Count -eq 0)
+    Check 'the other files of the folder stay' (Test-Path -LiteralPath "$foreign\photo.jpg")
+    $duck = Find $window 'Slider' 'Reduction during dialogue'
+    Check 'the settings of the film stay, unlocked' ((Get-Value $duck) -eq -7 -and $duck.Current.IsEnabled)
 }
 catch {
     Save-Screen 'lock-failure'
     $problems += "$_"
 }
 finally {
-    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    if ($process) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+    $held.Dispose()
+    Remove-Item -LiteralPath $copy, $busy, $foreign -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ($problems) {

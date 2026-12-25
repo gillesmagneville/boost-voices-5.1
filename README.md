@@ -192,7 +192,7 @@ The model comes in two precisions, fp32 and fp16, which sound the same. Recent c
 2. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<film>-voice-test-<length>`.
 3. **Start the export**: the AI first separates the voices, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). The new file is then created next to the original. The settings are locked from the start, so that the whole film gets the same ones. A stopped export resumes the separation where it was.
 
-The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*, which also unlocks the settings, or accept the clean-up offered when closing. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
+The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*, which also unlocks the settings, or accept the clean-up offered when closing. ☰ › *Work files…* deletes all of them at any time, old ones included. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
 
 ## Local processing and privacy
 

@@ -273,6 +273,7 @@ fn cli(args: Vec<String>) -> Result<()> {
     // An excerpt needs only its own stretch of the film to be separated.
     let whole = preview.is_none() && excerpt.is_none();
     let len = job.settings.excerpt_seconds as f64;
+    let _in_use = work::hold(&job);
     if whole {
         pipeline::check_format(&job)?;
         pipeline::extract_centre(&job, &progress)?;

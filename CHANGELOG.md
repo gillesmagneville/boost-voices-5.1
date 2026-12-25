@@ -23,6 +23,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **The format is tried before the voice separation**: if the film does not fit in it, the program says so at once and advises MKV.
 - **Names and languages of the tracks**: the “Track names…” button opens a window to change the name and the language of each track of the output file (picture, new track, original audio tracks, subtitles), or to remove a useless name. The original film is not changed. The names can still be changed when the settings are locked, without separating the voices again, and are kept with the work files of the film. The window warns when the chosen format does not keep them well. On the Linux command line: `--track-name` and `--track-language`.
 - **Clean-up offered when closing**: if work files are left, a window lists the films, with the space they take and how far their processing got. Films already exported are ticked in advance.
+- **All the work files can be cleaned up at any time**: ☰ › “Work files…” lists every film that still has some, including those of earlier versions and of films moved or deleted, and cleans up the ticked films or all of them, after a confirmation. A film being processed cannot be cleaned up. When the work folder has been changed, the original one is listed too, also when closing.
 
 ### Changed
 

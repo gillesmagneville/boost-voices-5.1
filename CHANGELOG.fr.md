@@ -23,6 +23,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
 - **Noms et langues des pistes** : le bouton « Noms des pistes… » ouvre une fenêtre pour changer le nom et la langue de chaque piste du fichier produit (image, nouvelle piste, pistes son d'origine, sous-titres), ou effacer un nom inutile. Le film d'origine n'est pas modifié. Les noms restent modifiables quand les réglages sont verrouillés, sans refaire la séparation, et sont gardés avec les fichiers de travail du film. La fenêtre prévient si le format choisi les garde mal. En ligne de commande sous Linux : `--track-name` et `--track-language`.
 - **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
+- **Tous les fichiers de travail peuvent être nettoyés à tout moment** : ☰ › « Fichiers de travail… » liste tous les films qui en ont encore, y compris ceux des versions précédentes et des films déplacés ou supprimés, et nettoie les films cochés ou tous, après confirmation. Un film en cours de traitement ne peut pas être nettoyé. Si le dossier de travail a été changé, celui d'origine est listé aussi, également à la fermeture.
 
 ### Modifié
 
