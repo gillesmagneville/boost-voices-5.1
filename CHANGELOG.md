@@ -19,7 +19,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 ### Changed
 
 - **One film, one set of settings**: as soon as the full processing begins, all the settings are locked, on Windows as on Linux, and stay so until the work files are cleaned up. When the same film is opened again, the window brings back the settings its processing began with. On Windows, they could still be changed during the processing. Listening to an excerpt locks nothing.
-- **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, and over greyed-out controls too.
+- **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, over the handle of the sliders, and over greyed-out controls too.
 - **Wider advanced settings window**, with the settings grouped by theme. On Windows, its content was cut on the right.
 
 ### Fixed

@@ -105,8 +105,13 @@ try {
         }
         if ($box.Right -gt $bounds.Right) { $problems += "$($setting[1]): cut on the right" }
         $y = [int]($box.Top + $box.Height / 2)
-        # Over the label, then over the control itself.
-        foreach ($place in @(@('label', [int]($bounds.Left + 30)), @('control', [int]($box.Left + $box.Width / 2)))) {
+        # Over the label, then over the control itself: its thumb for a slider.
+        $x = $box.Left + $box.Width / 2
+        if ($setting[0] -eq 'Slider') {
+            $range = $element.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).Current
+            $x = $box.Left + 10 + ($box.Width - 20) * ($range.Value - $range.Minimum) / ($range.Maximum - $range.Minimum)
+        }
+        foreach ($place in @(@('label', [int]($bounds.Left + 30)), @('control', [int]$x))) {
             Move-Mouse ([int]$bounds.Left + 5) ([int]$bounds.Top - 40)
             Start-Sleep -Milliseconds 700
             # A few small moves, like a hand on the mouse: Windows sometimes
