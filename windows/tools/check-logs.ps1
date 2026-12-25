@@ -110,7 +110,12 @@ try {
     Start-Sleep -Seconds 2
     Check 'the ticked log is deleted' ((Get-Logs).Count -eq 0)
     Find $saved 'Text' 'No saved log.' | Out-Null
-    Invoke-Button ((Find $saved 'Button' 'Close'))
+    # Not the button of the title bar, which has the same name.
+    $close = $saved.FindAll($descendants, (OfType 'Button')) | Where-Object { $_.Current.Name -eq 'Close' -and $_.Current.ClassName -eq 'Button' } | Select-Object -First 1
+    Invoke-Button $close
+    Start-Sleep -Seconds 2
+    $still = $A::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Condition $A::NameProperty 'Saved logs'))
+    Check 'the window of the saved logs closes alone' (-not $still -and -not $process.HasExited)
 
     # Nothing new in the log: closing only offers the clean-up.
     $process.CloseMainWindow() | Out-Null

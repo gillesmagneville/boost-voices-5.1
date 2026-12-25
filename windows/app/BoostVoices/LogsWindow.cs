@@ -65,7 +65,9 @@ public sealed class LogsWindow : Window
         _copy.Content = _t.T("Copy the log");
         _copy.Click += (_, _) => Ui.CopyText(_text.Text);
         var close = new Button { Content = _t.T("Close") };
-        close.Click += (_, _) => Close();
+        // Once the click is over: a window closed during it takes its button away
+        // from the screen readers that pressed it, which get an error.
+        close.Click += (_, _) => DispatcherQueue.TryEnqueue(Close);
         var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         left.Children.Add(_delete);
         left.Children.Add(_deleteAll);
