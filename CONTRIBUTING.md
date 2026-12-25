@@ -53,17 +53,20 @@ The maintainer works as for Planche-Contact:
 - The workflow builds and tests every pull request, for both systems. A change that alters what the user sees adds its lines to the `[Unreleased]` section of `CHANGELOG.md` and `CHANGELOG.fr.md`, saying which system it concerns when it is only one.
 - Versions follow SemVer and are **shared by Linux and Windows**: patch (`1.3.0` → `1.3.1`) for fixes, minor (`1.4.0`) as soon as there is a new feature, major for an incompatible change. A fix that concerns one system only still makes a release of both.
 - A change to the audio processing is made once, in the same pull request, in `linux/src/` and `windows/engine/src/` (the CI checks that the shared modules are identical: `tools/check-shared-code.sh`).
-- An AI assistant (Claude) works the same way: it opens the pull request, never merges it, and never publishes a release.
+- An AI assistant (Claude) works the same way: it opens the pull request, never merges it, and therefore never publishes a release.
 
 ## Publishing a release
 
 1. On a `release/X.Y.Z` branch, set the version everywhere it is written: `tools/set-version.sh X.Y.Z`. It also turns the `[Unreleased]` (`[Non publié]`) section into the section of the release, dated today, and opens a new empty one above it.
 2. Check the notes that will be published, `tools/release-notes.sh X.Y.Z` (it fails if a section is missing or empty), and `tools/set-version.sh --check`.
-3. Open the pull request `release: X.Y.Z`; the maintainer merges it.
-4. On `main`, the workflow builds and tests everything, then prepares one **draft** release `vX.Y.Z` with the `.deb`, the AppImage, the Windows installer, their `.sha256` and the notes (English, then French).
-5. The maintainer reviews the draft on the Releases page, tries it, then **publishes** it: this creates the tag `vX.Y.Z` on the commit that was built, and starts no new build. Do not push the tag yourself.
+3. Open the pull request, titled exactly `release: X.Y.Z`. Merging it publishes the release: the maintainer merges it when the version is ready.
+4. On `main`, the workflow builds and tests everything again. If all of it succeeds, on Linux and Windows, it **publishes** the release `vX.Y.Z` with the `.deb`, the AppImage, the Windows installer, the portable zip, their `.sha256` and the notes (English, then French). This creates the tag `vX.Y.Z` on the commit that was built, and starts no new build. Do not push the tag yourself.
 
-As long as the draft is not published, each new push to `main` replaces it with the latest build. A published release is never changed by the workflow. The workflow fails if `VERSION`, `linux/Cargo.toml`, `linux/Cargo.lock`, `windows/engine/Cargo.toml`, `windows/Cargo.lock`, the READMEs and the AppStream metadata disagree, or if a CHANGELOG lacks the section of `VERSION`.
+An ordinary merge publishes nothing. If a job fails, nothing is published: after a passing failure (network…), use *Re-run failed jobs* on that run; otherwise, fix the problem and prepare the next version.
+
+**If a published release is defective**, delete it on the Releases page and report the problem. Nothing publishes it again, unless its workflow run is re-run by hand. The fix is released under a new number, never the same one: some users may already have the defective files, and the tag stays on the old commit.
+
+A published release is never changed by the workflow. The workflow fails if `VERSION`, `linux/Cargo.toml`, `linux/Cargo.lock`, `windows/engine/Cargo.toml`, `windows/Cargo.lock`, the READMEs and the AppStream metadata disagree, if a CHANGELOG lacks the section of `VERSION`, or if the title of the release pull request does not name `VERSION`.
 
 The version is only set by `tools/set-version.sh`. For a local Linux package, use `linux/build-deb.sh --no-version-change` (its version questions change `VERSION` alone, which the workflow then refuses).
 
