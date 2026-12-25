@@ -125,7 +125,7 @@
 <tr><td><strong>Conservar las pistas de audio originales</strong></td><td>Copia también las pistas de audio de la película, después de la nueva (no predeterminadas). Activado por defecto.</td></tr>
 <tr><td><strong>Mostrar por defecto los subtítulos forzados</strong></td><td>Si la película tiene subtítulos forzados (los que solo traducen los diálogos en otro idioma) en el idioma de la interfaz, pasan a ser la primera pista de subtítulos, marcada como «por defecto» y «forzados»: los reproductores los muestran solos. Se reconocen por su marca en el archivo o por su título («Forzados», «Forced»…). Activado por defecto. A la derecha se indica la pista encontrada. Desactivado (en gris) si la película no tiene subtítulos forzados en ese idioma o si el archivo es una banda sonora sin vídeo; los subtítulos se copian entonces sin cambios.</td></tr>
 <tr><td><strong>Conservar los demás subtítulos</strong></td><td>Copia también las demás pistas de subtítulos, después de los forzados. Activado por defecto. Sin marcar, solo quedan los subtítulos forzados en el archivo de salida. En gris en los mismos casos y si la casilla anterior está sin marcar.</td></tr>
-<tr><td><strong>Fragmento a partir de</strong> / <strong>Escuchar 30 s</strong></td><td>Ver §3.4.</td></tr>
+<tr><td><strong>Fragmento a partir de</strong> / <strong>Duración (s)</strong> / <strong>Escuchar el fragmento</strong> / <strong>Exportar el fragmento</strong></td><td>Ver §3.4.</td></tr>
 </table>
 
 <p>Los botones:</p>
@@ -137,7 +137,7 @@
 <tr><td><strong>Ajustes avanzados…</strong></td><td>Ver §3.3.</td></tr>
 <tr><td><strong>Guardar por defecto</strong></td><td>Guarda los ajustes actuales, incluidos los avanzados, como <strong>sus ajustes por defecto</strong>: la aplicación se inicia siempre con ellos, y un cambio hecho para una película solo dura hasta cerrarla. Mientras no haya ninguno guardado, se inicia con los últimos ajustes usados.</td></tr>
 <tr><td><strong>Restablecer</strong></td><td>Devuelve todos los ajustes a su valor por defecto. Si ha guardado los suyos, una ventana pide elegir entre <strong>Mis ajustes</strong> y <strong>Ajustes originales</strong>. Se conservan las Preferencias y la carpeta de trabajo.</td></tr>
-<tr><td><strong>Mostrar el resultado</strong></td><td>Abre la carpeta del archivo de salida.</td></tr>
+<tr><td><strong>Mostrar el resultado</strong></td><td>Abre la carpeta del último archivo escrito: la película exportada o un fragmento exportado (§3.4).</td></tr>
 <tr><td><strong>Limpiar</strong></td><td>Elimina los archivos de trabajo de esta película (unos 5 GB para 2 horas). Hágalo cuando el resultado le convenga, o para cambiar un ajuste: los ajustes se desbloquean (§3.7), y volver a procesar la película empieza desde el principio, incluida la separación. Un mensaje confirma la limpieza, con el nombre de la película.</td></tr>
 <tr><td><strong>Salir</strong></td><td>Cierra la aplicación. Los ajustes se guardan. Si hay un procesamiento en curso, una pregunta pide primero si se debe <strong>continuar el procesamiento</strong> o <strong>salir</strong> (una separación interrumpida se reanuda donde se quedó). Si quedan archivos de trabajo, una ventana propone después limpiarlos: muestra las películas, con el espacio que ocupan y el estado de su procesamiento. Las películas ya exportadas, o de las que solo ha escuchado fragmentos, están marcadas de antemano; las demás no, porque limpiarlas obligaría a empezar de nuevo. Elija <strong>Limpiar y salir</strong>, <strong>Salir sin limpiar</strong> o <strong>Cancelar</strong>. Sus películas exportadas nunca se borran.</td></tr>
 </table>
@@ -178,9 +178,10 @@
 <tr><td><strong>El ambiente baja aunque nadie hable</strong></td><td>Suba el <strong>Umbral de detección de la voz</strong> (−30 dB).</td></tr>
 </table>
 
-<h3>3.4 Escuchar un fragmento antes de exportar</h3>
-<p>Elija un momento de la película con el control <strong>Fragmento a partir de</strong> y haga clic en <strong>Escuchar 30 s</strong>: se procesan 30 segundos con los ajustes actuales y luego se reproducen. <strong>▶ Original</strong> y <strong>▶ Procesado</strong> permiten comparar, <strong>■</strong> detiene la reproducción. Antes de empezar a procesar la película, cambie los ajustes y vuelva a escuchar tantas veces como quiera: un fragmento no bloquea nada (§3.7). Antes de «Preparar», la película entera aún no está separada: solo se separan los 30 segundos elegidos (con unos segundos alrededor), lo que tarda alrededor de un minuto en una tarjeta gráfica y unos minutos en el procesador. El nivel de la voz se mide entonces solo en este fragmento, por lo que la exportación puede sonar muy ligeramente distinta. Volver a escuchar en el mismo lugar reutiliza esta separación.</p>
+<h3>3.4 Escuchar o exportar un fragmento antes de procesarlo todo</h3>
+<p>Elija un momento de la película con el control <strong>Fragmento a partir de</strong> y su duración, de 5 a 600 segundos (30 por defecto), y haga clic en <strong>Escuchar el fragmento</strong>: se procesa con los ajustes actuales y luego se reproduce. Con imagen, el fragmento puede empezar unos segundos antes del momento elegido, porque una película solo se puede cortar en ciertas imágenes. <strong>▶ Original</strong> y <strong>▶ Procesado</strong> permiten comparar, <strong>■</strong> detiene la reproducción. Antes de empezar a procesar la película, cambie los ajustes y vuelva a escuchar tantas veces como quiera: un fragmento no bloquea nada (§3.7). Antes de «Preparar», la película entera aún no está separada: solo se separa el fragmento elegido (con unos segundos alrededor), lo que tarda, para 30 segundos, alrededor de un minuto en una tarjeta gráfica y unos minutos en el procesador, y más para un fragmento más largo. El nivel de la voz se mide entonces solo en este fragmento, por lo que la exportación puede sonar muy ligeramente distinta. Volver a escuchar en el mismo lugar reutiliza esta separación.</p>
 <p>El fragmento se reproduce con su tarjeta de sonido (mezclado en estéreo si solo tiene dos canales): sirve para juzgar el equilibrio entre voz y ambiente; el resultado exacto se juzga en su equipo 5.1 con el archivo exportado.</p>
+<p><strong>Exportar el fragmento</strong> escribe ese pasaje en un archivo, como la exportación lo haría con la película entera (imagen, pista nueva, pistas originales y subtítulos según sus ajustes): así puede probarlo en su televisor o su amplificador antes de iniciar el procesamiento completo. El archivo se llama <code>&lt;nombre de la película&gt;-prueba-voces-&lt;duración&gt;</code>, por ejemplo <code>Mi película-prueba-voces-30s.mkv</code> o <code>Mi película-prueba-voces-1min30s.mkv</code>, y se guarda en la carpeta del archivo de salida. Un fragmento ya exportado nunca se reemplaza: el siguiente lleva «(2)», luego «(3)», lo que permite comparar varios ajustes. <strong>Mostrar el resultado</strong> abre su carpeta.</p>
 
 <h3>3.5 Registro</h3>
 <p>El registro, en la parte inferior de la ventana, indica la hora de cada mensaje, el inicio (▶) y la duración (✔) de cada paso, el dispositivo usado para la separación (tarjeta gráfica o procesador) y, durante la separación, el <strong>tiempo de cálculo por bloque de 6 segundos</strong>. Se desplaza solo mientras usted está al final; si sube para leer, deja de moverse. El texto se puede seleccionar y copiar (Ctrl+C), y el botón <strong>Copiar el registro</strong> copia todo el registro al portapapeles, por ejemplo para informar de un problema. La barra de progreso indica el tiempo transcurrido del paso y, para la separación, el tiempo restante estimado.</p>
@@ -195,7 +196,7 @@
 <h3>3.7 Ajustes bloqueados durante el procesamiento de una película</h3>
 <p>Una película se procesa de principio a fin con los mismos ajustes, para que el sonido sea homogéneo. En cuanto hace clic en «Preparar» o «Iniciar la exportación», todos los ajustes aparecen por eso en gris, incluidos los ajustes avanzados y la precisión de cálculo, y un mensaje 🔒 indica el motivo.</p>
 <p>Siguen bloqueados después del procesamiento, y también si cierra el programa y lo vuelve a abrir: al elegir de nuevo esa película, la ventana muestra los ajustes del inicio de su procesamiento, aunque entretanto haya usado otros para otra película. Puede seguir reanudando el procesamiento, escuchando fragmentos, eligiendo el archivo de salida y exportando.</p>
-<p><strong>Para cambiar un ajuste</strong>, haga clic en <strong>Limpiar</strong>: se borran los archivos de trabajo de esa película y los ajustes se pueden volver a cambiar, conservando sus valores. El procesamiento empieza entonces desde el principio, incluida la separación de voces. Por eso conviene comprobar los ajustes con fragmentos antes de iniciar el procesamiento: «Escuchar 30 s» no bloquea nada.</p>
+<p><strong>Para cambiar un ajuste</strong>, haga clic en <strong>Limpiar</strong>: se borran los archivos de trabajo de esa película y los ajustes se pueden volver a cambiar, conservando sus valores. El procesamiento empieza entonces desde el principio, incluida la separación de voces. Por eso conviene comprobar los ajustes con fragmentos antes de iniciar el procesamiento: «Escuchar el fragmento» no bloquea nada.</p>
 <p>Una película preparada con una versión anterior del programa solo se bloquea a partir del siguiente «Preparar» o «Iniciar la exportación»: sus ajustes iniciales no se habían conservado.</p>
 
 <h2>4. El procesamiento en detalle</h2>
@@ -243,7 +244,8 @@
 <pre><code>boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--ambiance dB]
              [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
              [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
-             [--preview SEGUNDOS] [--language en|fr|de|es]
+             [--preview SEGUNDOS] [--export-excerpt SEGUNDOS]
+             [--excerpt-length SEGUNDOS] [--language en|fr|de|es]
              [--model bandit.onnx] [--work CARPETA]</code></pre>
 <table>
 <tr><th>Opción</th><th>Descripción</th></tr>
@@ -256,7 +258,9 @@
 <tr><td><code>--subtitles</code></td><td>forced (por defecto: subtítulos forzados primero y mostrados por defecto, los demás se conservan), forced-only (los demás se eliminan) o unchanged (copiados sin cambios).</td></tr>
 <tr><td><code>--cpu</code></td><td>No usa la tarjeta gráfica.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (por defecto: prueba de velocidad en la tarjeta gráfica), fp32, fp16 o fp16-gru32.</td></tr>
-<tr><td><code>--preview S</code></td><td>Solo genera un fragmento de 30 s a partir de S segundos (dos archivos WAV: original y procesado).</td></tr>
+<tr><td><code>--preview S</code></td><td>Solo genera un fragmento a partir de S segundos, para escucharlo (dos archivos WAV: original y procesado).</td></tr>
+<tr><td><code>--export-excerpt S</code></td><td>Solo exporta un fragmento a partir de S segundos, en <code>&lt;película&gt;-prueba-voces-&lt;duración&gt;</code> (§3.4).</td></tr>
+<tr><td><code>--excerpt-length S</code></td><td>Duración del fragmento en segundos, para las dos opciones anteriores (30 por defecto).</td></tr>
 <tr><td><code>--language</code></td><td>Idioma de los mensajes (por defecto: idioma del sistema).</td></tr>
 <tr><td><code>--model</code>, <code>--work</code></td><td>Modelo y carpeta de trabajo.</td></tr>
 </table>

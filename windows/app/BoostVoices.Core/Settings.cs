@@ -79,7 +79,7 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// </summary>
     public void Reset(bool mine = false)
     {
-        var keep = new[] { "language", "theme", "precision", "work_dir" };
+        var keep = new[] { "language", "theme", "precision", "work_dir", "excerpt_seconds" };
         var fresh = (JsonObject)(mine && UserDefaults is not null ? UserDefaults : Defaults).DeepClone();
         foreach (var name in keep)
         {
@@ -118,12 +118,12 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     }
 
     /// <summary>Changes a preference, which does not depend on the film.</summary>
-    public void SetPreference(string name, string value)
+    public void SetPreference(string name, JsonNode value)
     {
         Values[name] = value;
         if (_own is not null)
         {
-            _own[name] = value;
+            _own[name] = value.DeepClone();
         }
     }
 

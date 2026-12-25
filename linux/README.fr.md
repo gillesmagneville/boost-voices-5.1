@@ -36,7 +36,8 @@ Le modèle est fourni en fp32 et en fp16. En mode automatique (par défaut, *☰
 ```
 boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance -12] [--overlap 4]
              [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
-             [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--language en|fr|de|es]
+             [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES]
+             [--export-excerpt SECONDES] [--excerpt-length SECONDES] [--language en|fr|de|es]
 boost-voices [FILM]          # ouvre la fenêtre, sur ce film
 boost-voices --version
 ```

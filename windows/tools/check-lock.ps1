@@ -84,7 +84,7 @@ try {
         Check "$name is locked" (-not (Find $window 'Slider' $name).Current.IsEnabled)
     }
     foreach ($name in 'Save as default', 'Reset') { Check "$name is locked" (-not (Find $window 'Button' $name).Current.IsEnabled) }
-    foreach ($name in 'Start the export', 'Clean up', 'Listen to 30 s') { Check "$name can be used" (Find $window 'Button' $name).Current.IsEnabled }
+    foreach ($name in 'Start the export', 'Clean up', 'Listen to the excerpt', 'Export the excerpt') { Check "$name can be used" (Find $window 'Button' $name).Current.IsEnabled }
 
     Invoke-Button (Find $window 'Button' 'Advanced settings…')
     $ratio = Find $window 'Slider' 'Compression ratio'

@@ -90,10 +90,12 @@ settings.SetNumber("ambiance_db", -9);
 settings.Lock(new JsonObject { ["ambiance_db"] = -20.0 });
 settings.Lock(new JsonObject { ["ambiance_db"] = -21.0 });
 settings.SetPreference("theme", "dark");
+settings.SetPreference("excerpt_seconds", 45.0);
 Check("the settings of a film are not saved", settings.Locked && settings.Number("ambiance_db") == -21 && settings.Save()
     && JsonNode.Parse(File.ReadAllText(file))!["ambiance_db"]!.GetValue<double>() == -9);
 settings.Unlock();
 Check("the user's own settings come back", !settings.Locked && settings.Number("ambiance_db") == -9 && settings.Text("theme") == "dark");
+Check("the length of the excerpt is not locked", settings.Number("excerpt_seconds") == 45);
 settings.Lock(new JsonObject { ["ambiance_db"] = -20.0 });
 settings.Unlock(keepFilm: true);
 Check("a clean-up keeps the settings of the film", !settings.Locked && settings.Number("ambiance_db") == -20);

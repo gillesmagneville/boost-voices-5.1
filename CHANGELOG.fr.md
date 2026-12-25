@@ -13,6 +13,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Dossier de travail choisi dans une fenêtre** : dans les réglages avancés, le bouton « Choisir… » ouvre une boîte de choix de dossier, sans chemin à taper, et « Dossier par défaut » revient au dossier d'origine.
 - **Chemin du modèle de séparation** affiché dans les réglages avancés, en lecture seule.
 - **Manuels** : chaque réglage est expliqué en détail (à quoi il sert, effet quand on l'augmente ou le baisse, valeur d'origine), avec un petit lexique et un tableau « Quel réglage changer ? ».
+- **Durée de l'extrait de test** : elle se choisit dans la fenêtre, de 5 à 600 secondes (30 par défaut, gardée pour la fois suivante). En ligne de commande sous Linux : `--excerpt-length`.
+- **Exporter l'extrait** : écrit l'extrait dans un fichier nommé `<film>-test-voix-<durée>`, comme l'export le ferait pour le film entier, pour essayer les réglages sur votre téléviseur ou votre ampli avant le traitement complet. Un extrait précédent n'est jamais remplacé. En ligne de commande sous Linux : `--export-excerpt`.
 - **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
 
 ### Modifié

@@ -95,7 +95,7 @@ Film.mkv (5.1, stereo or mono soundtrack)
         ▼
   Boost voices 5.1
         │
-        ├──► Listen to 30 s: Original / Processed, adjust, listen again
+        ├──► Listen to an excerpt: Original / Processed, adjust, listen again
         │
         ├──► Prepare: the AI separates the voice (once per film)
         │
@@ -120,7 +120,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 
 - **The voice is separated, not just boosted**: music and effects are taken out of the Centre before the voice is processed, so raising the voice does not raise what covers it.
 - **Ducking only while someone speaks**: the other channels are lowered during dialogue and come back between lines; action scenes keep their power.
-- **Every level is yours**: the final level of each of the six channels is applied after all the effects, and a 30-second excerpt lets you compare before exporting the whole film.
+- **Every level is yours**: the final level of each of the six channels is applied after all the effects, and an excerpt, of the length you choose, lets you compare before exporting the whole film.
 - **Nothing is lost**: a new track is added; the picture, the original tracks, subtitles and chapters are copied untouched.
 - **Old films too**: stereo or mono tracks become a pseudo 5.1 with the voice in the Centre.
 - **Runs on your computer**: no account, no upload, no subscription; the graphics card is used when there is one.
@@ -138,10 +138,10 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 
 ## Features
 
-- **Everything is adjustable** in the window, and a **30-second excerpt** can be compared (*Original* / *Processed*) before exporting the whole film.
+- **Everything is adjustable** in the window, and an **excerpt of the length you choose** can be compared (*Original* / *Processed*), or exported to try it on your television, before processing the whole film.
 - **AC3** (plays everywhere), **E-AC3** or **FLAC** output, at the bit rate of the original track by default, or at 640 or 448 kb/s.
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
-- **The separation is done once per film** and resumes where it stopped if interrupted; the settings can then be changed and the film exported again in a few minutes.
+- **The separation is done once per film** and resumes where it stopped if interrupted; one film keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
 - **Clear log**: time of each line, duration of each step, copy button.
 - **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
 - **Full manual** in the four languages (*Help* tab).
@@ -170,7 +170,7 @@ The model comes in two precisions, fp32 and fp16, which sound the same. Recent c
 ## Using it
 
 1. **Choose the film**, then the soundtrack to process (5.1, stereo or mono).
-2. **Listen to 30 s** at the chosen place, compare *Original* and *Processed*, adjust, listen again.
+2. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<film>-voice-test-<length>`.
 3. **Prepare** (optional, the export does it if needed): voice separation by the AI, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). From then on the settings are locked, so that the whole film gets the same ones.
 4. **Export**: the new file is created next to the original.
 

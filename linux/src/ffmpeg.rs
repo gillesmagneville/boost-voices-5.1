@@ -346,6 +346,93 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
     Ok(info)
 }
 
+/// Where a stretch of the film copied without re-encoding can start.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cut {
+    /// Time in the film, in seconds.
+    pub start: f64,
+    /// Added to `start` to make ffmpeg seek there (see `cut_before`).
+    pub lead: f64,
+}
+
+#[derive(Deserialize)]
+struct CutOut {
+    #[serde(default)]
+    packets: Vec<CutPacket>,
+    format: Option<CutFormat>,
+}
+#[derive(Deserialize)]
+struct CutPacket {
+    pts_time: Option<String>,
+    #[serde(default)]
+    flags: String,
+}
+#[derive(Deserialize)]
+struct CutFormat {
+    start_time: Option<String>,
+    #[serde(default)]
+    format_name: String,
+}
+
+/// The last complete picture (key frame) at or before `at`: a copied video
+/// can only start there. `at` itself when none is found.
+pub fn cut_before(input: &Path, at: f64) -> Cut {
+    let read = |options: &[&str]| -> Option<CutOut> {
+        let out = command("ffprobe")
+            .args(["-v", "error", "-of", "json"])
+            .args(options)
+            .arg(input)
+            .output()
+            .ok()?;
+        serde_json::from_slice(&out.stdout).ok()
+    };
+    let format = read(&["-show_entries", "format=start_time,format_name"]).and_then(|o| o.format);
+    let (origin, name) = format
+        .map(|f| {
+            let origin = f.start_time.and_then(|t| t.parse().ok()).unwrap_or(0.0);
+            (origin, f.format_name)
+        })
+        .unwrap_or_default();
+    // The times of the packets count from the origin of the file. The
+    // reading starts at the key frame before the interval: 12 s are enough.
+    let packets = read(&[
+        "-select_streams",
+        "V:0",
+        "-read_intervals",
+        &format!(
+            "{:.3}%{:.3}",
+            (origin + at - 12.0).max(origin),
+            origin + at + 0.5
+        ),
+        "-show_entries",
+        "packet=pts_time,flags",
+    ])
+    .map(|o| o.packets)
+    .unwrap_or_default();
+    let start = packets
+        .iter()
+        .filter(|p| p.flags.starts_with('K'))
+        .filter_map(|p| p.pts_time.as_deref()?.parse::<f64>().ok())
+        .map(|t| (t - origin).max(0.0))
+        .filter(|&t| t <= at + 0.001)
+        .fold(None, |a: Option<f64>, t| Some(a.map_or(t, |a| a.max(t))));
+    // Most formats have an index, and ffmpeg takes the key frame before the
+    // time asked, itself moved back a little when the video has B-frames:
+    // ask slightly later. MPEG files have none, and the copy starts at the
+    // key frame that follows: ask slightly earlier.
+    let lead: f64 = if name.contains("mpeg") { -0.5 } else { 0.15 };
+    match start {
+        Some(start) => Cut {
+            start,
+            lead: lead.max(-start),
+        },
+        None => Cut {
+            start: at,
+            lead: 0.0,
+        },
+    }
+}
+
 /// Runs ffmpeg with `-progress`, reporting progress over `duration` seconds.
 pub fn run(args: &[String], duration: f64, progress: &Progress, label: &str) -> Result<String> {
     if std::env::var_os("BOOST_VOICES_DEBUG").is_some() {

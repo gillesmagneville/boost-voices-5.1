@@ -43,7 +43,10 @@ public sealed partial class MainWindow : Window
     private string _lastDefaultOutput = "";
     private (string Original, string Processed)? _excerpt;
 
-    // The task in progress (prepare, preview, export, clean) and the excerpt player.
+    // The last file written for this film, an excerpt or the whole film.
+    private string? _written;
+
+    // The task in progress (prepare, preview, export-excerpt, export, clean) and the excerpt player.
     private EngineRun? _run;
     private string _runCommand = "";
     private Process? _player;
@@ -86,7 +89,14 @@ public sealed partial class MainWindow : Window
 
     private readonly Slider _excerptStart = new() { Minimum = 0, Maximum = 1, StepFrequency = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock _excerptTime = Ui.Text("0:00:00", wrap: false);
+    private readonly NumberBox _excerptLength = new()
+    {
+        Minimum = 5, Maximum = 600, SmallChange = 5, LargeChange = 30, Value = 30, MinWidth = 90,
+        SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+        ValidationMode = NumberBoxValidationMode.InvalidInputOverwritten,
+    };
     private readonly Button _listen = new();
+    private readonly Button _exportExcerpt = new();
     private readonly Button _playOriginal = new() { IsEnabled = false };
     private readonly Button _playProcessed = new() { IsEnabled = false };
     private readonly Button _stopPlaying = new() { Content = "■" };
@@ -159,6 +169,7 @@ public sealed partial class MainWindow : Window
         Content = BuildFrame();
         ApplyTheme(_settings.Text("theme"));
         LoadControls();
+        _excerptLength.Value = Math.Clamp(_settings.Number("excerpt_seconds"), _excerptLength.Minimum, _excerptLength.Maximum);
         UpdateButtons();
         if (_info?.ModelNote is { } modelNote)
         {
@@ -461,7 +472,7 @@ public sealed partial class MainWindow : Window
         SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS",
             tip: _t.T("Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips."));
 
-        _inputs.AddRange([_film, chooseFilm, _track, _output, chooseOutput, _excerptStart]);
+        _inputs.AddRange([_film, chooseFilm, _track, _output, chooseOutput, _excerptStart, _excerptLength]);
         _tunables.AddRange([_eq, _voiceProcessing, _duck, _codec, _quality, _gpu, _keepOriginal, saveDefaults, reset]);
         _tunables.AddRange(_sliders.Values);
         _tunables.AddRange(_finalLevels);
@@ -514,13 +525,28 @@ public sealed partial class MainWindow : Window
         subtitles.Children.Add(_subtitlesNote);
         form.Children.Add(subtitles);
 
-        // The 30-second excerpt.
-        var excerpt = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto);
-        Ui.Rows(excerpt, 1);
+        // The excerpt: where and how long, then what to do with it.
+        var excerpt = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, GridLength.Auto);
+        Ui.Rows(excerpt, 2);
         _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
-        _listen.Content = _t.T("Listen to 30 s");
-        ToolTipService.SetToolTip(_listen, _t.T("Renders a 30-second excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute)."));
+        _listen.Content = _t.T("Listen to the excerpt");
+        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds)."));
         _listen.Click += (_, _) => StartTask("preview");
+        _exportExcerpt.Content = _t.T("Export the excerpt");
+        _exportExcerpt.Click += async (_, _) => await StartExportAsync("export-excerpt");
+        Tip(_t.T("Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced."), _exportExcerpt);
+        var lengthLabel = Ui.Text(_t.T("Length (s):"), wrap: false);
+        AutomationProperties.SetName(_excerptLength, Ui.Header(_t.T("Length (s):")));
+        Tip(_t.T("Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
+        _excerptLength.ValueChanged += (_, e) =>
+        {
+            if (double.IsNaN(e.NewValue))
+            {
+                _excerptLength.Value = 30; // The field was emptied.
+                return;
+            }
+            LimitExcerptStart();
+        };
         _playOriginal.Content = _t.T("▶ Original");
         _playOriginal.Click += async (_, _) => await PlayAsync(_excerpt?.Original);
         _playProcessed.Content = _t.T("▶ Processed");
@@ -530,20 +556,24 @@ public sealed partial class MainWindow : Window
         Tip(_t.T("Plays the processed excerpt."), _playProcessed);
         Tip(_t.T("Stops playback."), _stopPlaying);
         var excerptLabel = Ui.Text(_t.T("Excerpt from:"), wrap: false);
-        Tip(_t.T("Moment of the film where the 30-second excerpt starts."), excerptLabel, _excerptStart, _excerptTime);
+        Tip(_t.T("Moment of the film where the excerpt starts. With a picture, it can start a few seconds earlier: a film can only be cut on certain pictures."), excerptLabel, _excerptStart, _excerptTime);
         Ui.Place(excerpt, excerptLabel, row: 0);
         Ui.Place(excerpt, _excerptStart, row: 0, column: 1);
         Ui.Place(excerpt, _excerptTime, row: 0, column: 2);
-        Ui.Place(excerpt, WithTip(_listen), row: 0, column: 3);
-        Ui.Place(excerpt, WithTip(_playOriginal), row: 0, column: 4);
-        Ui.Place(excerpt, WithTip(_playProcessed), row: 0, column: 5);
-        Ui.Place(excerpt, WithTip(_stopPlaying), row: 0, column: 6);
+        Ui.Place(excerpt, lengthLabel, row: 0, column: 3);
+        Ui.Place(excerpt, WithTip(_excerptLength), row: 0, column: 4);
+        var excerptButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        foreach (var button in new[] { _listen, _playOriginal, _playProcessed, _stopPlaying, _exportExcerpt })
+        {
+            excerptButtons.Children.Add(WithTip(button));
+        }
+        Ui.Place(excerpt, excerptButtons, row: 1, columnSpan: 5);
         Ui.Place(_processingTab, excerpt, row: 1);
 
         // Buttons.
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        _export.Click += async (_, _) => await StartExportAsync();
+        _export.Click += async (_, _) => await StartExportAsync("export");
         Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _prepare.Content = _t.T("Prepare");
         ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."));
@@ -556,7 +586,7 @@ public sealed partial class MainWindow : Window
         _inputs.Add(advanced);
         Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track, work folder, and where the separation model is."), advanced);
         _showResult.Content = _t.T("Show the result");
-        _showResult.Click += (_, _) => ShowInExplorer(_output.Text.Trim());
+        _showResult.Click += (_, _) => ShowInExplorer(ResultFile);
         Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
@@ -731,6 +761,9 @@ public sealed partial class MainWindow : Window
     /// <summary>Takes the values of the controls that are not bound live, then saves the settings.</summary>
     private void SaveControls()
     {
+        // It does not touch the sound of the film: never locked. Whole seconds:
+        // the engine refuses a fraction.
+        _settings.SetPreference("excerpt_seconds", Math.Round(double.IsNaN(_excerptLength.Value) ? 30 : _excerptLength.Value));
         if (_settings.Locked)
         {
             _settings.Save();
@@ -761,6 +794,7 @@ public sealed partial class MainWindow : Window
         var path = _film.Text.Trim();
         _probe = null;
         _excerpt = null;
+        _written = null;
         _playOriginal.IsEnabled = _playProcessed.IsEnabled = false;
         _track.Items.Clear();
         _duration.Text = "";
@@ -798,7 +832,7 @@ public sealed partial class MainWindow : Window
         }
         _track.SelectedIndex = Math.Max(0, probe.FirstUsable);
         _duration.Text = _t.T("Duration {d}", ("d", probe.DurationText));
-        _excerptStart.Maximum = Math.Max(1, probe.Duration - 30);
+        LimitExcerptStart();
         _excerptStart.Value = Math.Min(_excerptStart.Maximum, probe.Duration / 3);
         // The output follows the film unless the user chose another one.
         var output = _output.Text.Trim();
@@ -817,6 +851,15 @@ public sealed partial class MainWindow : Window
         }
         ApplyLock();
         UpdateButtons();
+    }
+
+    /// <summary>The excerpt must end before the film does.</summary>
+    private void LimitExcerptStart()
+    {
+        if (_probe is { } probe)
+        {
+            _excerptStart.Maximum = Math.Max(1, probe.Duration - _excerptLength.Value);
+        }
     }
 
     /// <summary>
@@ -886,6 +929,11 @@ public sealed partial class MainWindow : Window
 
     private bool Busy => _run is not null;
 
+    /// <summary>
+    /// The file “Show the result” selects: the last one written, else the
+    /// output file of an earlier session.
+    /// </summary>
+    private string ResultFile => File.Exists(_written) ? _written : _output.Text.Trim();
     /// <summary>The settings can be changed: no task is running and the film is not locked.</summary>
     private bool Tunable => !Busy && !_checkingLock && !_settings.Locked;
 
@@ -909,9 +957,10 @@ public sealed partial class MainWindow : Window
         _export.IsEnabled = ready;
         _prepare.IsEnabled = ready;
         _listen.IsEnabled = ready;
+        _exportExcerpt.IsEnabled = ready;
         _clean.IsEnabled = _probe is not null && idle;
         _stop.IsEnabled = Busy;
-        _showResult.IsEnabled = File.Exists(_output.Text.Trim());
+        _showResult.IsEnabled = File.Exists(ResultFile);
         UpdateSubtitles();
     }
 
@@ -928,11 +977,11 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Starts the export, after asking for the bit rate when that of the track
+    /// Starts <paramref name="command"/> (export or export-excerpt), after asking for the bit rate when that of the track
     /// to process is too high for the format. The answer is for this film
     /// only: the setting does not change.
     /// </summary>
-    private async Task StartExportAsync()
+    private async Task StartExportAsync(string command)
     {
         string? bitrate = null;
         if (Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)] == "Source"
@@ -945,12 +994,12 @@ public sealed partial class MainWindow : Window
                 return;
             }
         }
-        StartTask("export", bitrate);
+        StartTask(command, bitrate);
     }
 
     /// <summary>
     /// Starts the engine for <paramref name="command"/> (prepare, preview,
-    /// export, clean) on the film and track of the form, with the current
+    /// export-excerpt, export, clean) on the film and track of the form, with the current
     /// settings.
     /// </summary>
     private void StartTask(string command, string? bitrate = null)
@@ -974,11 +1023,11 @@ public sealed partial class MainWindow : Window
         {
             arguments.AddRange(["--bitrate", bitrate]);
         }
-        if (command == "export" && _output.Text.Trim() is { Length: > 0 } output)
+        if (command is "export" or "export-excerpt" && _output.Text.Trim() is { Length: > 0 } output)
         {
             arguments.AddRange(["--out", output]);
         }
-        if (command == "preview")
+        if (command is "preview" or "export-excerpt")
         {
             StopPlaying();
             arguments.AddRange(["--start", ((int)_excerptStart.Value).ToString(System.Globalization.CultureInfo.InvariantCulture)]);
@@ -1032,8 +1081,13 @@ public sealed partial class MainWindow : Window
                     // when that folder could not be written to.
                     _output.Text = done.Output;
                 }
+                if (!string.IsNullOrEmpty(done.Output))
+                {
+                    _written = done.Output;
+                }
                 SetStatus(_runCommand switch
                 {
+                    "export-excerpt" => _t.T("Excerpt written: {file}", ("file", done.Output ?? "")),
                     "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),
                     "clean" => CleanedText(),
                     "prepare" => _t.T("Separation ready: listen to an excerpt, then start the export."),

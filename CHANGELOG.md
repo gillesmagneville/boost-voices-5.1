@@ -13,6 +13,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Work folder chosen in a window**: in the advanced settings, the “Choose…” button opens a dialog to choose a folder, with no path to type, and “Default folder” goes back to the original one.
 - **Path of the separation model** shown in the advanced settings, read-only.
 - **Manuals**: every setting is explained in detail (what it does, the effect of raising or lowering it, its original value), with a short glossary and a “Which setting to change?” table.
+- **Length of the test excerpt**: choose it in the window, from 5 to 600 seconds (30 by default, kept for the next time). On the Linux command line: `--excerpt-length`.
+- **Export the excerpt**: writes the excerpt to a file named `<film>-voice-test-<length>`, as the export would write the whole film, to try the settings on your television or amplifier before the full processing. An earlier excerpt is never replaced. On the Linux command line: `--export-excerpt`.
 - **Clean-up offered when closing**: if work files are left, a window lists the films, with the space they take and how far their processing got. Films already exported are ticked in advance.
 
 ### Changed
