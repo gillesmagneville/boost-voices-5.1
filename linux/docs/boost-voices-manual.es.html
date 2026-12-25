@@ -132,14 +132,14 @@
 <table>
 <tr><th>Botón</th><th>Función</th></tr>
 <tr><td><strong>Iniciar la exportación</strong></td><td>Realiza todo el procesamiento y escribe el archivo de salida. Si la separación ya se hizo para esta película, se reutiliza. Al final, el registro indica la ruta del archivo escrito («✔ Archivo escrito: …»). Si no se puede escribir en la carpeta elegida, el archivo se escribe en la carpeta Vídeos (si no, en la carpeta personal), y el registro lo indica.</td></tr>
-<tr><td><strong>Preparar</strong></td><td>Realiza solo la separación de voces, el paso más largo, de una vez por todas. El botón pasa a «Separación hecha ✔». Después se pueden escuchar fragmentos y ajustar antes de exportar. <strong>No se escribe ningún archivo</strong>: el registro lo recuerda al final; haga clic después en «Iniciar la exportación», que reutiliza la separación.</td></tr>
+<tr><td><strong>Preparar</strong></td><td>Realiza solo la separación de voces, el paso más largo, de una vez por todas. El botón pasa a «Separación hecha ✔». Los ajustes quedan entonces bloqueados (§3.7): compruébelos antes con un fragmento (§3.4). <strong>No se escribe ningún archivo</strong>: el registro lo recuerda al final; haga clic después en «Iniciar la exportación», que reutiliza la separación.</td></tr>
 <tr><td><strong>Detener</strong></td><td>Detiene el trabajo en curso. Una separación detenida <strong>se reanuda donde se detuvo</strong> la próxima vez.</td></tr>
 <tr><td><strong>Ajustes avanzados…</strong></td><td>Ver §3.3.</td></tr>
 <tr><td><strong>Guardar por defecto</strong></td><td>Guarda los ajustes actuales, incluidos los avanzados, como <strong>sus ajustes por defecto</strong>: la aplicación se inicia siempre con ellos, y un cambio hecho para una película solo dura hasta cerrarla. Mientras no haya ninguno guardado, se inicia con los últimos ajustes usados.</td></tr>
 <tr><td><strong>Restablecer</strong></td><td>Devuelve todos los ajustes a su valor por defecto. Si ha guardado los suyos, una ventana pide elegir entre <strong>Mis ajustes</strong> y <strong>Ajustes originales</strong>. Se conservan las Preferencias y la carpeta de trabajo.</td></tr>
 <tr><td><strong>Mostrar el resultado</strong></td><td>Abre la carpeta del archivo de salida.</td></tr>
-<tr><td><strong>Limpiar</strong></td><td>Elimina los archivos de trabajo de esta película (unos 5 GB para 2 horas). Hágalo cuando el resultado le convenga: una nueva exportación exigiría repetir la separación. Un mensaje confirma la limpieza, con el nombre de la película.</td></tr>
-<tr><td><strong>Salir</strong></td><td>Cierra la aplicación. Los ajustes se guardan. Si hay un procesamiento en curso, una pregunta pide primero si se debe <strong>continuar el procesamiento</strong> o <strong>salir</strong> (una separación interrumpida se reanuda donde se quedó).</td></tr>
+<tr><td><strong>Limpiar</strong></td><td>Elimina los archivos de trabajo de esta película (unos 5 GB para 2 horas). Hágalo cuando el resultado le convenga, o para cambiar un ajuste: los ajustes se desbloquean (§3.7), y volver a procesar la película empieza desde el principio, incluida la separación. Un mensaje confirma la limpieza, con el nombre de la película.</td></tr>
+<tr><td><strong>Salir</strong></td><td>Cierra la aplicación. Los ajustes se guardan. Si hay un procesamiento en curso, una pregunta pide primero si se debe <strong>continuar el procesamiento</strong> o <strong>salir</strong> (una separación interrumpida se reanuda donde se quedó). Si quedan archivos de trabajo, una ventana propone después limpiarlos: muestra las películas, con el espacio que ocupan y el estado de su procesamiento. Las películas ya exportadas, o de las que solo ha escuchado fragmentos, están marcadas de antemano; las demás no, porque limpiarlas obligaría a empezar de nuevo. Elija <strong>Limpiar y salir</strong>, <strong>Salir sin limpiar</strong> o <strong>Cancelar</strong>. Sus películas exportadas nunca se borran.</td></tr>
 </table>
 
 <h3>3.3 Ajustes avanzados</h3>
@@ -179,7 +179,7 @@
 </table>
 
 <h3>3.4 Escuchar un fragmento antes de exportar</h3>
-<p>Elija un momento de la película con el control <strong>Fragmento a partir de</strong> y haga clic en <strong>Escuchar 30 s</strong>: se procesan 30 segundos con los ajustes actuales y luego se reproducen. <strong>▶ Original</strong> y <strong>▶ Procesado</strong> permiten comparar, <strong>■</strong> detiene la reproducción. Cambie los ajustes y vuelva a escuchar tantas veces como quiera: solo la separación es larga, un fragmento tarda unos segundos. Antes de «Preparar», la película entera aún no está separada: solo se separan los 30 segundos elegidos (con unos segundos alrededor), lo que tarda alrededor de un minuto en una tarjeta gráfica y unos minutos en el procesador. El nivel de la voz se mide entonces solo en este fragmento, por lo que la exportación puede sonar muy ligeramente distinta. Volver a escuchar en el mismo lugar reutiliza esta separación.</p>
+<p>Elija un momento de la película con el control <strong>Fragmento a partir de</strong> y haga clic en <strong>Escuchar 30 s</strong>: se procesan 30 segundos con los ajustes actuales y luego se reproducen. <strong>▶ Original</strong> y <strong>▶ Procesado</strong> permiten comparar, <strong>■</strong> detiene la reproducción. Antes de empezar a procesar la película, cambie los ajustes y vuelva a escuchar tantas veces como quiera: un fragmento no bloquea nada (§3.7). Antes de «Preparar», la película entera aún no está separada: solo se separan los 30 segundos elegidos (con unos segundos alrededor), lo que tarda alrededor de un minuto en una tarjeta gráfica y unos minutos en el procesador. El nivel de la voz se mide entonces solo en este fragmento, por lo que la exportación puede sonar muy ligeramente distinta. Volver a escuchar en el mismo lugar reutiliza esta separación.</p>
 <p>El fragmento se reproduce con su tarjeta de sonido (mezclado en estéreo si solo tiene dos canales): sirve para juzgar el equilibrio entre voz y ambiente; el resultado exacto se juzga en su equipo 5.1 con el archivo exportado.</p>
 
 <h3>3.5 Registro</h3>
@@ -191,6 +191,12 @@
 <p>También se elige allí el <strong>tema</strong> de la interfaz: <strong>Tema del sistema</strong> (por defecto, sigue el estilo claro u oscuro del escritorio), <strong>Oscuro</strong> o <strong>Claro</strong>. Se aplica de inmediato.</p>
 <p><strong>¿Qué elegir?</strong> Deje la precisión en <strong>Automática</strong>: el programa mide y conserva la más rápida para su tarjeta. Elija <strong>fp32</strong> solo si sospecha un fallo de cálculo con fp16. Este ajuste no tiene efecto en el procesador, que siempre calcula en fp32.</p>
 <p>Las preferencias se guardan al instante; <strong>Restablecer</strong> no las cambia.</p>
+
+<h3>3.7 Ajustes bloqueados durante el procesamiento de una película</h3>
+<p>Una película se procesa de principio a fin con los mismos ajustes, para que el sonido sea homogéneo. En cuanto hace clic en «Preparar» o «Iniciar la exportación», todos los ajustes aparecen por eso en gris, incluidos los ajustes avanzados y la precisión de cálculo, y un mensaje 🔒 indica el motivo.</p>
+<p>Siguen bloqueados después del procesamiento, y también si cierra el programa y lo vuelve a abrir: al elegir de nuevo esa película, la ventana muestra los ajustes del inicio de su procesamiento, aunque entretanto haya usado otros para otra película. Puede seguir reanudando el procesamiento, escuchando fragmentos, eligiendo el archivo de salida y exportando.</p>
+<p><strong>Para cambiar un ajuste</strong>, haga clic en <strong>Limpiar</strong>: se borran los archivos de trabajo de esa película y los ajustes se pueden volver a cambiar, conservando sus valores. El procesamiento empieza entonces desde el principio, incluida la separación de voces. Por eso conviene comprobar los ajustes con fragmentos antes de iniciar el procesamiento: «Escuchar 30 s» no bloquea nada.</p>
+<p>Una película preparada con una versión anterior del programa solo se bloquea a partir del siguiente «Preparar» o «Iniciar la exportación»: sus ajustes iniciales no se habían conservado.</p>
 
 <h2>4. El procesamiento en detalle</h2>
 <table>
@@ -262,14 +268,14 @@
 <table>
 <tr><th>Archivo / Carpeta</th><th>Contenido</th></tr>
 <tr><td><code>Película [voces+].mkv</code></td><td>La película con la nueva pista 5.1 en primer lugar (pista predeterminada), luego las pistas originales si se pide, la imagen, los subtítulos, los capítulos y los adjuntos, copiados sin recodificar.</td></tr>
-<tr><td><code>~/.cache/boost-voices/&lt;película&gt;/</code></td><td>Archivos de trabajo de una película: central extraído, voz y ambiente separados (<code>.f32</code>), estado de la separación para reanudarla, sonoridad medida, fragmentos de escucha. «Limpiar» los elimina.</td></tr>
+<tr><td><code>~/.cache/boost-voices/&lt;película&gt;/</code></td><td>Archivos de trabajo de una película: central extraído, voz y ambiente separados (<code>.f32</code>), estado de la separación para reanudarla, sonoridad medida, fragmentos de escucha. Los elimina «Limpiar», o la limpieza propuesta al cerrar. El archivo <code>run.json</code> conserva los ajustes del inicio del procesamiento (§3.7).</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Ajustes, guardados al iniciar cada trabajo y al cerrar.</td></tr>
 <tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Sus ajustes por defecto («Guardar por defecto»). Borre este archivo para no tener ninguno. La línea de comandos no los usa.</td></tr>
 </table>
 
 <h2>8. Recomendaciones</h2>
 <ul>
-    <li>Empiece por <strong>Preparar</strong> y escuche 2 o 3 fragmentos (una escena tranquila, una escena de acción con música) antes de exportar.</li>
+    <li>Empiece por escuchar 2 o 3 fragmentos (una escena tranquila, una escena de acción con música) y ajuste a su gusto; inicie después la exportación: los ajustes ya no cambian a partir de ese momento (§3.7).</li>
     <li>Si las voces suenan «acuáticas» o algunas sílabas parecen cortadas, conserve más ambiente en el central (−8 dB, por ejemplo).</li>
     <li>Si el central sigue demasiado fuerte respecto al resto, baje su <strong>nivel final</strong> en lugar de la sonoridad de la voz: los demás ajustes siguen siendo coherentes.</li>
     <li>Si el ambiente «bombea» demasiado durante los diálogos, reduzca la <strong>reducción durante los diálogos</strong> (−6 dB) o alargue las duraciones de bajada y subida.</li>

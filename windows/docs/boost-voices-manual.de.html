@@ -129,14 +129,14 @@
 <table>
 <tr><th>Schaltfläche</th><th>Aufgabe</th></tr>
 <tr><td><strong>Export starten</strong></td><td>Führt die gesamte Bearbeitung aus und schreibt die Ausgabedatei. Wurde die Trennung für diesen Film bereits durchgeführt, wird sie wiederverwendet. Am Ende nennt das Protokoll den Pfad der geschriebenen Datei („✔ Datei geschrieben: …“). Kann im gewählten Ordner nicht geschrieben werden, wird die Datei im Ordner Videos (sonst im persönlichen Ordner) gespeichert, und das Protokoll meldet es.</td></tr>
-<tr><td><strong>Vorbereiten</strong></td><td>Führt nur die Stimmtrennung aus, den längsten Schritt, ein für alle Mal. Die Schaltfläche wird zu „Trennung erledigt ✔“. Danach können Sie Ausschnitte anhören und einstellen, bevor Sie exportieren. <strong>Es wird keine Datei geschrieben</strong>: Das Protokoll weist am Ende darauf hin; klicken Sie danach auf „Export starten“, das die Trennung wiederverwendet.</td></tr>
+<tr><td><strong>Vorbereiten</strong></td><td>Führt nur die Stimmtrennung aus, den längsten Schritt, ein für alle Mal. Die Schaltfläche wird zu „Trennung erledigt ✔“. Die Einstellungen sind dann gesperrt (§3.7): Prüfen Sie sie vorher an einem Ausschnitt (§3.4). <strong>Es wird keine Datei geschrieben</strong>: Das Protokoll weist am Ende darauf hin; klicken Sie danach auf „Export starten“, das die Trennung wiederverwendet.</td></tr>
 <tr><td><strong>Stoppen</strong></td><td>Hält die laufende Arbeit an. Eine angehaltene Trennung <strong>wird beim nächsten Start dort fortgesetzt, wo sie aufgehört hat</strong>.</td></tr>
 <tr><td><strong>Erweiterte Einstellungen…</strong></td><td>Siehe §3.3.</td></tr>
 <tr><td><strong>Als Standard speichern</strong></td><td>Übernimmt die aktuellen Einstellungen, auch die erweiterten, als <strong>Ihre Standardeinstellungen</strong>: Die Anwendung startet danach immer damit, und eine Änderung für einen Film gilt nur bis zum Schließen. Solange nichts gespeichert ist, startet sie mit den zuletzt verwendeten Einstellungen.</td></tr>
 <tr><td><strong>Zurücksetzen</strong></td><td>Setzt alle Einstellungen auf ihre Standardwerte zurück. Haben Sie eigene gespeichert, fragt ein Fenster, ob <strong>Meine Einstellungen</strong> oder <strong>Ursprüngliche Einstellungen</strong> gelten sollen. Die Einstellungen im Menü ☰ und der Arbeitsordner bleiben erhalten.</td></tr>
 <tr><td><strong>Ergebnis anzeigen</strong></td><td>Öffnet den Ordner der Ausgabedatei.</td></tr>
-<tr><td><strong>Aufräumen</strong></td><td>Löscht die Arbeitsdateien dieses Films (etwa 5 GB für 2 Stunden). Erst tun, wenn das Ergebnis passt: Ein neuer Export müsste die Trennung wiederholen. Eine Meldung bestätigt das Aufräumen und nennt den Film.</td></tr>
-<tr><td><strong>Beenden</strong></td><td>Schließt die Anwendung. Die Einstellungen werden gespeichert. Läuft eine Verarbeitung, fragt das Programm zuerst, ob die <strong>Verarbeitung fortgesetzt</strong> oder das Programm <strong>beendet</strong> werden soll (eine unterbrochene Trennung wird dort fortgesetzt, wo sie aufgehört hat).</td></tr>
+<tr><td><strong>Aufräumen</strong></td><td>Löscht die Arbeitsdateien dieses Films (etwa 5 GB für 2 Stunden). Tun Sie es, wenn das Ergebnis passt oder wenn Sie eine Einstellung ändern möchten: Die Einstellungen werden entsperrt (§3.7), und eine erneute Bearbeitung des Films beginnt ganz von vorn, einschließlich der Trennung. Eine Meldung bestätigt das Aufräumen und nennt den Film.</td></tr>
+<tr><td><strong>Beenden</strong></td><td>Schließt die Anwendung. Die Einstellungen werden gespeichert. Läuft eine Verarbeitung, fragt das Programm zuerst, ob die <strong>Verarbeitung fortgesetzt</strong> oder das Programm <strong>beendet</strong> werden soll (eine unterbrochene Trennung wird dort fortgesetzt, wo sie aufgehört hat). Sind noch Arbeitsdateien vorhanden, bietet ein Fenster danach an, sie aufzuräumen: Es listet die Filme mit dem belegten Platz und dem Stand der Bearbeitung auf. Bereits exportierte Filme und solche, von denen Sie nur Ausschnitte angehört haben, sind schon markiert; die anderen nicht, denn nach dem Aufräumen müsste alles von vorn beginnen. Wählen Sie <strong>Aufräumen und beenden</strong>, <strong>Beenden ohne Aufräumen</strong> oder <strong>Abbrechen</strong>. Ihre exportierten Filme werden nie gelöscht.</td></tr>
 </table>
 
 <h3>3.3 Erweiterte Einstellungen</h3>
@@ -176,7 +176,7 @@
 </table>
 
 <h3>3.4 Einen Ausschnitt vor dem Export anhören</h3>
-<p>Wählen Sie mit dem Regler <strong>Ausschnitt ab</strong> eine Stelle im Film und klicken auf <strong>30 s anhören</strong>: 30 Sekunden werden mit den aktuellen Einstellungen bearbeitet und dann abgespielt. <strong>▶ Original</strong> und <strong>▶ Bearbeitet</strong> erlauben den Vergleich, <strong>■</strong> beendet die Wiedergabe. Ändern Sie die Einstellungen und hören Sie so oft wie gewünscht erneut: Nur die Trennung dauert lange, ein Ausschnitt nur wenige Sekunden. Vor „Vorbereiten“ ist der ganze Film noch nicht getrennt: Nur die gewählten 30 Sekunden werden getrennt (mit einigen Sekunden davor und danach), was auf einer Grafikkarte etwa eine Minute und auf dem Prozessor einige Minuten dauert. Der Stimmpegel wird dann nur in diesem Ausschnitt gemessen, der Export kann daher minimal anders klingen. Erneutes Anhören an derselben Stelle verwendet diese Trennung wieder.</p>
+<p>Wählen Sie mit dem Regler <strong>Ausschnitt ab</strong> eine Stelle im Film und klicken auf <strong>30 s anhören</strong>: 30 Sekunden werden mit den aktuellen Einstellungen bearbeitet und dann abgespielt. <strong>▶ Original</strong> und <strong>▶ Bearbeitet</strong> erlauben den Vergleich, <strong>■</strong> beendet die Wiedergabe. Ändern Sie vor dem Start der Bearbeitung die Einstellungen und hören Sie so oft wie gewünscht erneut: Ein Ausschnitt sperrt nichts (§3.7). Vor „Vorbereiten“ ist der ganze Film noch nicht getrennt: Nur die gewählten 30 Sekunden werden getrennt (mit einigen Sekunden davor und danach), was auf einer Grafikkarte etwa eine Minute und auf dem Prozessor einige Minuten dauert. Der Stimmpegel wird dann nur in diesem Ausschnitt gemessen, der Export kann daher minimal anders klingen. Erneutes Anhören an derselben Stelle verwendet diese Trennung wieder.</p>
 <p>Der Ausschnitt wird über Ihre Soundkarte abgespielt (auf Stereo heruntergemischt, wenn sie nur zwei Kanäle hat): Er dient dazu, das Verhältnis von Stimme und Atmosphäre zu beurteilen; das genaue Ergebnis beurteilen Sie auf Ihrer 5.1-Anlage mit der exportierten Datei.</p>
 
 <h3>3.5 Protokoll</h3>
@@ -188,6 +188,12 @@
 <p>Dort wird auch das <strong>Design</strong> der Oberfläche gewählt: <strong>System-Design</strong> (Standard, folgt dem hellen oder dunklen Stil des Desktops), <strong>Dunkel</strong> oder <strong>Hell</strong>. Es wird sofort angewendet.</p>
 <p><strong>Was wählen?</strong> Lassen Sie die Genauigkeit auf <strong>Automatisch</strong>: Das Programm misst und behält die schnellste für Ihre Karte. Wählen Sie <strong>fp32</strong> nur, wenn Sie bei fp16 einen Rechenfehler vermuten. Auf dem Prozessor, der immer in fp32 rechnet, hat diese Einstellung keine Wirkung.</p>
 <p>Diese Einstellungen werden sofort gespeichert; <strong>Zurücksetzen</strong> ändert sie nicht.</p>
+
+<h3>3.7 Gesperrte Einstellungen während der Bearbeitung eines Films</h3>
+<p>Ein Film wird von Anfang bis Ende mit denselben Einstellungen bearbeitet, damit der Ton einheitlich bleibt. Sobald Sie auf „Vorbereiten“ oder „Export starten“ klicken, sind deshalb alle Einstellungen ausgegraut, auch die erweiterten Einstellungen und die Rechengenauigkeit, und eine Meldung mit 🔒 nennt den Grund.</p>
+<p>Sie bleiben nach der Bearbeitung gesperrt, auch wenn Sie das Programm schließen und wieder öffnen: Wählen Sie diesen Film erneut, zeigt das Fenster die Einstellungen vom Beginn seiner Bearbeitung, selbst wenn Sie inzwischen für einen anderen Film andere verwendet haben. Sie können die Bearbeitung weiterhin fortsetzen, Ausschnitte anhören, die Ausgabedatei wählen und exportieren.</p>
+<p><strong>Um eine Einstellung zu ändern</strong>, klicken Sie auf <strong>Aufräumen</strong>: Die Arbeitsdateien dieses Films werden gelöscht, und die Einstellungen lassen sich wieder ändern, wobei ihre Werte erhalten bleiben. Die Bearbeitung beginnt dann von vorn, einschließlich der Stimmtrennung. Prüfen Sie die Einstellungen daher besser an Ausschnitten, bevor Sie die Bearbeitung starten: „30 s anhören“ sperrt nichts.</p>
+<p>Ein mit einer älteren Version des Programms vorbereiteter Film wird erst ab dem nächsten „Vorbereiten“ oder „Export starten“ gesperrt: Seine anfänglichen Einstellungen wurden nicht aufbewahrt.</p>
 
 <h2>4. Die Bearbeitung im Einzelnen</h2>
 <table>
@@ -241,14 +247,14 @@
 <table>
 <tr><th>Datei / Ordner</th><th>Inhalt</th></tr>
 <tr><td><code>Film [Stimmen+].mkv</code></td><td>Der Film mit der neuen 5.1-Spur an erster Stelle (Standardspur), danach auf Wunsch die Originalspuren, das Bild, die Untertitel, Kapitel und Anhänge, ohne Neukodierung kopiert.</td></tr>
-<tr><td><code>%LOCALAPPDATA%\boost-voices\cache\&lt;film&gt;\</code></td><td>Arbeitsdateien eines Films: extrahierter Center, getrennte Stimme und Atmosphäre (<code>.f32</code>), Trennungsstand für die Fortsetzung, gemessene Lautheit, Hörausschnitte. Werden von „Aufräumen“ gelöscht.</td></tr>
+<tr><td><code>%LOCALAPPDATA%\boost-voices\cache\&lt;film&gt;\</code></td><td>Arbeitsdateien eines Films: extrahierter Center, getrennte Stimme und Atmosphäre (<code>.f32</code>), Trennungsstand für die Fortsetzung, gemessene Lautheit, Hörausschnitte. Werden von „Aufräumen“ oder beim angebotenen Aufräumen vor dem Beenden gelöscht. Die Datei <code>run.json</code> bewahrt die Einstellungen vom Beginn der Bearbeitung (§3.7).</td></tr>
 <tr><td><code>%APPDATA%\boost-voices\config\settings.json</code></td><td>Einstellungen, gespeichert bei jedem Start einer Arbeit und beim Schließen.</td></tr>
 <tr><td><code>%APPDATA%\boost-voices\config\defaults.json</code></td><td>Ihre Standardeinstellungen („Als Standard speichern“). Löschen Sie diese Datei, um keine mehr zu haben.</td></tr>
 </table>
 
 <h2>8. Empfehlungen</h2>
 <ul>
-    <li>Beginnen Sie mit <strong>Vorbereiten</strong> und hören Sie vor dem Export 2 oder 3 Ausschnitte an (eine ruhige Szene, eine Actionszene mit Musik).</li>
+    <li>Hören Sie zuerst 2 oder 3 Ausschnitte an (eine ruhige Szene, eine Actionszene mit Musik) und stellen Sie alles nach Ihrem Geschmack ein; starten Sie dann den Export: Danach ändern sich die Einstellungen nicht mehr (§3.7).</li>
     <li>Klingen Stimmen „wässrig“ oder wirken Silben abgeschnitten, behalten Sie mehr Atmosphäre im Center (zum Beispiel −8 dB).</li>
     <li>Bleibt der Center im Vergleich zum Rest zu laut, senken Sie seinen <strong>Endpegel</strong> statt der Lautheit der Stimme: Die übrigen Einstellungen bleiben stimmig.</li>
     <li>„Pumpt“ die Atmosphäre während der Dialoge zu stark, verringern Sie die <strong>Absenkung während der Dialoge</strong> (−6 dB) oder verlängern Sie die Dauer von Absenkung und Wiederanstieg.</li>

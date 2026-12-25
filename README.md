@@ -95,9 +95,9 @@ Film.mkv (5.1, stereo or mono soundtrack)
         ▼
   Boost voices 5.1
         │
-        ├──► Prepare: the AI separates the voice (once per film)
-        │
         ├──► Listen to 30 s: Original / Processed, adjust, listen again
+        │
+        ├──► Prepare: the AI separates the voice (once per film)
         │
         └──► Export: Film [voix+].mkv
                    │
@@ -170,11 +170,11 @@ The model comes in two precisions, fp32 and fp16, which sound the same. Recent c
 ## Using it
 
 1. **Choose the film**, then the soundtrack to process (5.1, stereo or mono).
-2. **Prepare**: voice separation by the AI, the longest step; how long depends mostly on the [graphics card](#which-graphics-card).
-3. **Listen to 30 s** at the chosen place, compare *Original* and *Processed*, adjust, listen again.
+2. **Listen to 30 s** at the chosen place, compare *Original* and *Processed*, adjust, listen again.
+3. **Prepare** (optional, the export does it if needed): voice separation by the AI, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). From then on the settings are locked, so that the whole film gets the same ones.
 4. **Export**: the new file is created next to the original.
 
-The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
+The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*, which also unlocks the settings, or accept the clean-up offered when closing. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
 
 ## Local processing and privacy
 

@@ -14,8 +14,11 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Path of the separation model** shown in the advanced settings, read-only.
 - **Manuals**: every setting is explained in detail (what it does, the effect of raising or lowering it, its original value), with a short glossary and a “Which setting to change?” table.
 
+- **Clean-up offered when closing**: if work files are left, a window lists the films, with the space they take and how far their processing got. Films already exported are ticked in advance.
+
 ### Changed
 
+- **One film, one set of settings**: as soon as the full processing begins, all the settings are locked, on Windows as on Linux, and stay so until the work files are cleaned up. When the same film is opened again, the window brings back the settings its processing began with. On Windows, they could still be changed during the processing. Listening to an excerpt locks nothing.
 - **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, and over greyed-out controls too.
 - **Wider advanced settings window**, with the settings grouped by theme. On Windows, its content was cut on the right.
 

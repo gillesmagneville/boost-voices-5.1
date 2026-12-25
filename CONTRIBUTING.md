@@ -76,7 +76,7 @@ The version is only set by `tools/set-version.sh`. For a local Linux package, us
 - C# (Windows window): built in code, without XAML pages; keep the engine's logic out of it (it only starts the engine and shows what it says).
 - Keep the code readable and commented where the *why* is not obvious (audio processing choices in particular).
 - Every text shown to the user goes through `t("...")` / `tf("...", &[...])` in Rust and `_t.T("...")` in C# (see Translations).
-- The audio processing lives in `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs` and `ffmpeg.rs`, never in the window (`linux/src/ui.rs`, `windows/app/`); these files must stay identical in `linux/src/` and `windows/engine/src/`.
+- The audio processing lives in `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs` and `work.rs`, never in the window (`linux/src/ui.rs`, `windows/app/`); these files must stay identical in `linux/src/` and `windows/engine/src/`.
 
 ## Documentation
 
