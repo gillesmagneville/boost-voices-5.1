@@ -112,7 +112,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Ducking: fade-up time:", "Ducking: duración de la subida:"),
     ("Name of the new track:", "Nombre de la nueva pista:"),
-    ("Model (bandit.onnx):", "Modelo (bandit.onnx):"),
     ("Work folder:", "Carpeta de trabajo:"),
     ("OK", "Aceptar"),
     ("Front left", "Delantero izquierdo"),
@@ -593,12 +592,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Detiene el procesamiento en curso. Una separación de voces interrumpida continúa donde se quedó la próxima vez.",
     ),
     (
-        "Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder.",
-        "Ajustes más finos: sonoridad y compresor de la voz, tiempos del ducking, nombre de la nueva pista, modelo y carpeta de trabajo.",
+        "Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder.",
+        "Ajustes más finos: sonoridad y compresor de la voz, tiempos del ducking, nombre de la nueva pista y carpeta de trabajo.",
     ),
     (
-        "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
-        "Devuelve todos los ajustes a su valor por defecto: los suyos si los ha guardado, o los originales (se conservan las Preferencias, el modelo y la carpeta de trabajo).",
+        "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences and the work folder are kept).",
+        "Devuelve todos los ajustes a su valor por defecto: los suyos si los ha guardado, o los originales (se conservan las Preferencias y la carpeta de trabajo).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -665,8 +664,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Nombre de la nueva pista de audio, que muestran los reproductores.",
     ),
     (
-        "Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it.",
-        "Ruta del modelo de separación (bandit.onnx). Sus variantes fp16 deben estar al lado.",
+        "The model {old}, saved in the settings by an earlier version, is no longer used: the program uses the one supplied with it ({new}).",
+        "El modelo {old}, guardado en los ajustes por una versión anterior, ya no se utiliza: el programa usa el que se incluye con él ({new}).",
+    ),
+    (
+        "The fp16 variants of the model were not found next to {file}: no speed test, the fp32 model is used.",
+        "No se encontraron las variantes fp16 del modelo junto a {file}: sin prueba de velocidad, se usa el modelo fp32.",
     ),
     (
         "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film).",

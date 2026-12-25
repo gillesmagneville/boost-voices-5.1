@@ -421,7 +421,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let save_defaults = gtk::Button::with_label(t("Save as default"));
     save_defaults.set_tooltip_text(Some(t("Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.")));
     let reset = gtk::Button::with_label(t("Reset"));
-    reset.set_tooltip_text(Some(t("Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).")));
+    reset.set_tooltip_text(Some(t("Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences and the work folder are kept).")));
     let defaults_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     defaults_row.append(&save_defaults);
     defaults_row.append(&reset);
@@ -574,7 +574,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let stop = gtk::Button::with_label(t("Stop"));
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
-    advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder.")));
+    advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track and work folder.")));
     let results = gtk::Button::with_label(t("Show the result"));
     results.set_tooltip_text(Some(t(
         "Opens the folder of the file produced by the last export.",
@@ -744,6 +744,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             popover.popdown();
             preferences_dialog(&a);
         });
+    }
+    if let Some(note) = a.1.borrow().settings.ignored_model_note() {
+        a.1.borrow().progress.log(&note);
     }
     if let Err(e) = ffmpeg::check_tools() {
         set_status(&a, &format!("{e:#}"), true);
@@ -2164,15 +2167,6 @@ fn advanced_dialog(a: &App) {
         title_e.upcast_ref(),
         t("Name of the new audio track, shown by players."),
     );
-    let model_e = gtk::Entry::builder()
-        .text(s.model_path.to_string_lossy().as_ref())
-        .hexpand(true)
-        .build();
-    add(
-        t("Model (bandit.onnx):"),
-        model_e.upcast_ref(),
-        t("Path of the separation model (bandit.onnx). Its fp16 variants must sit next to it."),
-    );
     let work_e = gtk::Entry::builder()
         .text(s.work_dir.to_string_lossy().as_ref())
         .hexpand(true)
@@ -2221,7 +2215,6 @@ fn advanced_dialog(a: &App) {
                 } else {
                     title
                 };
-                s.model_path = PathBuf::from(model_e.text().to_string());
                 s.work_dir = PathBuf::from(work_e.text().to_string());
                 s.save();
             }
