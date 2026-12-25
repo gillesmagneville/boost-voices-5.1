@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
 ### Added
 
 - **Save as default**: keeps the current settings, advanced ones included, as your default settings. The program then always starts with them, and **Reset** offers to bring back yours or the original ones.
