@@ -1126,8 +1126,52 @@ fn mix(
     Ok(())
 }
 
-fn writer_for_export(job: &Job) -> Vec<String> {
+/// The subtitles to write: what to map from the second opening of the film,
+/// and the options of these tracks. When the film has forced subtitles in
+/// `language` (and unless the user declined), they come first, marked
+/// "default" and "forced"; the others follow, no longer "default", if they
+/// are kept. Otherwise every subtitle is copied as it is.
+fn subtitle_args(job: &Job, language: &str) -> (Vec<String>, Vec<String>) {
     let set = &job.settings;
+    let forced = job
+        .info
+        .forced_subtitles(language)
+        .filter(|_| set.forced_subtitles)
+        .map(|f| f.index);
+    let mut tracks: Vec<_> = job
+        .info
+        .subtitles
+        .iter()
+        .filter(|t| forced.is_none() || Some(t.index) == forced || set.keep_other_subtitles)
+        .collect();
+    // Stable sort: the others keep their order.
+    tracks.sort_by_key(|t| Some(t.index) != forced);
+    let matroska = job
+        .output
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("mkv") || e.eq_ignore_ascii_case("mka"));
+    let mut options = Vec::new();
+    for (i, track) in tracks.iter().enumerate() {
+        if forced.is_some() {
+            let mark = if i == 0 {
+                "+default+forced"
+            } else {
+                "-default"
+            };
+            options.extend([format!("-disposition:s:{i}"), s(mark)]);
+        }
+        if matroska && track.codec == "mov_text" {
+            // The text subtitles of MP4 do not exist in Matroska.
+            options.extend([format!("-c:s:{i}"), s("srt")]);
+        }
+    }
+    let maps = tracks.iter().map(|t| format!("2:s:{}", t.index)).collect();
+    (maps, options)
+}
+
+fn writer_for_export(job: &Job, language: &str) -> Vec<String> {
+    let set = &job.settings;
+    let (subtitles, subtitle_options) = subtitle_args(job, language);
     let n_audio = job.info.audio.len();
     let mut a = vec![
         s("-i"),
@@ -1159,8 +1203,9 @@ fn writer_for_export(job: &Job) -> Vec<String> {
     }
     if extras {
         // The cover is a video stream that is not in `V`.
-        for m in ["2:v?", "-2:V?", "2:s?", "2:t?"] {
-            a.extend([s("-map"), s(m)]);
+        let cover = ["2:v?", "-2:V?"].map(String::from);
+        for m in cover.into_iter().chain(subtitles).chain([s("2:t?")]) {
+            a.extend([s("-map"), m]);
         }
     }
     a.extend([
@@ -1189,6 +1234,7 @@ fn writer_for_export(job: &Job) -> Vec<String> {
             a.extend([format!("-disposition:a:{i}"), s("0")]);
         }
     }
+    a.extend(subtitle_options);
     a.push(job.output.to_string_lossy().into());
     a
 }
@@ -1300,7 +1346,25 @@ pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
         output: tmp_out.clone(),
         settings: job.settings.clone(),
     };
-    let args = writer_for_export(&job2);
+    let language = crate::i18n::language();
+    let args = writer_for_export(&job2, language);
+    if job.settings.forced_subtitles {
+        if let Some(f) = job.info.forced_subtitles(language) {
+            let track = f.describe();
+            let track: &[(&str, &dyn std::fmt::Display)] = &[("track", &track)];
+            progress.log(&if job.settings.keep_other_subtitles {
+                tf(
+                    "Forced subtitles shown by default: {track}. The other subtitles are kept.",
+                    track,
+                )
+            } else {
+                tf(
+                    "Forced subtitles shown by default: {track}. The other subtitles are removed.",
+                    track,
+                )
+            });
+        }
+    }
     let label = tf(
         "Mixing and encoding ({codec})",
         &[("codec", &job.settings.format_name(job.stream.bit_rate))],
@@ -1503,6 +1567,73 @@ mod tests {
         );
         assert_eq!(safe_file_name("a/b\\c?.mkv"), "a_b_c_.mkv");
         assert_eq!(safe_file_name(" . "), "film [voix+].mkv");
+    }
+
+    #[test]
+    fn export_puts_our_track_and_the_forced_subtitles_first() {
+        let sub = |index, language: &str, forced| ffmpeg::SubtitleStream {
+            index,
+            language: language.into(),
+            forced,
+            ..Default::default()
+        };
+        let audio = |audio_index| AudioStream {
+            audio_index,
+            channels: 6,
+            sample_rate: 48000,
+            ..Default::default()
+        };
+        let mut job = Job {
+            input: "film.mkv".into(),
+            info: MediaInfo {
+                has_video: true,
+                has_extras: true,
+                audio: vec![audio(0), audio(1)],
+                subtitles: vec![
+                    sub(0, "eng", false),
+                    sub(1, "fre", false),
+                    sub(2, "fre", true),
+                ],
+                ..Default::default()
+            },
+            stream: audio(1),
+            output: "out.mkv".into(),
+            settings: Settings::default(),
+        };
+        let maps = |job: &Job, language: &str| -> Vec<String> {
+            let a = writer_for_export(job, language);
+            a.windows(2)
+                .filter(|w| w[0] == "-map")
+                .map(|w| w[1].clone())
+                .collect()
+        };
+        let all = [
+            "0:V?", "1:a", "0:a", "2:v?", "-2:V?", "2:s:2", "2:s:0", "2:s:1", "2:t?",
+        ];
+        assert_eq!(maps(&job, "fr"), all);
+        let args = writer_for_export(&job, "fr").join(" ");
+        assert!(args.contains("-disposition:a:0 default -disposition:a:1 0 -disposition:a:2 0"));
+        assert!(args.contains(
+            "-disposition:s:0 +default+forced -disposition:s:1 -default -disposition:s:2 -default"
+        ));
+        job.settings.keep_other_subtitles = false;
+        assert_eq!(
+            maps(&job, "fr"),
+            ["0:V?", "1:a", "0:a", "2:v?", "-2:V?", "2:s:2", "2:t?"]
+        );
+        // Nothing forced in this language, or not asked: nothing is removed.
+        let untouched = [
+            "0:V?", "1:a", "0:a", "2:v?", "-2:V?", "2:s:0", "2:s:1", "2:s:2", "2:t?",
+        ];
+        assert_eq!(maps(&job, "de"), untouched);
+        job.settings.forced_subtitles = false;
+        assert_eq!(maps(&job, "fr"), untouched);
+        let args = writer_for_export(&job, "fr").join(" ");
+        assert!(!args.contains("-disposition:s") && !args.contains("-c:s"));
+        // The text subtitles of MP4 are converted for Matroska.
+        job.info.subtitles[1].codec = "mov_text".into();
+        let args = writer_for_export(&job, "fr").join(" ");
+        assert!(args.contains("-c:s:1 srt") && !args.contains("-c:s:0"));
     }
 
     #[test]

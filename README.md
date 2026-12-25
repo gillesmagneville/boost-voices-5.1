@@ -108,7 +108,7 @@ Film.mkv (5.1, stereo or mono soundtrack)
 3. **Front and rear channels are lowered while someone speaks** (ducking, −12 dB by default, same algorithm as Audacity's *Auto Duck*).
 4. **Every channel gets a peak limiter and an adjustable final level**, applied after all the effects (by default −3 dB on fronts and rears, 0 dB on Centre and LFE).
 
-The video, subtitles, chapters and original audio tracks are copied untouched into a new file, `Film [voix+].mkv`, next to the original. The new track comes first, so players choose it by default.
+The video, subtitles, chapters and original audio tracks are copied untouched into a new file, `Film [voix+].mkv`, next to the original. The new track comes first, so players choose it by default. If the film has forced subtitles in your language, they are shown by default too, and you choose whether to keep the others.
 
 The audio processing is the same code on Linux and Windows: the same settings give the same sound.
 

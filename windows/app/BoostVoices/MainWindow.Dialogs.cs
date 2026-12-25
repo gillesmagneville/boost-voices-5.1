@@ -124,6 +124,47 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Which defaults to restore, once the user saved some: true = the
+    /// user's, false = the program's, null = cancelled.
+    /// </summary>
+    private async Task<bool?> AskWhichDefaultsAsync()
+    {
+        if (_dialogOpen || Content?.XamlRoot is null)
+        {
+            return null;
+        }
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = _t.T("Which default settings?"),
+            Content = new TextBlock
+            {
+                Text = _t.T("You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted."),
+                TextWrapping = TextWrapping.Wrap,
+            },
+            PrimaryButtonText = _t.T("My settings"),
+            SecondaryButtonText = _t.T("Original settings"),
+            CloseButtonText = _t.T("Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync() switch
+            {
+                ContentDialogResult.Primary => true,
+                ContentDialogResult.Secondary => false,
+                _ => null,
+            };
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
     // ------------------------------------------------------ file dialogs
 
     private static readonly string[] FilmTypes = [".mkv", ".mp4", ".m4v", ".mov", ".avi", ".ts", ".m2ts", ".mka", ".ac3", ".eac3", ".dts", ".wav", ".flac"];

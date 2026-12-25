@@ -13,13 +13,17 @@ namespace BoostVoices.Core;
 /// the engine (<c>--settings FILE</c>). The engine gives the file and the
 /// default values with its <c>info</c> command.
 /// </summary>
-public sealed class Settings(JsonObject values, JsonObject defaults, string? file)
+public sealed class Settings(JsonObject values, JsonObject defaults, string? file,
+    JsonObject? userDefaults = null, string? userDefaultsFile = null)
 {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     public JsonObject Values { get; private set; } = values;
     public JsonObject Defaults { get; } = defaults;
     public string? File { get; } = file;
+
+    /// <summary>The defaults saved by the user (<see cref="SaveAsDefaults"/>), or null.</summary>
+    public JsonObject? UserDefaults { get; private set; } = userDefaults;
 
     public double Number(string name) =>
         Values[name] is JsonValue v && v.TryGetValue<double>(out var d) ? d
@@ -61,11 +65,15 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// <summary>The bit rates in the engine's order: "Source", "K640", "K448".</summary>
     public static readonly IReadOnlyList<string> Bitrates = ["Source", "K640", "K448"];
 
-    /// <summary>Back to the default values (the language and the folders are kept).</summary>
-    public void Reset()
+    /// <summary>
+    /// Back to the default values: those of the program or, with
+    /// <paramref name="mine"/>, those saved by the user. The Preferences and
+    /// the folders are kept (as with_preferences_of in settings.rs).
+    /// </summary>
+    public void Reset(bool mine = false)
     {
-        var keep = new[] { "language", "model_path", "work_dir" };
-        var fresh = (JsonObject)Defaults.DeepClone();
+        var keep = new[] { "language", "theme", "precision", "model_path", "work_dir" };
+        var fresh = (JsonObject)(mine && UserDefaults is not null ? UserDefaults : Defaults).DeepClone();
         foreach (var name in keep)
         {
             if (Values[name] is { } value)
@@ -77,16 +85,32 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     }
 
     /// <summary>Writes the settings file; false when it cannot be written.</summary>
-    public bool Save()
+    public bool Save() => Write(File);
+
+    /// <summary>
+    /// Keeps the current values as the user's defaults, with which the engine
+    /// starts the window from now on; false when they cannot be written.
+    /// </summary>
+    public bool SaveAsDefaults()
     {
-        if (string.IsNullOrEmpty(File))
+        if (!Write(userDefaultsFile))
+        {
+            return false;
+        }
+        UserDefaults = (JsonObject)Values.DeepClone();
+        return true;
+    }
+
+    private bool Write(string? file)
+    {
+        if (string.IsNullOrEmpty(file))
         {
             return false;
         }
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(File)!);
-            System.IO.File.WriteAllText(File, Values.ToJsonString(Indented));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            System.IO.File.WriteAllText(file, Values.ToJsonString(Indented));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

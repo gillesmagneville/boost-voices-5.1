@@ -91,6 +91,10 @@ public sealed record Probed(JsonObject Json) : EngineEvent
     public double Duration => Num(Json, "duration");
     public string DurationText => Str(Json, "duration_text") ?? "";
     public string DefaultOutput => Str(Json, "default_output") ?? "";
+    /// <summary>The film has forced subtitles in the language of the window.</summary>
+    public bool ForcedSubtitles => Json["forced_subtitles"] is JsonValue f && f.TryGetValue<bool>(out var found) && found;
+    /// <summary>What to say next to the choices about the subtitles, already translated.</summary>
+    public string SubtitlesNote => Str(Json, "subtitles_note") ?? "";
     public bool Prepared => Json["prepared"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
 
     public IReadOnlyList<Track> Tracks =>
@@ -118,6 +122,9 @@ public sealed record EngineInfo(JsonObject Json) : EngineEvent
     public string? SettingsFile => Str(Json, "settings_file");
     public JsonObject Settings => Json["settings"] as JsonObject ?? [];
     public JsonObject Defaults => Json["defaults"] as JsonObject ?? [];
+    /// <summary>The defaults saved by the user, or null.</summary>
+    public JsonObject? UserDefaults => Json["user_defaults"] as JsonObject;
+    public string? UserDefaultsFile => Str(Json, "user_defaults_file");
     public string DefaultTrackTitle => Str(Json, "default_track_title") ?? "";
     /// <summary>Result of the last speed test of the graphics card, already translated, or null.</summary>
     public string? SpeedTest => Str(Json, "speed_test");

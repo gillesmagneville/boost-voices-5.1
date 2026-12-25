@@ -73,6 +73,9 @@ struct W {
     quality: gtk::DropDown,
     gpu: gtk::CheckButton,
     keep: gtk::CheckButton,
+    forced_subs: gtk::CheckButton,
+    keep_subs: gtk::CheckButton,
+    subs_note: gtk::Label,
     preview_pos: gtk::Scale,
     preview_btn: gtk::Button,
     play_orig: gtk::Button,
@@ -82,6 +85,7 @@ struct W {
     prepare: gtk::Button,
     stop: gtk::Button,
     advanced: gtk::Button,
+    save_defaults: gtk::Button,
     reset: gtk::Button,
     results: gtk::Button,
     clean: gtk::Button,
@@ -413,6 +417,15 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "Level of the separated voice above which it counts as speech. Lower it if quiet lines are missed; raise it if the ambiance drops while nobody speaks.",
         ),
     );
+    // The default settings, under the settings they concern.
+    let save_defaults = gtk::Button::with_label(t("Save as default"));
+    save_defaults.set_tooltip_text(Some(t("Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.")));
+    let reset = gtk::Button::with_label(t("Reset"));
+    reset.set_tooltip_text(Some(t("Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).")));
+    let defaults_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    defaults_row.append(&save_defaults);
+    defaults_row.append(&reset);
+    left.attach(&defaults_row, 0, 8, 2, 1);
     // column 2: final levels
     let right = gtk::Grid::builder()
         .row_spacing(6)
@@ -481,8 +494,6 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     );
     opts.append(&bitrate_label);
     opts.append(&bitrate);
-    page.append(&opts);
-    let opts = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let quality = gtk::DropDown::from_strings(&[t("best"), t("fast (2× shorter)")]);
     quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
     let quality_label = label(t("Separation quality:"));
@@ -498,10 +509,28 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     gpu.set_active(s.use_gpu);
     gpu.set_tooltip_text(Some(t("Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it.")));
     opts.append(&gpu);
+    page.append(&opts);
+    // What goes in the output file next to the new track. The choices about
+    // the subtitles are greyed out for a sound file, or when the film has no
+    // forced subtitles in the language of the interface (see `refresh`).
+    let opts = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     let keep = gtk::CheckButton::with_label(t("Keep the original audio tracks"));
     keep.set_active(s.keep_original_audio);
     keep.set_tooltip_text(Some(t("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one).")));
     opts.append(&keep);
+    let forced_subs = gtk::CheckButton::with_label(t("Forced subtitles shown by default"));
+    forced_subs.set_active(s.forced_subtitles);
+    forced_subs.set_tooltip_text(Some(t("If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.")));
+    opts.append(&forced_subs);
+    let keep_subs = gtk::CheckButton::with_label(t("Keep the other subtitles"));
+    keep_subs.set_active(s.keep_other_subtitles);
+    keep_subs.set_tooltip_text(Some(t("Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file.")));
+    opts.append(&keep_subs);
+    let subs_note = label("");
+    subs_note.add_css_class("dim");
+    subs_note.set_ellipsize(gtk::pango::EllipsizeMode::End);
+    subs_note.set_hexpand(true);
+    opts.append(&subs_note);
     page.append(&opts);
 
     // preview row
@@ -546,10 +575,6 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
     advanced.set_tooltip_text(Some(t("Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder.")));
-    let reset = gtk::Button::with_label(t("Reset"));
-    reset.set_tooltip_text(Some(t(
-        "Puts every setting back to its default value (the model and the work folder are kept).",
-    )));
     let results = gtk::Button::with_label(t("Show the result"));
     results.set_tooltip_text(Some(t(
         "Opens the folder of the file produced by the last export.",
@@ -559,7 +584,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         "Delete this film's work files (about 5 GB for 2 hours)",
     )));
     let quit = gtk::Button::with_label(t("Quit"));
-    for b in [&start, &prepare, &stop, &advanced, &reset, &results, &clean] {
+    for b in [&start, &prepare, &stop, &advanced, &results, &clean] {
         btns.append(b);
     }
     let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -649,6 +674,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         keep.clone().upcast(),
         preview_pos.clone().upcast(),
         advanced.clone().upcast(),
+        save_defaults.clone().upcast(),
         reset.clone().upcast(),
     ];
     let mut inputs = inputs;
@@ -675,6 +701,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         quality,
         gpu,
         keep,
+        forced_subs,
+        keep_subs,
+        subs_note,
         preview_pos,
         preview_btn,
         play_orig,
@@ -684,6 +713,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         prepare,
         stop,
         advanced,
+        save_defaults,
         reset,
         results,
         clean,
@@ -1151,6 +1181,8 @@ fn read_settings(a: &App) {
     s.overlap = if w.quality.selected() == 0 { 4 } else { 2 };
     s.use_gpu = w.gpu.is_active();
     s.keep_original_audio = w.keep.is_active();
+    s.forced_subtitles = w.forced_subs.is_active();
+    s.keep_other_subtitles = w.keep_subs.is_active();
     let out = w.output.text().to_string();
     st.output = if out.is_empty() {
         None
@@ -1179,7 +1211,18 @@ fn load_settings_into_widgets(a: &App, s: &Settings) {
     w.quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
     w.gpu.set_active(s.use_gpu);
     w.keep.set_active(s.keep_original_audio);
+    w.forced_subs.set_active(s.forced_subtitles);
+    w.keep_subs.set_active(s.keep_other_subtitles);
     a.1.borrow_mut().loading = false;
+}
+
+/// Puts `s` in the window; the Preferences and the folders do not change.
+fn reset_to(a: &App, s: Settings) {
+    let s = s.with_preferences_of(&a.1.borrow().settings);
+    load_settings_into_widgets(a, &s);
+    a.1.borrow_mut().settings = s;
+    refresh(a);
+    set_status(a, t("Default settings restored."), false);
 }
 
 fn job(a: &App) -> Option<Job> {
@@ -1266,6 +1309,20 @@ fn refresh(a: &App) {
     // FLAC is lossless: it has no bit rate to choose.
     w.bitrate
         .set_sensitive(!busy && w.codec.selected() as usize != codec_index(Codec::Flac));
+    // The choices about the subtitles only mean something for a film that
+    // has forced ones; with no film yet, they can be set for the defaults.
+    let (has_forced, note) = match &a.1.borrow().info {
+        Some(i) => {
+            let l = crate::i18n::language();
+            (i.forced_subtitles(l).is_some(), i.subtitles_note(l))
+        }
+        None => (true, String::new()),
+    };
+    w.forced_subs.set_sensitive(!busy && has_forced);
+    w.keep_subs
+        .set_sensitive(!busy && has_forced && w.forced_subs.is_active());
+    w.subs_note.set_text(&note);
+    w.subs_note.set_tooltip_text(Some(&note));
     w.start.set_sensitive(!busy && has_job);
     w.prepare.set_sensitive(!busy && has_job && !sep_done);
     w.prepare.set_label(if sep_done {
@@ -1798,6 +1855,10 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     {
         let a = a.clone();
+        w.forced_subs.connect_toggled(move |_| refresh(&a));
+    }
+    {
+        let a = a.clone();
         w.track.connect_selected_notify(move |d| {
             a.1.borrow_mut().previews = None;
             let chosen =
@@ -1862,16 +1923,50 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     {
         let a = a.clone();
-        w.reset.connect_clicked(move |_| {
-            let mut s = Settings::default();
-            {
-                let st = a.1.borrow();
-                s.model_path = st.settings.model_path.clone();
-                s.work_dir = st.settings.work_dir.clone();
+        w.save_defaults.connect_clicked(move |_| {
+            read_settings(&a);
+            let saved = a.1.borrow().settings.save_as_defaults();
+            match saved {
+                Ok(()) => set_status(
+                    &a,
+                    t("Current settings saved as your default settings."),
+                    false,
+                ),
+                Err(e) => set_status(
+                    &a,
+                    &tf(
+                        "The default settings could not be saved: {err}",
+                        &[("err", &e)],
+                    ),
+                    true,
+                ),
             }
-            load_settings_into_widgets(&a, &s);
-            a.1.borrow_mut().settings = s;
-            set_status(&a, t("Default settings restored."), false);
+        });
+    }
+    {
+        let a = a.clone();
+        w.reset.connect_clicked(move |_| {
+            let Some(mine) = Settings::user_defaults() else {
+                return reset_to(&a, Settings::default());
+            };
+            let dlg = gtk::AlertDialog::builder()
+                .modal(true)
+                .message(t("Which default settings?"))
+                .detail(t(
+                    "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
+                ))
+                .buttons([t("Cancel"), t("Original settings"), t("My settings")])
+                .cancel_button(0)
+                .default_button(2)
+                .build();
+            let a2 = a.clone();
+            dlg.choose(Some(&a.0.window), None::<&gio::Cancellable>, move |r| {
+                match r {
+                    Ok(1) => reset_to(&a2, Settings::default()),
+                    Ok(2) => reset_to(&a2, mine.clone()),
+                    _ => {}
+                }
+            });
         });
     }
     {

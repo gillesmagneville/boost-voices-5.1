@@ -109,6 +109,8 @@
 <tr><td><strong>Trennqualität</strong></td><td><strong>maximal</strong> (jeder Moment wird 4-mal analysiert, wie beim ursprünglichen Werkzeug) oder <strong>schnell</strong> (2-mal: halb so lang, kaum weniger sauber).</td></tr>
 <tr><td><strong>Grafikkarte</strong></td><td>Verwendet die Grafikkarte für die Trennung. Standardmäßig aktiv. Kann sie nicht verwendet werden, meldet ein Fenster dies (§5).</td></tr>
 <tr><td><strong>Originale Tonspuren behalten</strong></td><td>Kopiert auch die Tonspuren des Films, nach der neuen (nicht als Standard). Standardmäßig aktiv.</td></tr>
+<tr><td><strong>Erzwungene Untertitel standardmäßig anzeigen</strong></td><td>Hat der Film erzwungene Untertitel (die nur die fremdsprachigen Stellen übersetzen) in der Sprache der Oberfläche, werden sie zur ersten Untertitelspur, markiert als „Standard“ und „erzwungen“: Player zeigen sie von selbst an. Erkannt werden sie an ihrer Markierung in der Datei oder an ihrem Titel („Erzwungen“, „Forced“…). Standardmäßig aktiv. Rechts steht die gefundene Spur. Ausgegraut, wenn der Film keine erzwungenen Untertitel in dieser Sprache hat oder die Datei eine Tonspur ohne Video ist; die Untertitel werden dann unverändert kopiert.</td></tr>
+<tr><td><strong>Andere Untertitel behalten</strong></td><td>Kopiert auch die anderen Untertitelspuren, nach den erzwungenen. Standardmäßig aktiv. Ohne Häkchen bleiben nur die erzwungenen Untertitel in der Ausgabedatei. Ausgegraut in denselben Fällen und wenn das vorige Kästchen nicht aktiviert ist.</td></tr>
 <tr><td><strong>Ausschnitt ab</strong> / <strong>30 s anhören</strong></td><td>Siehe §3.4.</td></tr>
 </table>
 
@@ -119,7 +121,8 @@
 <tr><td><strong>Vorbereiten</strong></td><td>Führt nur die Stimmtrennung aus, den längsten Schritt, ein für alle Mal. Die Schaltfläche wird zu „Trennung erledigt ✔“. Danach können Sie Ausschnitte anhören und einstellen, bevor Sie exportieren. <strong>Es wird keine Datei geschrieben</strong>: Das Protokoll weist am Ende darauf hin; klicken Sie danach auf „Export starten“, das die Trennung wiederverwendet.</td></tr>
 <tr><td><strong>Stoppen</strong></td><td>Hält die laufende Arbeit an. Eine angehaltene Trennung <strong>wird beim nächsten Start dort fortgesetzt, wo sie aufgehört hat</strong>.</td></tr>
 <tr><td><strong>Erweiterte Einstellungen…</strong></td><td>Siehe §3.3.</td></tr>
-<tr><td><strong>Zurücksetzen</strong></td><td>Setzt alle Einstellungen auf ihre Standardwerte zurück (Modell und Arbeitsordner bleiben erhalten).</td></tr>
+<tr><td><strong>Als Standard speichern</strong></td><td>Übernimmt die aktuellen Einstellungen, auch die erweiterten, als <strong>Ihre Standardeinstellungen</strong>: Die Anwendung startet danach immer damit, und eine Änderung für einen Film gilt nur bis zum Schließen. Solange nichts gespeichert ist, startet sie mit den zuletzt verwendeten Einstellungen.</td></tr>
+<tr><td><strong>Zurücksetzen</strong></td><td>Setzt alle Einstellungen auf ihre Standardwerte zurück. Haben Sie eigene gespeichert, fragt ein Fenster, ob <strong>Meine Einstellungen</strong> oder <strong>Ursprüngliche Einstellungen</strong> gelten sollen. Die Einstellungen im Menü ☰, das Modell und der Arbeitsordner bleiben erhalten.</td></tr>
 <tr><td><strong>Ergebnis anzeigen</strong></td><td>Öffnet den Ordner der Ausgabedatei.</td></tr>
 <tr><td><strong>Aufräumen</strong></td><td>Löscht die Arbeitsdateien dieses Films (etwa 5 GB für 2 Stunden). Erst tun, wenn das Ergebnis passt: Ein neuer Export müsste die Trennung wiederholen. Eine Meldung bestätigt das Aufräumen und nennt den Film.</td></tr>
 <tr><td><strong>Beenden</strong></td><td>Schließt die Anwendung. Die Einstellungen werden gespeichert. Läuft eine Verarbeitung, fragt das Programm zuerst, ob die <strong>Verarbeitung fortgesetzt</strong> oder das Programm <strong>beendet</strong> werden soll (eine unterbrochene Trennung wird dort fortgesetzt, wo sie aufgehört hat).</td></tr>
@@ -179,7 +182,8 @@
 
 <h2>6. Kommandozeile (CLI)</h2>
 <pre><code>boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB]
-             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
+             [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
+             [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SEKUNDEN] [--language en|fr|de|es]
              [--model bandit.onnx] [--work ORDNER]</code></pre>
 <table>
@@ -190,6 +194,7 @@
 <tr><td><code>--overlap</code></td><td>4 = maximale Qualität (Standard), 2 = schnell.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (Standard), eac3 oder flac.</td></tr>
 <tr><td><code>--bitrate</code></td><td>source (Standard: wie die bearbeitete Spur), 640 oder 448 (kb/s).</td></tr>
+<tr><td><code>--subtitles</code></td><td>forced (Standard: erzwungene Untertitel zuerst und standardmäßig angezeigt, die anderen bleiben), forced-only (die anderen werden entfernt) oder unchanged (unverändert kopiert).</td></tr>
 <tr><td><code>--cpu</code></td><td>Verwendet die Grafikkarte nicht.</td></tr>
 <tr><td><code>--precision</code></td><td>auto (Standard: Geschwindigkeitstest auf der Grafikkarte), fp32, fp16 oder fp16-gru32.</td></tr>
 <tr><td><code>--preview S</code></td><td>Erzeugt nur einen 30-Sekunden-Ausschnitt ab S Sekunden (zwei WAV-Dateien: Original und bearbeitet).</td></tr>
@@ -206,6 +211,7 @@
 <tr><td><code>Film [Stimmen+].mkv</code></td><td>Der Film mit der neuen 5.1-Spur an erster Stelle (Standardspur), danach auf Wunsch die Originalspuren, das Bild, die Untertitel, Kapitel und Anhänge, ohne Neukodierung kopiert.</td></tr>
 <tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Arbeitsdateien eines Films: extrahierter Center, getrennte Stimme und Atmosphäre (<code>.f32</code>), Trennungsstand für die Fortsetzung, gemessene Lautheit, Hörausschnitte. Werden von „Aufräumen“ gelöscht.</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Einstellungen, gespeichert bei jedem Start einer Arbeit und beim Schließen.</td></tr>
+<tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Ihre Standardeinstellungen („Als Standard speichern“). Löschen Sie diese Datei, um keine mehr zu haben. Die Befehlszeile verwendet sie nicht.</td></tr>
 </table>
 
 <h2>8. Empfehlungen</h2>

@@ -81,7 +81,10 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Choose the film", "Choisir le film"),
     ("Save the processed film", "Enregistrer le film traité"),
     ("Stopping…", "Arrêt en cours…"),
-    ("Default settings restored.", "Réglages d'origine rétablis."),
+    (
+        "Default settings restored.",
+        "Réglages par défaut rétablis.",
+    ),
     ("Clean-up complete", "Nettoyage terminé"),
     (
         "The work files of the film “{film}” have been cleaned up.",
@@ -315,8 +318,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "codec inconnu : {c}"),
     ("unknown argument: {arg}", "argument inconnu : {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]",
-        "usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--language en|fr|de|es]",
+        "usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la piste {n} n'existe pas"),
     ("Work folder: {dir}", "Dossier de travail : {dir}"),
@@ -582,8 +585,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Réglages plus fins : sonie et compresseur de la voix, temps du ducking, nom de la nouvelle piste, modèle et dossier de travail.",
     ),
     (
-        "Puts every setting back to its default value (the model and the work folder are kept).",
-        "Remet tous les réglages à leur valeur par défaut (le modèle et le dossier de travail sont gardés).",
+        "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
+        "Remet tous les réglages à leur valeur par défaut : les tiens si tu en as enregistré, ou ceux d'origine (les Préférences, le modèle et le dossier de travail sont gardés).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -672,4 +675,53 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
         "Débit trop élevé pour le format {codec}\n\nLa piste à traiter ({track}) dépasse ce que permet le format {codec} ({max} kb/s). Choisis le débit de la nouvelle piste pour ce film : 640 kb/s sonne un peu mieux, 448 kb/s est lu par davantage de lecteurs.",
     ),
+    ("French", "français"),
+    ("German", "allemand"),
+    ("Spanish", "espagnol"),
+    ("English", "anglais"),
+    ("track {n} ({codec})", "piste {n} ({codec})"),
+    ("Found: track {n}", "Trouvés : piste {n}"),
+    ("None in {language}", "Aucun en {language}"),
+    ("Sound without picture", "Son sans image"),
+    (
+        "Forced subtitles shown by default: {track}. The other subtitles are kept.",
+        "Sous-titres forcés affichés par défaut : {track}. Les autres sous-titres sont gardés.",
+    ),
+    (
+        "Forced subtitles shown by default: {track}. The other subtitles are removed.",
+        "Sous-titres forcés affichés par défaut : {track}. Les autres sous-titres sont supprimés.",
+    ),
+    (
+        "Forced subtitles shown by default",
+        "Sous-titres forcés affichés par défaut",
+    ),
+    (
+        "If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.",
+        "Si le film a des sous-titres forcés (ceux qui ne traduisent que les passages en langue étrangère) dans la langue de l'interface, les place en premier et les marque « par défaut » et « forcés », pour que les lecteurs les affichent d'eux-mêmes.",
+    ),
+    ("Keep the other subtitles", "Garder les autres sous-titres"),
+    (
+        "Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file.",
+        "Copie aussi les autres pistes de sous-titres, après les sous-titres forcés. Décoché, seuls les sous-titres forcés sont gardés dans le fichier produit.",
+    ),
+    ("Save as default", "Enregistrer par défaut"),
+    (
+        "Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.",
+        "Garde les réglages actuels, réglages avancés compris, comme tes réglages par défaut : le programme démarre avec eux, et « Réinitialiser » les rétablit.",
+    ),
+    (
+        "Current settings saved as your default settings.",
+        "Réglages actuels enregistrés comme tes réglages par défaut.",
+    ),
+    (
+        "The default settings could not be saved: {err}",
+        "Impossible d'enregistrer les réglages par défaut : {err}",
+    ),
+    ("Which default settings?", "Quels réglages par défaut ?"),
+    (
+        "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
+        "Tu as enregistré tes propres réglages par défaut. Les rétablir, ou revenir aux réglages d'origine du programme ? Tes réglages enregistrés ne sont pas effacés.",
+    ),
+    ("Original settings", "Réglages d'origine"),
+    ("My settings", "Mes réglages"),
 ];

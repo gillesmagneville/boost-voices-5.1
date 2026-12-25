@@ -74,6 +74,9 @@ public sealed partial class MainWindow : Window
     private readonly ComboBox _quality;
     private readonly CheckBox _gpu = new();
     private readonly CheckBox _keepOriginal = new();
+    private readonly CheckBox _forcedSubtitles = new();
+    private readonly CheckBox _keepSubtitles = new();
+    private readonly TextBlock _subtitlesNote = Ui.Text("", dim: true, wrap: false);
 
     private readonly Slider _excerptStart = new() { Minimum = 0, Maximum = 1, StepFrequency = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock _excerptTime = Ui.Text("0:00:00", wrap: false);
@@ -125,7 +128,9 @@ public sealed partial class MainWindow : Window
         _settings = new Settings(
             (System.Text.Json.Nodes.JsonObject?)_info?.Settings.DeepClone() ?? [],
             _info?.Defaults ?? [],
-            _info?.SettingsFile);
+            _info?.SettingsFile,
+            _info?.UserDefaults,
+            _info?.UserDefaultsFile);
         var preference = _settings.Text("language");
         string language;
         (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
@@ -392,6 +397,43 @@ public sealed partial class MainWindow : Window
         SliderRow(left, r++, _t.T("Voice detection threshold:"), "duck_threshold_db", -60, -10, 1, "dB",
             tip: _t.T("Level of the separated voice above which it counts as speech. Lower it if quiet lines are missed; raise it if the ambiance drops while nobody speaks."));
 
+        // The default settings, under the settings they concern.
+        var saveDefaults = new Button { Content = _t.T("Save as default") };
+        Tip(_t.T("Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back."), saveDefaults);
+        saveDefaults.Click += (_, _) =>
+        {
+            SaveControls();
+            if (_settings.SaveAsDefaults())
+            {
+                SetStatus(_t.T("Current settings saved as your default settings."));
+            }
+            else
+            {
+                SetStatus(_t.T("The default settings could not be saved: {err}", ("err", _info?.UserDefaultsFile ?? "")), error: true);
+            }
+        };
+        var reset = new Button { Content = _t.T("Reset") };
+        Tip(_t.T("Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept)."), reset);
+        reset.Click += async (_, _) =>
+        {
+            var mine = false;
+            if (_settings.UserDefaults is not null)
+            {
+                if (await AskWhichDefaultsAsync() is not { } answer)
+                {
+                    return;
+                }
+                mine = answer;
+            }
+            _settings.Reset(mine);
+            LoadControls();
+            SetStatus(_t.T("Default settings restored."));
+        };
+        var defaultsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        defaultsRow.Children.Add(saveDefaults);
+        defaultsRow.Children.Add(reset);
+        Ui.Place(left, defaultsRow, row: r++, columnSpan: 3);
+
         Ui.Rows(right, 8);
         Ui.Place(right, Ui.Title(_t.T("Final level of each channel (after every effect)")), row: 0, columnSpan: 3);
         var names = _info?.List("channels") is { Count: 6 } channels ? channels : ["FL", "FR", "C", "LFE", "BL", "BR"];
@@ -437,6 +479,20 @@ public sealed partial class MainWindow : Window
         options.Children.Add(_keepOriginal);
         form.Children.Add(options);
 
+        // Subtitles: greyed out for a sound file, or when the film has no
+        // forced subtitles in the language of the window (UpdateSubtitles).
+        var subtitles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        _forcedSubtitles.Content = _t.T("Forced subtitles shown by default");
+        Tip(_t.T("If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves."), _forcedSubtitles);
+        _forcedSubtitles.Checked += (_, _) => UpdateSubtitles();
+        _forcedSubtitles.Unchecked += (_, _) => UpdateSubtitles();
+        _keepSubtitles.Content = _t.T("Keep the other subtitles");
+        Tip(_t.T("Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file."), _keepSubtitles);
+        subtitles.Children.Add(_forcedSubtitles);
+        subtitles.Children.Add(_keepSubtitles);
+        subtitles.Children.Add(_subtitlesNote);
+        form.Children.Add(subtitles);
+
         // The 30-second excerpt.
         var excerpt = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto);
         Ui.Rows(excerpt, 1);
@@ -477,21 +533,13 @@ public sealed partial class MainWindow : Window
         var advanced = new Button { Content = _t.T("Advanced settings…") };
         advanced.Click += async (_, _) => await OpenAdvancedSettingsAsync();
         Tip(_t.T("Finer settings: voice loudness and compressor, ducking timings, name of the new track, model and work folder."), advanced);
-        var reset = new Button { Content = _t.T("Reset") };
-        Tip(_t.T("Puts every setting back to its default value (the model and the work folder are kept)."), reset);
-        reset.Click += (_, _) =>
-        {
-            _settings.Reset();
-            LoadControls();
-            SetStatus(_t.T("Default settings restored."));
-        };
         _showResult.Content = _t.T("Show the result");
         _showResult.Click += (_, _) => ShowInExplorer(_output.Text.Trim());
         Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Delete this film's work files (about 5 GB for 2 hours)"));
         _clean.Click += (_, _) => StartTask("clean");
-        foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, reset, _showResult, _clean })
+        foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, _showResult, _clean })
         {
             leftButtons.Children.Add(element);
         }
@@ -602,6 +650,9 @@ public sealed partial class MainWindow : Window
         _duck.IsChecked = _settings.Flag("duck_enabled");
         _gpu.IsChecked = _settings.Flag("use_gpu");
         _keepOriginal.IsChecked = _settings.Flag("keep_original_audio");
+        _forcedSubtitles.IsChecked = _settings.Flag("forced_subtitles");
+        _keepSubtitles.IsChecked = _settings.Flag("keep_other_subtitles");
+        UpdateSubtitles();
         _codec.SelectedIndex = Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec")));
         _bitrate.SelectedIndex = Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate")));
         _quality.SelectedIndex = _settings.Number("overlap") >= 4 ? 0 : 1;
@@ -619,6 +670,8 @@ public sealed partial class MainWindow : Window
         _settings.SetFlag("duck_enabled", _duck.IsChecked == true);
         _settings.SetFlag("use_gpu", _gpu.IsChecked == true);
         _settings.SetFlag("keep_original_audio", _keepOriginal.IsChecked == true);
+        _settings.SetFlag("forced_subtitles", _forcedSubtitles.IsChecked == true);
+        _settings.SetFlag("keep_other_subtitles", _keepSubtitles.IsChecked == true);
         _settings.SetText("codec", Settings.Codecs[Math.Max(0, _codec.SelectedIndex)]);
         _settings.SetText("bitrate", Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)]);
         _settings.SetNumber("overlap", _quality.SelectedIndex == 1 ? 2 : 4);
@@ -707,6 +760,19 @@ public sealed partial class MainWindow : Window
         _clean.IsEnabled = _probe is not null && !Busy;
         _stop.IsEnabled = Busy;
         _showResult.IsEnabled = File.Exists(_output.Text.Trim());
+        UpdateSubtitles();
+    }
+
+    /// <summary>
+    /// The choices about the subtitles only mean something for a film that
+    /// has forced ones; with no film yet, they can be set for the defaults.
+    /// </summary>
+    private void UpdateSubtitles()
+    {
+        var possible = !Busy && _probe is not { ForcedSubtitles: false };
+        _forcedSubtitles.IsEnabled = possible;
+        _keepSubtitles.IsEnabled = possible && _forcedSubtitles.IsChecked == true;
+        _subtitlesNote.Text = _probe?.SubtitlesNote ?? "";
     }
 
     /// <summary>

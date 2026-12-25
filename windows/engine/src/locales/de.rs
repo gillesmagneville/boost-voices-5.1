@@ -903,8 +903,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Feinere Einstellungen: Lautheit und Kompressor der Stimme, Ducking-Zeiten, Name der neuen Spur, Modell und Arbeitsordner.",
     ),
     (
-        "Puts every setting back to its default value (the model and the work folder are kept).",
-        "Setzt alle Einstellungen auf ihren Standardwert zurück (Modell und Arbeitsordner bleiben erhalten).",
+        "Puts every setting back to its default value: yours if you saved some, or the original ones (the Preferences, the model and the work folder are kept).",
+        "Setzt alle Einstellungen auf ihre Standardwerte zurück: auf deine, falls gespeichert, oder auf die ursprünglichen (Einstellungen im Menü, Modell und Arbeitsordner bleiben erhalten).",
     ),
     (
         "Opens the folder of the file produced by the last export.",
@@ -993,5 +993,84 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
         "Bitrate zu hoch für {codec}\n\nDie zu bearbeitende Spur ({track}) liegt über dem, was {codec} zulässt ({max} kb/s). Wählen Sie die Bitrate der neuen Spur für diesen Film: 640 kb/s klingt etwas besser, 448 kb/s wird von mehr Playern abgespielt.",
+    ),
+    (
+        "French",
+        "Französisch",
+    ),
+    (
+        "German",
+        "Deutsch",
+    ),
+    (
+        "Spanish",
+        "Spanisch",
+    ),
+    (
+        "English",
+        "Englisch",
+    ),
+    (
+        "track {n} ({codec})",
+        "Spur {n} ({codec})",
+    ),
+    ("Found: track {n}", "Gefunden: Spur {n}"),
+    ("None in {language}", "Keine auf {language}"),
+    ("Sound without picture", "Ton ohne Bild"),
+    (
+        "Forced subtitles shown by default: {track}. The other subtitles are kept.",
+        "Erzwungene Untertitel standardmäßig angezeigt: {track}. Die anderen Untertitel bleiben erhalten.",
+    ),
+    (
+        "Forced subtitles shown by default: {track}. The other subtitles are removed.",
+        "Erzwungene Untertitel standardmäßig angezeigt: {track}. Die anderen Untertitel werden entfernt.",
+    ),
+    (
+        "Forced subtitles shown by default",
+        "Erzwungene Untertitel standardmäßig anzeigen",
+    ),
+    (
+        "If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.",
+        "Hat der Film erzwungene Untertitel (die nur die fremdsprachigen Stellen übersetzen) in der Sprache der Oberfläche, werden sie an die erste Stelle gesetzt und als „Standard“ und „erzwungen“ markiert, damit Player sie von selbst anzeigen.",
+    ),
+    (
+        "Keep the other subtitles",
+        "Andere Untertitel behalten",
+    ),
+    (
+        "Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file.",
+        "Kopiert auch die anderen Untertitelspuren, nach den erzwungenen. Ohne Häkchen bleiben nur die erzwungenen Untertitel in der Ausgabedatei.",
+    ),
+    (
+        "Save as default",
+        "Als Standard speichern",
+    ),
+    (
+        "Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.",
+        "Übernimmt die aktuellen Einstellungen, auch die erweiterten, als deine Standardeinstellungen: Das Programm startet damit, und „Zurücksetzen“ stellt sie wieder her.",
+    ),
+    (
+        "Current settings saved as your default settings.",
+        "Aktuelle Einstellungen als deine Standardeinstellungen gespeichert.",
+    ),
+    (
+        "The default settings could not be saved: {err}",
+        "Die Standardeinstellungen konnten nicht gespeichert werden: {err}",
+    ),
+    (
+        "Which default settings?",
+        "Welche Standardeinstellungen?",
+    ),
+    (
+        "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
+        "Du hast eigene Standardeinstellungen gespeichert. Diese wiederherstellen oder zu den ursprünglichen Einstellungen des Programms zurückkehren? Deine gespeicherten Einstellungen werden nicht gelöscht.",
+    ),
+    (
+        "Original settings",
+        "Ursprüngliche Einstellungen",
+    ),
+    (
+        "My settings",
+        "Meine Einstellungen",
     ),
 ];

@@ -8,6 +8,19 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Enregistrer par défaut** : garde les réglages actuels, réglages avancés compris, comme vos réglages par défaut. Le programme démarre ensuite toujours avec eux, et **Réinitialiser** propose de rétablir les vôtres ou ceux d'origine.
+- **Sous-titres forcés affichés par défaut** : si le film a des sous-titres forcés dans la langue de l'interface, ils deviennent la première piste de sous-titres, marquée « par défaut » et « forcés ». **Garder les autres sous-titres** choisit si les autres pistes restent dans le fichier. Ces choix sont grisés pour une bande son sans vidéo, ou si le film n'a pas de tels sous-titres. En ligne de commande sous Linux : `--subtitles forced|forced-only|unchanged`.
+
+### Modifié
+
+- **Réinitialiser** se trouve maintenant sous les réglages de la voix, à côté de **Enregistrer par défaut**, et ne change plus le thème ni la précision du calcul choisis dans les Préférences.
+
+### Corrigé
+
+- Les films en MP4 avec des sous-titres texte ne pouvaient pas être exportés (ffmpeg refusait ce type de sous-titres dans un fichier MKV) : ils sont maintenant convertis en SRT.
+
 ## [1.5.0] - 2026-12-24
 
 ### Ajouté

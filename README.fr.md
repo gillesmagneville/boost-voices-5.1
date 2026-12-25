@@ -108,7 +108,7 @@ Film.mkv (piste 5.1, stéréo ou mono)
 3. **Les pistes avant et arrière sont baissées pendant qu'on parle** (ducking, −12 dB par défaut, même algorithme que l'*Auto Duck* d'Audacity).
 4. **Chaque piste reçoit un limiteur de crête et un niveau final réglable**, appliqué après tous les effets (par défaut −3 dB sur les avant et arrière, 0 dB sur le Centre et le LFE).
 
-La vidéo, les sous-titres, les chapitres et les pistes audio d'origine sont copiés tels quels dans un nouveau fichier, `Film [voix+].mkv`, à côté de l'original. La nouvelle piste est en premier : les lecteurs la choisissent d'office.
+La vidéo, les sous-titres, les chapitres et les pistes audio d'origine sont copiés tels quels dans un nouveau fichier, `Film [voix+].mkv`, à côté de l'original. La nouvelle piste est en premier : les lecteurs la choisissent d'office. Si le film a des sous-titres forcés dans votre langue, ils sont eux aussi affichés d'office, et vous choisissez de garder ou non les autres.
 
 Le traitement audio est le même code sous Linux et sous Windows : les mêmes réglages donnent le même son.
 

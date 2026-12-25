@@ -19,6 +19,11 @@ bandes son 5.1 des films. Il prend un film (MKV, MP4…) et écrit à côté un
 nouveau fichier MKV, `Film [voix+].mkv`, avec une piste 5.1 supplémentaire
 (en premier, par défaut) et la vidéo, les pistes audio, les sous-titres et
 les chapitres d'origine intacts.
+Les sous-titres forcés dans la langue de l'interface deviennent la première
+piste de sous-titres (par défaut + forcés) ; l'utilisateur choisit de garder
+ou non les autres. Il peut enregistrer les réglages actuels comme réglages
+par défaut (`defaults.json`, à côté de `settings.json`) : le programme démarre
+ensuite avec eux, quels que soient les derniers utilisés.
 
 Le traitement reprend, dans un seul programme, une chaîne d'abord montée à
 la main dans Audacity (macros `Voix-1-export-centre`,

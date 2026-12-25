@@ -8,6 +8,19 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Save as default**: keeps the current settings, advanced ones included, as your default settings. The program then always starts with them, and **Reset** offers to bring back yours or the original ones.
+- **Forced subtitles shown by default**: if the film has forced subtitles in the language of the interface, they become the first subtitle track, marked "default" and "forced". **Keep the other subtitles** chooses whether the other tracks stay in the file. These choices are greyed out for a soundtrack without video, or when the film has no such subtitles. On the Linux command line: `--subtitles forced|forced-only|unchanged`.
+
+### Changed
+
+- **Reset** is now under the voice settings, next to **Save as default**, and no longer changes the theme and the calculation precision chosen in the Preferences.
+
+### Fixed
+
+- Films in MP4 with text subtitles could not be exported (ffmpeg refused this kind of subtitles in an MKV file): they are now converted to SRT.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
