@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [2.1.0] - 2026-12-26
+
 ### Ajouté
 
 - **Journaux enregistrés** : après chaque traitement, qu'il ait réussi, échoué ou été arrêté, une fenêtre propose d'enregistrer le journal ; rien n'est gardé sans votre accord. « Journaux enregistrés… » permet de les relire, à côté de la fenêtre principale, et d'en effacer certains ou tous. Le nettoyage des fichiers de travail ne les efface pas.
