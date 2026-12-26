@@ -44,8 +44,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Listen to the excerpt", "Escuchar el fragmento"),
     ("Length (s):", "Duración (s):"),
     (
-        "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
-        "Duración del fragmento, en segundos (de 5 a 600). Antes de «Preparar», un fragmento más largo tarda más en separarse.",
+        "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
+        "Duración del fragmento, en segundos (de 5 a 600). Un fragmento más largo tarda más en separarse.",
     ),
     ("Export the excerpt", "Exportar el fragmento"),
     (
@@ -61,11 +61,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("▶ Original", "▶ Original"),
     ("▶ Processed", "▶ Procesado"),
     ("Start the export", "Iniciar la exportación"),
-    ("Prepare", "Preparar"),
-    (
-        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Separación de voces por IA: el paso más largo, se hace una vez por película. Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
-    ),
     ("Stop", "Detener"),
     ("Advanced settings…", "Ajustes avanzados…"),
     ("Reset", "Restablecer"),
@@ -82,10 +77,6 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Help", "Ayuda"),
     ("About", "Acerca de"),
     ("Separation done ✔", "Separación hecha ✔"),
-    (
-        "Separation ready: listen to an excerpt, then start the export.",
-        "Separación lista: escuche un fragmento y luego inicie la exportación.",
-    ),
     ("Cancel", "Cancelar"),
     ("Continue on the processor", "Continuar con el procesador"),
     (
@@ -399,10 +390,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
         "Corta los graves de la voz y realza la zona de 2 a 6 kHz. 100 % = la curva de las macros de Audacity; redúzcala si el resultado suena demasiado agudo.",
     ),
-    (
-        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-        "Separación lista. Todavía no se ha escrito ningún archivo: haga clic en «{button}» para crear la película con la nueva pista.",
-    ),
     ("File written: {file}", "Archivo escrito: {file}"),
     (
         "Cannot write in {dir} ({err}): the file is written to {file} instead.",
@@ -522,12 +509,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Escucha rápida: el nivel de la voz se mide solo en este fragmento; la exportación lo mide en toda la película.",
     ),
     (
-        "Quick listen: the whole film is not separated yet, so only this excerpt is ({start} to {end}). “Prepare” or the export separate the whole film.",
-        "Escucha rápida: la película entera aún no está separada, así que solo se separa este fragmento ({start} a {end}). «Preparar» o la exportación separan toda la película.",
+        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole film.",
+        "Escucha rápida: solo se separa este fragmento ({start} a {end}). La exportación separará toda la película.",
     ),
     (
-        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
-        "Genera el fragmento con los ajustes actuales y lo reproduce. Antes de «Preparar», solo se separa este fragmento (alrededor de un minuto para 30 segundos).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
+        "Genera el fragmento con los ajustes actuales y lo reproduce. Solo se separa este fragmento, no toda la película (alrededor de un minuto para 30 segundos).",
     ),
     (
         "Voice separation of the excerpt",
@@ -599,8 +586,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Stops playback.", "Detiene la reproducción."),
     (
-        "Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Procesa toda la película y escribe el archivo generado (la separación de voces se hace antes si hace falta). Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
+        "Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Procesa toda la película y escribe el archivo generado. Primero se hace la separación de voces por IA, el paso más largo, una sola vez por película. Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
     ),
     (
         "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
@@ -687,11 +674,15 @@ pub const STRINGS: &[(&str, &str)] = &[
         "No se encontraron las variantes fp16 del modelo junto a {file}: sin prueba de velocidad, se usa el modelo fp32.",
     ),
     (
-        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
-        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película). Elija un disco con espacio suficiente. Tras un cambio, las películas ya preparadas deben separarse de nuevo.",
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
+        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película). Elija un disco con espacio suficiente. Tras un cambio, las películas ya separadas deben separarse de nuevo.",
     ),
     ("Open", "Abrir"),
     ("Save", "Guardar"),
+    (
+        "New track and output file",
+        "Pista nueva y archivo de salida",
+    ),
     ("Bit rate:", "Tasa de bits:"),
     ("same as the original track", "igual que la pista original"),
     (

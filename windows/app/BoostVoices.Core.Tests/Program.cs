@@ -60,7 +60,7 @@ Check("resolve unsupported", Translator.Resolve("system", new CultureInfo("ja-JP
 Check("resolve unknown preference", Translator.Resolve("xx", new CultureInfo("es-ES")).Language == "es");
 var tr = new Translator("fr", new Dictionary<string, string> { ["Duration {d}"] = "Durée {d}" });
 Check("translate", tr.T("Duration {d}", ("d", "0:01:00")) == "Durée 0:01:00");
-Check("fallback text", tr.T("Prepare") == "Prepare");
+Check("fallback text", tr.T("Quit") == "Quit");
 
 // --- settings
 var defaults = new JsonObject { ["ambiance_db"] = -12.0, ["eq_enabled"] = true, ["codec"] = "Ac3", ["final_db"] = new JsonArray(-3.0, -3.0, 0.0, 0.0, -3.0, -3.0), ["language"] = "system" };
@@ -131,7 +131,7 @@ if (!string.IsNullOrEmpty(enginePath))
     foreach (var language in new[] { "fr", "de", "es" })
     {
         var t = Translator.Load(engine, language);
-        Check($"engine strings {language}", t.Language == language && t.T("Prepare") != "Prepare");
+        Check($"engine strings {language}", t.Language == language && t.T("Quit") != "Quit");
     }
     Check("engine work files", engine.Run(["work-files"]).First<WorkFiles>() is not null);
     var bad = engine.Run(["probe", Path.Combine(Path.GetTempPath(), "does-not-exist.mkv")]);

@@ -8,6 +8,18 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Modifié
+
+- **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
+
+### Supprimé
+
+- **Bouton « Préparer »** : *Lancer l'export* sépare déjà les voix si besoin, puis écrit le fichier. Les réglages se jugent sur un extrait. Un export arrêté reprend toujours la séparation là où elle en était, et une séparation faite avec *Préparer* dans une version précédente est réutilisée.
+
+### Corrigé
+
+- **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
+
 ## [2.0.0] - 2026-12-26
 
 ### Ajouté

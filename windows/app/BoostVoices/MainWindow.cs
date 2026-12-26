@@ -46,7 +46,7 @@ public sealed partial class MainWindow : Window
     // The last file written for this film, an excerpt or the whole film.
     private string? _written;
 
-    // The task in progress (prepare, preview, export-excerpt, export, clean) and the excerpt player.
+    // The task in progress (preview, export-excerpt, export, clean) and the excerpt player.
     private EngineRun? _run;
     private string _runCommand = "";
     private Process? _player;
@@ -67,7 +67,7 @@ public sealed partial class MainWindow : Window
 
     private readonly Grid _processingTab = new();
     private readonly TextBox _film = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
-    private readonly ComboBox _track = new() { HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 300 };
+    private readonly ComboBox _track = new() { HorizontalAlignment = HorizontalAlignment.Stretch, MinWidth = 200 };
     private readonly TextBlock _duration = Ui.Text("", dim: true, wrap: false);
     private readonly TextBlock _lockNote = Ui.Text("");
     private readonly TextBox _output = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -91,6 +91,26 @@ public sealed partial class MainWindow : Window
     private readonly CheckBox _keepSubtitles = new();
     private readonly TextBlock _subtitlesNote = Ui.Text("", dim: true, wrap: false);
 
+    // The parts of the Processing tab that Arrange moves with the width of the window.
+    private readonly Grid _files = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, Ui.Star(), GridLength.Auto);
+    private readonly Grid _columns = Ui.Columns(Ui.Star(), GridLength.Auto, Ui.Star(), GridLength.Auto, Ui.Star());
+    private readonly Grid _thirdColumn = Ui.Columns(Ui.Star(), Ui.Pixels(0));
+    private readonly StackPanel _keptAndSeparation = new() { Spacing = 6 };
+    private readonly Border _secondSeparator = Separator();
+    private readonly Grid _excerptArea = Ui.Columns(Ui.Star(), GridLength.Auto);
+    private readonly StackPanel _excerptButtons = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
+    private readonly ScrollViewer _form = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    private readonly StackPanel _controls = new() { Spacing = 10 };
+    private Button? _chooseFilm;
+    private TextBlock? _trackLabel;
+    private TextBlock? _outputLabel;
+    private Button? _chooseOutput;
+    private TextBlock? _formatLabel;
+    private Border? _formatArea;
+    private bool _wide = true;
+    private double _thirdColumnShare = 1;
+    private double _widthForThreeColumns = double.PositiveInfinity;
+
     private readonly Slider _excerptStart = new() { Minimum = 0, Maximum = 1, StepFrequency = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock _excerptTime = Ui.Text("0:00:00", wrap: false);
     private readonly NumberBox _excerptLength = new()
@@ -106,7 +126,6 @@ public sealed partial class MainWindow : Window
     private readonly Button _stopPlaying = new() { Content = "■" };
 
     private readonly Button _export;
-    private readonly Button _prepare = new();
     private readonly Button _stop = new() { IsEnabled = false };
     private readonly Button _showResult = new() { IsEnabled = false };
     private readonly Button _clean = new();
@@ -123,7 +142,7 @@ public sealed partial class MainWindow : Window
     {
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        MinHeight = 120,
+        MinHeight = 60,
     };
 
     public MainWindow(string? film)
@@ -132,6 +151,7 @@ public sealed partial class MainWindow : Window
 
         // The engine gives the settings (and where they are saved), the
         // default values and the fixed lists.
+        var language = "en";
         try
         {
             var result = _engine.Run(["info"]);
@@ -139,6 +159,14 @@ public sealed partial class MainWindow : Window
             if (_info is null)
             {
                 _engineProblem = result.ErrorText;
+            }
+            // The engine does not know the language of Windows: the lists
+            // are asked again in the language of the window.
+            var preference = _info?.Settings["language"]?.GetValue<string>();
+            (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
+            if (_info is not null && language != "en")
+            {
+                _info = _engine.Run(["info", "--language", language]).First<EngineInfo>() ?? _info;
             }
         }
         catch (EngineStartException e)
@@ -151,9 +179,6 @@ public sealed partial class MainWindow : Window
             _info?.SettingsFile,
             _info?.UserDefaults,
             _info?.UserDefaultsFile);
-        var preference = _settings.Text("language");
-        string language;
-        (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
         _t = Translator.Load(_engine, language);
 
         Title = "Boost voices 5.1";
@@ -260,18 +285,18 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>Initial size (in the scale of the screen), minimum size and icon.</summary>
+    /// <summary>Initial size, for every setting without scrolling (in the scale of the screen), minimum size and icon.</summary>
     private void SetUpWindowFrame()
     {
         var scale = Scale;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
-        var width = Math.Min((int)(1100 * scale), area.Width);
-        var height = Math.Min((int)(1080 * scale), area.Height);
+        var width = Math.Min((int)(1360 * scale), area.Width);
+        var height = Math.Min((int)(900 * scale), area.Height);
         AppWindow.Resize(new SizeInt32(width, height));
         AppWindow.Move(new PointInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = (int)(760 * scale);
+            presenter.PreferredMinimumWidth = (int)(960 * scale);
             presenter.PreferredMinimumHeight = (int)(560 * scale);
         }
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
@@ -342,22 +367,25 @@ public sealed partial class MainWindow : Window
 
     private void BuildProcessingTab()
     {
-        // Two parts, as in the Linux window: the form, which scrolls on a
-        // small screen, and the bottom (buttons, status, progress, log),
-        // always visible.
+        // Three parts, as in the Linux window: the form, which scrolls only
+        // when the window is too low for it, the controls (excerpt, buttons,
+        // status, progress), always visible, and the log, which takes the
+        // height that is left.
         _processingTab.Padding = new Thickness(24, 12, 24, 16);
         _processingTab.RowSpacing = 10;
-        foreach (var height in new[] { Ui.Star(3), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, Ui.Star(1) })
+        foreach (var height in new[] { GridLength.Auto, GridLength.Auto, Ui.Star() })
         {
             _processingTab.RowDefinitions.Add(new RowDefinition { Height = height });
         }
 
-        var form = new StackPanel { Spacing = 12, Padding = new Thickness(0, 0, 16, 8) };
-        Ui.Place(_processingTab, new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, row: 0);
+        var form = new StackPanel { Spacing = 12, Padding = new Thickness(0, 0, 12, 0) };
+        _form.Content = form;
+        AutomationProperties.SetAutomationId(_form, "SettingsForm");
+        Ui.Place(_processingTab, _form, row: 0);
+        Ui.Place(_processingTab, _controls, row: 1);
 
         // Film, track, output file.
-        var files = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto);
-        Ui.Rows(files, 4);
+        Ui.Rows(_files, 3);
         _film.PlaceholderText = _t.T("Choose a film (7.1, 5.1, stereo or mono track)");
         _film.TextChanged += (_, _) => Restart(_filmTimer);
         var chooseFilm = new Button { Content = _t.T("Choose…") };
@@ -369,8 +397,6 @@ public sealed partial class MainWindow : Window
             }
         };
         AutomationProperties.SetName(chooseFilm, _t.T("Choose the film"));
-        var trackRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        trackRow.Children.Add(_track);
         // Says when a pseudo 5.1 track will be built (stereo, mono track).
         _track.SelectionChanged += (_, _) =>
         {
@@ -382,7 +408,6 @@ public sealed partial class MainWindow : Window
                 SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 7.1, 5.1, stereo or mono track."), error: !chosen.Usable);
             }
         };
-        trackRow.Children.Add(_duration);
         var chooseOutput = new Button { Content = _t.T("Choose…") };
         chooseOutput.Click += async (_, _) =>
         {
@@ -392,51 +417,54 @@ public sealed partial class MainWindow : Window
             }
         };
         AutomationProperties.SetName(chooseOutput, _t.T("Save the processed film"));
-        Ui.Place(files, Ui.Text(_t.T("Film:"), wrap: false), row: 0);
-        Ui.Place(files, _film, row: 0, column: 1);
-        Ui.Place(files, chooseFilm, row: 0, column: 2);
-        var trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
-        Tip(_t.T("The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), trackLabel, _track);
-        Ui.Place(files, trackLabel, row: 1);
-        Ui.Place(files, trackRow, row: 1, column: 1, columnSpan: 2);
+        // The rows are those of the wide layout; see Arrange.
+        Ui.Place(_files, Ui.Text(_t.T("Film:"), wrap: false), row: 0);
+        Ui.Place(_files, _film, row: 0, column: 1);
+        Ui.Place(_files, chooseFilm, row: 0, column: 2);
+        _chooseFilm = chooseFilm;
+        _trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
+        Tip(_t.T("The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), _trackLabel, _track);
+        Ui.Place(_files, _trackLabel, row: 0, column: 3);
+        Ui.Place(_files, _track, row: 0, column: 4);
+        Ui.Place(_files, _duration, row: 0, column: 5);
         var outputLabel = Ui.Text(_t.T("Output file:"), wrap: false);
         Tip(_t.T("The film written with the processed track. You can also type another name or folder here."), outputLabel, _output);
-        Ui.Place(files, outputLabel, row: 2);
-        Ui.Place(files, _output, row: 2, column: 1);
+        Ui.Place(_files, outputLabel, row: 1);
+        Ui.Place(_files, _output, row: 1, column: 1);
+        Ui.Place(_files, chooseOutput, row: 1, column: 2);
         var formatLabel = Ui.Text(_t.T("File format:"), wrap: false);
         Tip(_t.T("Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked."), formatLabel, _fileFormat);
         _fileFormat.SelectionChanged += (_, _) => OnFormatChosen();
         // A format typed at the end of the name is shown in the list.
         _output.TextChanged += (_, _) => UpdateSound();
-        Ui.Place(files, chooseOutput, row: 2, column: 2);
-        var formatRow = Ui.Columns(GridLength.Auto, Ui.Star());
-        Ui.Rows(formatRow, 1);
-        Ui.Place(formatRow, WithTip(_fileFormat), row: 0);
-        _formatNote.VerticalAlignment = VerticalAlignment.Center;
-        Ui.Place(formatRow, _formatNote, row: 0, column: 1);
-        Ui.Place(files, formatLabel, row: 3);
-        Ui.Place(files, formatRow, row: 3, column: 1, columnSpan: 2);
-        form.Children.Add(files);
+        var formatArea = WithTip(_fileFormat);
+        _fileFormat.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _formatNote.Visibility = Visibility.Collapsed;
+        Ui.Place(_files, formatLabel, row: 1, column: 3);
+        Ui.Place(_files, formatArea, row: 1, column: 4);
+        Ui.Place(_files, _formatNote, row: 2, column: 1, columnSpan: 5);
+        _chooseOutput = chooseOutput;
+        _outputLabel = outputLabel;
+        _formatLabel = formatLabel;
+        _formatArea = formatArea;
+        form.Children.Add(_files);
 
         // For screen readers: the label beside a field is not its name.
         foreach (var (field, label) in new (FrameworkElement, string)[]
         {
             (_track, _t.T("Audio track:")), (_output, _t.T("Output file:")), (_fileFormat, _t.T("File format:")),
             (_channels, _t.T("Channels:")), (_codec, _t.T("Audio format:")), (_bitrate, _t.T("Bit rate:")),
+            (_quality, _t.T("Separation quality:")),
         })
         {
             AutomationProperties.SetName(field, Ui.Header(label));
         }
 
-        // Says why the settings are greyed out, and how to change them.
-        _lockNote.Visibility = Visibility.Collapsed;
-        form.Children.Add(_lockNote);
-
-        // Voice and ducking (left), final levels (right).
-        var columns = Ui.Columns(Ui.Star(), GridLength.Auto, Ui.Star());
-        Ui.Rows(columns, 1);
-        var left = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(80));
-        var right = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(80));
+        // Voice and ducking, then final levels, then output file and separation.
+        Ui.Rows(_columns, 2);
+        var left = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(68));
+        var right = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(68));
+        left.RowSpacing = right.RowSpacing = 4;
         var r = 0;
         Ui.Rows(left, 9);
         Ui.Place(left, Ui.Title(_t.T("Voice (Centre channel)")), row: r++, columnSpan: 3);
@@ -510,71 +538,90 @@ public sealed partial class MainWindow : Window
         _tunables.AddRange(_sliders.Values);
         _tunables.AddRange(_finalLevels);
 
-        Ui.Place(columns, left, row: 0);
-        var separator = new Border { Width = 1, Margin = new Thickness(8, 0, 8, 0) };
-        if (Ui.TryGetResource("DividerStrokeColorDefaultBrush") is Brush divider)
-        {
-            separator.Background = divider;
-        }
-        Ui.Place(columns, separator, row: 0, column: 1);
-        Ui.Place(columns, right, row: 0, column: 2);
-        form.Children.Add(columns);
+        Ui.Place(_columns, left, row: 0);
+        Ui.Place(_columns, Separator(), row: 0, column: 1);
+        Ui.Place(_columns, right, row: 0, column: 2);
+        Ui.Place(_columns, _secondSeparator, row: 0, column: 3);
+        Ui.Place(_columns, _thirdColumn, row: 0, column: 4);
+        form.Children.Add(_columns);
 
-        // Channels, format and bit rate of the new track, then separation quality, graphics card, original tracks.
-        var format = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        var options = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        // The new track.
+        var newTrack = Ui.Columns(GridLength.Auto, Ui.Star());
+        newTrack.RowSpacing = 6;
+        Ui.Rows(newTrack, 4);
+        foreach (var combo in new[] { _channels, _codec, _bitrate, _quality })
+        {
+            combo.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+        Ui.Place(newTrack, Ui.Title(_t.T("New track and output file")), row: 0, columnSpan: 2);
         var channelsLabel = Ui.Text(_t.T("Channels:"), wrap: false);
         Tip(_t.T("Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read."), channelsLabel, _channels);
-        format.Children.Add(channelsLabel);
-        format.Children.Add(WithTip(_channels));
+        Ui.Place(newTrack, channelsLabel, row: 1);
+        Ui.Place(newTrack, WithTip(_channels), row: 1, column: 1);
         var codecLabel = Ui.Text(_t.T("Audio format:"), wrap: false);
         Tip(_t.T("Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file."), codecLabel, _codec);
-        format.Children.Add(codecLabel);
-        format.Children.Add(WithTip(_codec));
+        Ui.Place(newTrack, codecLabel, row: 2);
+        Ui.Place(newTrack, WithTip(_codec), row: 2, column: 1);
         var bitrateLabel = Ui.Text(_t.T("Bit rate:"), wrap: false);
         Tip(_t.T("Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s."), bitrateLabel, _bitrate);
-        format.Children.Add(bitrateLabel);
-        format.Children.Add(WithTip(_bitrate));
-        form.Children.Add(format);
+        Ui.Place(newTrack, bitrateLabel, row: 3);
+        Ui.Place(newTrack, WithTip(_bitrate), row: 3, column: 1);
+        Ui.Rows(_thirdColumn, 2);
+        _thirdColumn.RowSpacing = 6;
+        _thirdColumn.ColumnSpacing = 0;
+        Ui.Place(_thirdColumn, newTrack, row: 0);
+
+        // The voice separation, placed last.
+        var separation = Ui.Columns(GridLength.Auto, Ui.Star());
+        separation.RowSpacing = 4;
+        Ui.Rows(separation, 3);
+        Ui.Place(separation, Ui.Title(_t.T("Voice separation")), row: 0, columnSpan: 2);
         var qualityLabel = Ui.Text(_t.T("Separation quality:"), wrap: false);
         Tip(_t.T("Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean."), qualityLabel, _quality);
-        options.Children.Add(qualityLabel);
-        options.Children.Add(WithTip(_quality));
+        Ui.Place(separation, qualityLabel, row: 1);
+        Ui.Place(separation, WithTip(_quality), row: 1, column: 1);
         _gpu.Content = _t.T("Graphics card");
         Tip(_t.T("Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it."), _gpu);
+        Ui.Place(separation, WithTip(_gpu), row: 2, columnSpan: 2);
+
+        // What goes in the output file next to the new track. Subtitles:
+        // greyed out for a sound file, or when the film has no forced
+        // subtitles in the language of the window (UpdateSubtitles).
+        var kept = new StackPanel();
         _keepOriginal.Content = _t.T("Keep the original audio tracks");
         Tip(_t.T("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one)."), _keepOriginal);
-        options.Children.Add(WithTip(_gpu));
-        options.Children.Add(WithTip(_keepOriginal));
-        form.Children.Add(options);
-
-        // Subtitles: greyed out for a sound file, or when the film has no
-        // forced subtitles in the language of the window (UpdateSubtitles).
-        var subtitles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        kept.Children.Add(WithTip(_keepOriginal));
         _forcedSubtitles.Content = _t.T("Forced subtitles shown by default");
         Tip(_t.T("If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves."), _forcedSubtitles);
         _forcedSubtitles.Checked += (_, _) => UpdateSubtitles();
         _forcedSubtitles.Unchecked += (_, _) => UpdateSubtitles();
         _keepSubtitles.Content = _t.T("Keep the other subtitles");
         Tip(_t.T("Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file."), _keepSubtitles);
-        subtitles.Children.Add(WithTip(_forcedSubtitles));
-        subtitles.Children.Add(WithTip(_keepSubtitles));
-        subtitles.Children.Add(_subtitlesNote);
-        form.Children.Add(subtitles);
+        kept.Children.Add(WithTip(_forcedSubtitles));
+        _subtitlesNote.TextTrimming = TextTrimming.CharacterEllipsis;
+        _subtitlesNote.MaxWidth = 170;
+        var otherSubtitles = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        otherSubtitles.Children.Add(WithTip(_keepSubtitles));
+        otherSubtitles.Children.Add(_subtitlesNote);
+        kept.Children.Add(otherSubtitles);
+        _keptAndSeparation.Children.Add(kept);
+        _keptAndSeparation.Children.Add(separation);
+        Ui.Place(_thirdColumn, _keptAndSeparation, row: 1);
 
         // The excerpt: where and how long, then what to do with it.
         var excerpt = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto, GridLength.Auto, GridLength.Auto);
-        Ui.Rows(excerpt, 2);
+        Ui.Rows(excerpt, 1);
+        _excerptStart.MinWidth = 160;
         _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
         _listen.Content = _t.T("Listen to the excerpt");
-        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds)."));
+        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds)."));
         _listen.Click += (_, _) => StartTask("preview");
         _exportExcerpt.Content = _t.T("Export the excerpt");
         _exportExcerpt.Click += async (_, _) => await StartExportAsync("export-excerpt");
         Tip(_t.T("Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced."), _exportExcerpt);
         var lengthLabel = Ui.Text(_t.T("Length (s):"), wrap: false);
         AutomationProperties.SetName(_excerptLength, Ui.Header(_t.T("Length (s):")));
-        Tip(_t.T("Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
+        Tip(_t.T("Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
         _excerptLength.ValueChanged += (_, e) =>
         {
             if (double.IsNaN(e.NewValue))
@@ -599,22 +646,24 @@ public sealed partial class MainWindow : Window
         Ui.Place(excerpt, _excerptTime, row: 0, column: 2);
         Ui.Place(excerpt, lengthLabel, row: 0, column: 3);
         Ui.Place(excerpt, WithTip(_excerptLength), row: 0, column: 4);
-        var excerptButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         foreach (var button in new[] { _listen, _playOriginal, _playProcessed, _stopPlaying, _exportExcerpt })
         {
-            excerptButtons.Children.Add(WithTip(button));
+            _excerptButtons.Children.Add(WithTip(button));
         }
-        Ui.Place(excerpt, excerptButtons, row: 1, columnSpan: 5);
-        Ui.Place(_processingTab, excerpt, row: 1);
+        Ui.Rows(_excerptArea, 2);
+        Ui.Place(_excerptArea, excerpt, row: 0);
+        Ui.Place(_excerptArea, _excerptButtons, row: 0, column: 1);
+        _controls.Children.Add(_excerptArea);
+
+        // Says why the settings are greyed out, and how to change them.
+        _lockNote.Visibility = Visibility.Collapsed;
+        _controls.Children.Add(_lockNote);
 
         // Buttons.
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         _export.Click += async (_, _) => await StartExportAsync("export");
-        Tip(_t.T("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
-        _prepare.Content = _t.T("Prepare");
-        ToolTipService.SetToolTip(_prepare, _t.T("AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."));
-        _prepare.Click += (_, _) => StartTask("prepare");
+        Tip(_t.T("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _stop.Content = _t.T("Stop");
         _stop.Click += (_, _) => StopTask();
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
@@ -628,7 +677,7 @@ public sealed partial class MainWindow : Window
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
         _clean.Click += (_, _) => StartTask("clean");
-        foreach (var element in new FrameworkElement[] { _export, _prepare, _stop, advanced, _showResult, _clean })
+        foreach (var element in new FrameworkElement[] { _export, _stop, advanced, _showResult, _clean })
         {
             leftButtons.Children.Add(WithTip(element));
         }
@@ -636,10 +685,11 @@ public sealed partial class MainWindow : Window
         quit.Click += async (_, _) => await RequestCloseAsync();
         buttons.Children.Add(leftButtons);
         buttons.Children.Add(quit);
-        Ui.Place(_processingTab, buttons, row: 2);
+        _controls.Children.Add(buttons);
 
-        Ui.Place(_processingTab, _status, row: 3);
-        Ui.Place(_processingTab, _progress, row: 4);
+        _status.Visibility = Visibility.Collapsed;
+        _controls.Children.Add(_status);
+        _controls.Children.Add(_progress);
 
         // The log: selectable, copied in one click, scrolls by itself.
         var logPanel = new Grid { RowSpacing = 6 };
@@ -664,7 +714,118 @@ public sealed partial class MainWindow : Window
             logBorder.BorderBrush = stroke;
         }
         Ui.Place(logPanel, logBorder, row: 1);
-        Ui.Place(_processingTab, logPanel, row: 5);
+        Ui.Place(_processingTab, logPanel, row: 2);
+
+        // The width that three columns need depends on the language and on the
+        // size of the text: measured, once the controls have their styles.
+        _processingTab.Loaded += (_, _) =>
+        {
+            if (!double.IsInfinity(_widthForThreeColumns))
+            {
+                return;
+            }
+            var parts = new (FrameworkElement Element, int Column)[] { (left, 0), (right, 2), (_thirdColumn, 4) };
+            var total = 0.0;
+            foreach (var (element, column) in parts)
+            {
+                var width = NaturalWidth(element);
+                _columns.ColumnDefinitions[column].Width = Ui.Star(width);
+                _thirdColumnShare = width;
+                total += width;
+            }
+            total += NaturalWidth(_secondSeparator) * 2 + _columns.ColumnSpacing * 4 + form.Padding.Right;
+            var excerptWidth = NaturalWidth(excerpt) + _excerptArea.ColumnSpacing + NaturalWidth(_excerptButtons);
+            _widthForThreeColumns = Math.Max(total, excerptWidth) + _processingTab.Padding.Left + _processingTab.Padding.Right;
+            Arrange(_processingTab.ActualWidth >= _widthForThreeColumns);
+            LimitFormHeight();
+        };
+        _processingTab.SizeChanged += (_, e) =>
+        {
+            if (!double.IsInfinity(_widthForThreeColumns))
+            {
+                Arrange(e.NewSize.Width >= _widthForThreeColumns);
+            }
+            LimitFormHeight();
+        };
+        _controls.SizeChanged += (_, _) => LimitFormHeight();
+    }
+
+    private static double NaturalWidth(FrameworkElement element)
+    {
+        element.Measure(new global::Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var width = element.DesiredSize.Width;
+        element.InvalidateMeasure();
+        return width;
+    }
+
+    /// <summary>A vertical line between two columns of settings.</summary>
+    private static Border Separator()
+    {
+        var separator = new Border { Width = 1 };
+        if (Ui.TryGetResource("DividerStrokeColorDefaultBrush") is Brush divider)
+        {
+            separator.Background = divider;
+        }
+        return separator;
+    }
+
+    /// <summary>
+    /// Three columns of settings; two on a window too narrow for three, with
+    /// the third one below.
+    /// </summary>
+    private void Arrange(bool wide)
+    {
+        if (wide == _wide)
+        {
+            return;
+        }
+        _wide = wide;
+
+        // Film and track on the same row, output file and its format too; or
+        // each on its own row.
+        void Put(FrameworkElement? element, int row, int column, int columnSpan = 1)
+        {
+            Grid.SetRow(element, row);
+            Grid.SetColumn(element, column);
+            Grid.SetColumnSpan(element, columnSpan);
+        }
+        // An empty row would still add its spacing.
+        _files.RowDefinitions.Clear();
+        Ui.Rows(_files, wide ? 3 : 5);
+        Put(_film, 0, 1, wide ? 1 : 4);
+        Put(_chooseFilm, 0, wide ? 2 : 5);
+        Put(_trackLabel, wide ? 0 : 1, wide ? 3 : 0);
+        Put(_track, wide ? 0 : 1, wide ? 4 : 1, wide ? 1 : 4);
+        Put(_duration, wide ? 0 : 1, 5);
+        Put(_outputLabel, wide ? 1 : 2, 0);
+        Put(_output, wide ? 1 : 2, 1, wide ? 1 : 4);
+        Put(_chooseOutput, wide ? 1 : 2, wide ? 2 : 5);
+        Put(_formatLabel, wide ? 1 : 3, wide ? 3 : 0);
+        Put(_formatArea, wide ? 1 : 3, wide ? 4 : 1, wide ? 1 : 4);
+        Put(_formatNote, wide ? 2 : 4, 1, 5);
+
+        Grid.SetRow(_thirdColumn, wide ? 0 : 1);
+        Grid.SetColumn(_thirdColumn, wide ? 4 : 0);
+        Grid.SetColumnSpan(_thirdColumn, wide ? 1 : 5);
+        // Below, its two parts share the width: they never go past the window.
+        _thirdColumn.ColumnDefinitions[1].Width = wide ? Ui.Pixels(0) : Ui.Star();
+        _thirdColumn.ColumnSpacing = wide ? 0 : 24;
+        Grid.SetRow(_keptAndSeparation, wide ? 1 : 0);
+        Grid.SetColumn(_keptAndSeparation, wide ? 0 : 1);
+        _secondSeparator.Visibility = Ui.ShownIf(wide);
+        _columns.ColumnDefinitions[4].Width = wide ? Ui.Star(_thirdColumnShare) : Ui.Pixels(0);
+
+        Grid.SetRow(_excerptButtons, wide ? 0 : 1);
+        Grid.SetColumn(_excerptButtons, wide ? 1 : 0);
+    }
+
+    /// <summary>The form takes the height it needs, except what the controls and a few lines of log need.</summary>
+    private void LimitFormHeight()
+    {
+        const double leastLog = 120;
+        var room = _processingTab.ActualHeight - _processingTab.Padding.Top - _processingTab.Padding.Bottom
+            - 2 * _processingTab.RowSpacing - _controls.ActualHeight - leastLog;
+        _form.MaxHeight = Math.Max(100, room);
     }
 
     /// <summary>The same tooltip on several elements (a control and its label).</summary>
@@ -734,7 +895,7 @@ public sealed partial class MainWindow : Window
             StepFrequency = step,
             SnapsTo = SliderSnapsTo.StepValues,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            MinWidth = 140,
+            MinWidth = 110,
             IsThumbToolTipEnabled = false,
         };
         // ValueChanged does not come when the setting is the value the slider
@@ -1074,6 +1235,7 @@ public sealed partial class MainWindow : Window
             note = $"{note} {_info?.ChannelsNote}".Trim();
         }
         _formatNote.Text = note.Length > 0 ? "⚠ " + note : "";
+        _formatNote.Visibility = Ui.ShownIf(note.Length > 0);
         _channels.IsEnabled = Tunable && format != "mp3";
         _codec.IsEnabled = Tunable && !alone && !surround71;
         _bitrate.IsEnabled = _codec.IsEnabled && !IsFlac;
@@ -1096,7 +1258,6 @@ public sealed partial class MainWindow : Window
         _lockNote.Visibility = Ui.ShownIf(Busy || _settings.Locked);
         var ready = _probe is { FirstUsable: >= 0 } && idle;
         _export.IsEnabled = ready;
-        _prepare.IsEnabled = ready;
         _listen.IsEnabled = ready;
         _exportExcerpt.IsEnabled = ready;
         _clean.IsEnabled = _probe is not null && idle;
@@ -1115,6 +1276,8 @@ public sealed partial class MainWindow : Window
         _forcedSubtitles.IsEnabled = possible;
         _keepSubtitles.IsEnabled = possible && _forcedSubtitles.IsChecked == true;
         _subtitlesNote.Text = _probe?.SubtitlesNote ?? "";
+        // It may be cut.
+        ToolTipService.SetToolTip(_subtitlesNote, _subtitlesNote.Text.Length > 0 ? _subtitlesNote.Text : null);
     }
 
     /// <summary>
@@ -1141,7 +1304,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Starts the engine for <paramref name="command"/> (prepare, preview,
+    /// Starts the engine for <paramref name="command"/> (preview,
     /// export-excerpt, export, clean) on the film and track of the form, with the current
     /// settings.
     /// </summary>
@@ -1203,6 +1366,7 @@ public sealed partial class MainWindow : Window
             case ProgressMade progress:
                 _progress.Value = Math.Clamp(progress.Fraction * 100, 0, 100);
                 _status.Text = progress.Message;
+                _status.Visibility = Ui.ShownIf(progress.Message.Length > 0);
                 break;
             case Question question when _run is { } run:
                 // The first line is the title of the dialog, the rest its text.
@@ -1233,7 +1397,6 @@ public sealed partial class MainWindow : Window
                     "export-excerpt" => _t.T("Excerpt written: {file}", ("file", done.Output ?? "")),
                     "export" => _t.T("Finished successfully: {file}", ("file", done.Output ?? "")),
                     "clean" => CleanedText(),
-                    "prepare" => _t.T("Separation ready: listen to an excerpt, then start the export."),
                     _ => _t.T("Separation done ✔"),
                 });
                 _progress.Value = 100;
@@ -1292,6 +1455,8 @@ public sealed partial class MainWindow : Window
     private void SetStatus(string text, bool error = false)
     {
         _status.Text = text;
+        // An empty line would take room from the settings.
+        _status.Visibility = Ui.ShownIf(text.Length > 0);
         _status.Foreground = error && Ui.TryGetResource("SystemFillColorCriticalBrush") is Brush critical
             ? critical
             : Ui.TryGetResource("TextFillColorPrimaryBrush") as Brush;
