@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-26
+
 ### Added
 
 - **Format of the output file**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture. The window says what the chosen format does not keep of the film. It can still be changed when the settings are locked. It also applies to the exported excerpt. On the Linux command line: `--format`, or the extension given to `--out`.
