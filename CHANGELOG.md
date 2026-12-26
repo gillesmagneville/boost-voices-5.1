@@ -8,6 +8,17 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Format of the output file**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture. The window says what the chosen format does not keep of the film. It can still be changed when the settings are locked. It also applies to the exported excerpt. On the Linux command line: `--format`, or the extension given to `--out`.
+- **Number of channels**: 5.1 (default, as before), as in the original, stereo or 7.1. In stereo, for those who have no home cinema, the voices stay as loud as in 5.1. From a track with fewer channels, 7.1 is made up and brings nothing more to hear: the manual explains it. On the Linux command line: `--channels`.
+- **7.1 tracks** can be processed.
+- **The format is tried before the voice separation**: if the film does not fit in it, the program says so at once and advises MKV.
+
+### Changed
+
+- **“Format” is now called “Audio format”**, to tell it apart from the format of the file. The default name of the new track follows its number of channels.
+
 ## [1.7.0] - 2026-12-25
 
 ### Added
@@ -17,16 +28,11 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Manuals**: every setting is explained in detail (what it does, the effect of raising or lowering it, its original value), with a short glossary and a “Which setting to change?” table.
 - **Length of the test excerpt**: choose it in the window, from 5 to 600 seconds (30 by default, kept for the next time). On the Linux command line: `--excerpt-length`.
 - **Export the excerpt**: writes the excerpt to a file named `<film>-voice-test-<length>`, as the export would write the whole film, to try the settings on your television or amplifier before the full processing. An earlier excerpt is never replaced. On the Linux command line: `--export-excerpt`.
-- **Format of the output file**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture. The window says what the chosen format does not keep of the film. It can still be changed when the settings are locked. It also applies to the exported excerpt. On the Linux command line: `--format`, or the extension given to `--out`.
-- **Number of channels**: 5.1 (default, as before), as in the original, stereo or 7.1. In stereo, for those who have no home cinema, the voices stay as loud as in 5.1. From a track with fewer channels, 7.1 is made up and brings nothing more to hear: the manual explains it. On the Linux command line: `--channels`.
-- **7.1 tracks** can be processed.
-- **The format is tried before the voice separation**: if the film does not fit in it, the program says so at once and advises MKV.
 - **Clean-up offered when closing**: if work files are left, a window lists the films, with the space they take and how far their processing got. Films already exported are ticked in advance.
 
 ### Changed
 
 - **One film, one set of settings**: as soon as the full processing begins, all the settings are locked, on Windows as on Linux, and stay so until the work files are cleaned up. When the same film is opened again, the window brings back the settings its processing began with. On Windows, they could still be changed during the processing. Listening to an excerpt locks nothing.
-- **“Format” is now called “Audio format”**, to tell it apart from the format of the file. The default name of the new track follows its number of channels.
 - **Clearer tooltips in the advanced settings**, with the effect of the setting in both directions and its original value. On Windows they show over the whole row, over the handle of the sliders, and over greyed-out controls too.
 - **Wider advanced settings window**, with the settings grouped by theme. On Windows, its content was cut on the right.
 

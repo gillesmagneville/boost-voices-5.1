@@ -8,6 +8,17 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
+- **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
+- **Les pistes 7.1** peuvent être traitées.
+- **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
+
+### Modifié
+
+- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
+
 ## [1.7.0] - 2026-12-25
 
 ### Ajouté
@@ -17,16 +28,11 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Manuels** : chaque réglage est expliqué en détail (à quoi il sert, effet quand on l'augmente ou le baisse, valeur d'origine), avec un petit lexique et un tableau « Quel réglage changer ? ».
 - **Durée de l'extrait de test** : elle se choisit dans la fenêtre, de 5 à 600 secondes (30 par défaut, gardée pour la fois suivante). En ligne de commande sous Linux : `--excerpt-length`.
 - **Exporter l'extrait** : écrit l'extrait dans un fichier nommé `<film>-test-voix-<durée>`, comme l'export le ferait pour le film entier, pour essayer les réglages sur votre téléviseur ou votre ampli avant le traitement complet. Un extrait précédent n'est jamais remplacé. En ligne de commande sous Linux : `--export-excerpt`.
-- **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
-- **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
-- **Les pistes 7.1** peuvent être traitées.
-- **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
 - **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
 
 ### Modifié
 
 - **Un film, un seul jeu de réglages** : dès le début du traitement complet, tous les réglages sont verrouillés, sous Windows comme sous Linux, et le restent jusqu'au nettoyage des fichiers de travail. À la réouverture du même film, la fenêtre reprend les réglages du début de son traitement. Sous Windows, ils restaient modifiables pendant le traitement. Écouter un extrait ne verrouille rien.
-- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
 - **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, sur le bouton des curseurs, et aussi sur les commandes grisées.
 - **Fenêtre des réglages avancés élargie**, et réglages regroupés par thème. Sous Windows, le contenu était coupé à droite.
 
