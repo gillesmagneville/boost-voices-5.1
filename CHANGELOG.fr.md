@@ -8,6 +8,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Corrigé
+
+- **Sélecteur de fichiers sous Linux** : ses textes suivent la langue choisie dans les Préférences, et plus seulement celle du système (si le système les possède dans cette langue).
+
 ## [2.2.0] - 2026-12-26
 
 ### Ajouté
@@ -16,7 +20,6 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Corrigé
 
-- **Sélecteur de fichiers sous Linux** : ses textes suivent la langue choisie dans les Préférences, et plus seulement celle du système (si le système les possède dans cette langue).
 - **Noms des pistes en MP4 et en MOV** : ils sont écrits aussi à l'endroit où d'autres lecteurs les cherchent, et le nom des pistes d'un film MP4 est repris quand quelqu'un les a nommées.
 - **Langues en MOV** : le suédois, le croate, le serbe, le slovaque et l'irlandais n'étaient pas gardés.
 

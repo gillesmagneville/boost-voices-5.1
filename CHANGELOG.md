@@ -8,6 +8,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- **File chooser on Linux**: its texts follow the language chosen in the Preferences, and no longer only that of the system (if the system has them in that language).
+
 ## [2.2.0] - 2026-12-26
 
 ### Added
@@ -16,7 +20,6 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Fixed
 
-- **File chooser on Linux**: its texts follow the language chosen in the Preferences, and no longer only that of the system (if the system has them in that language).
 - **Names of the tracks in MP4 and MOV**: they are also written where other players look for them, and the names of the tracks of an MP4 film are taken up when somebody named them.
 - **Languages in MOV**: Swedish, Croatian, Serbian, Slovak and Irish were not kept.
 
