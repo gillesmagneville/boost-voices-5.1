@@ -82,7 +82,8 @@ son dossier, `linux/` et `windows/`). L'organisation est décrite dans
   systèmes à chaque pull request ; la fusion d'une pull request
   `release: X.Y.Z` publie ensuite **une seule version** avec le `.deb`,
   l'AppImage, l'installeur Windows et le zip portable. Une fusion ordinaire ne
-  publie rien.
+  publie rien et ne reconstruit rien (`tools/needs-full-build.sh`) : elle
+  entretient seulement les caches dont se servent les pull requests suivantes.
 - `tools/check-shared-code.sh` vérifie que les modules audio sont identiques
   dans `linux/src/` et `windows/engine/src/`.
 

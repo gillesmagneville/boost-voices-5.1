@@ -75,7 +75,9 @@ folder, `linux/` and `windows/`). The layout is described in
 - One workflow (`.github/workflows/build.yml`) builds and tests both systems
   on every pull request; the merge of a `release: X.Y.Z` pull request then
   publishes **one release** with the `.deb`, the AppImage, the Windows
-  installer and the portable zip. An ordinary merge publishes nothing.
+  installer and the portable zip. An ordinary merge publishes nothing
+  and builds nothing again (`tools/needs-full-build.sh`): it only keeps the
+  caches that the next pull requests use.
 - `tools/check-shared-code.sh` makes sure the audio modules are identical in
   `linux/src/` and `windows/engine/src/`.
 

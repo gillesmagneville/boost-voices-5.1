@@ -62,7 +62,9 @@ The maintainer works as for Planche-Contact:
 3. Open the pull request, titled exactly `release: X.Y.Z`. Merging it publishes the release: the maintainer merges it when the version is ready.
 4. On `main`, the workflow builds and tests everything again. If all of it succeeds, on Linux and Windows, it **publishes** the release `vX.Y.Z` with the `.deb`, the AppImage, the Windows installer, the portable zip, their `.sha256` and the notes (English, then French). This creates the tag `vX.Y.Z` on the commit that was built, and starts no new build. Do not push the tag yourself.
 
-An ordinary merge publishes nothing. If a job fails, nothing is published: after a passing failure (network…), use *Re-run failed jobs* on that run; otherwise, fix the problem and prepare the next version.
+An ordinary merge publishes nothing, and does not build everything again: its pull request has just been built and tested. A conflict between two pull requests that each passed on its own therefore shows in the next pull request, at the latest in that of the release, before anything is published. To build `main` at any time: *Actions → Build → Run workflow*.
+
+If a job fails, nothing is published: after a passing failure (network…), use *Re-run failed jobs* on that run; otherwise, fix the problem and prepare the next version.
 
 **If a published release is defective**, delete it on the Releases page and report the problem. Nothing publishes it again, unless its workflow run is re-run by hand. The fix is released under a new number, never the same one: some users may already have the defective files, and the tag stays on the old commit.
 
