@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [2.0.0] - 2026-12-26
+
 ### Ajouté
 
 - **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.

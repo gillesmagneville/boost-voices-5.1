@@ -96,6 +96,7 @@
   </developer>
 
   <releases>
+    <release version="2.0.0" date="2026-12-26"/>
     <release version="1.7.0" date="2026-12-25"/>
     <release version="1.6.2" date="2026-12-25"/>
     <release version="1.6.1" date="2026-12-25"/>
