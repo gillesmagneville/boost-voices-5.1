@@ -19,6 +19,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Changed
 
+- **Date in the log**: each line of the log shows the date as well as the time, in the window and in the saved file.
 - **The log follows the film**: it goes on as long as the film stays the same, and is cleared from the window when another film is processed. On Linux, it was cleared at every task; on Windows, never.
 - **Main window without scrolling**: the settings are laid out in three columns and the window opens wider, so that they are all visible at a glance when the screen allows it, on Linux and Windows. The film and its audio track share a row, the excerpt and its buttons another. In a narrow window, the third column moves below the other two.
 - **“Format” is now called “Audio format”**, to tell it apart from the format of the file. The default name of the new track follows its number of channels.

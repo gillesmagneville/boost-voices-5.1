@@ -129,7 +129,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   and runs the pipeline on a thread, reading a shared `Progress`; on Windows
   it starts the engine and reads its JSON events.
 - Steps are logged with `begin_step` / `end_step` ("▶ label…",
-  "✔ label: h:mm:ss"); log lines carry the local time.
+  "✔ label: h:mm:ss"); log lines carry the local date and time.
 - **Translations**: the English text in the source is the key (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` in C#); tables in
   `locales/{fr,de,es}.rs`. Language: `--language`, else *☰ → Preferences*,

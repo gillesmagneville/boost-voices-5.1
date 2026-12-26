@@ -1465,7 +1465,7 @@ public sealed partial class MainWindow : Window
         {
             _progress.Value = 0;
             SetStatus(_t.T("Stopped."));
-            AppendLog($"{DateTime.Now:HH:mm:ss}  {_t.T("Stopped.")}");
+            AppendLog($"{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)}  {_t.T("Stopped.")}");
         }
         _ = exitCode;
         var wholeFilm = _runCommand is "export";

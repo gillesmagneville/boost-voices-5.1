@@ -147,7 +147,7 @@ Every task command also takes `--settings FILE` (the window saves its
 settings there first) and `--language L`. While a task runs:
 
 ```
-{"event":"log","text":"21:04:12  ▶ Voice separation…"}
+{"event":"log","text":"2026-12-25 21:04:12  ▶ Voice separation…"}
 {"event":"progress","fraction":0.42,"message":"Voice separation: 42 %"}
 {"event":"question","text":"No usable graphics card… Continue on the processor?"}
 {"event":"error","message":"…"}          (then exit code 1)

@@ -151,7 +151,7 @@ Chaque commande de tâche accepte aussi `--settings FICHIER` (la fenêtre y
 enregistre d'abord ses réglages) et `--language L`. Pendant une tâche :
 
 ```
-{"event":"log","text":"21:04:12  ▶ Séparation des voix…"}
+{"event":"log","text":"2026-12-25 21:04:12  ▶ Séparation des voix…"}
 {"event":"progress","fraction":0.42,"message":"Séparation des voix : 42 %"}
 {"event":"question","text":"Pas de carte graphique utilisable… Continuer sur le processeur ?"}
 {"event":"error","message":"…"}          (puis code de sortie 1)

@@ -19,6 +19,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Modifié
 
+- **Date dans le journal** : chaque ligne du journal indique la date en plus de l'heure, dans la fenêtre comme dans le fichier enregistré.
 - **Le journal suit le film** : il continue tant que le film reste le même, et il est effacé de la fenêtre quand on traite un autre film. Sous Linux, il était effacé à chaque tâche ; sous Windows, jamais.
 - **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
 - **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.

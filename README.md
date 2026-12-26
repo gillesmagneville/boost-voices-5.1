@@ -142,7 +142,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 - **Stereo, 5.1 or 7.1**: for a television or headphones as for a home cinema. See [Formats and channels](#formats-and-channels).
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
 - **The separation is done once per film** and resumes where it stopped if interrupted; one film keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
-- **Clear log**: time of each line, duration of each step, every setting used, copy button. After each processing, the program offers to save it; the saved logs can be read again and deleted.
+- **Clear log**: date and time of each line, duration of each step, every setting used, copy button. After each processing, the program offers to save it; the saved logs can be read again and deleted.
 - **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
 - **Full manual** in the four languages (*Help* tab).
 - **Command line** on Linux, for scripts: `boost-voices --cli FILM`.

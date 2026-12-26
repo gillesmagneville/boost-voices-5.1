@@ -138,7 +138,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   `Progress` partagé ; sous Windows, elle lance le moteur et lit ses
   événements JSON.
 - Les étapes sont journalisées avec `begin_step` / `end_step` (« ▶ étape… »,
-  « ✔ étape : h:mm:ss ») ; les lignes du journal portent l'heure locale.
+  « ✔ étape : h:mm:ss ») ; les lignes du journal portent la date et l'heure locales.
 - **Traductions** : le texte anglais du source sert de clé (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` en C#) ; tables
   dans `locales/{fr,de,es}.rs`. Langue : `--language`, sinon

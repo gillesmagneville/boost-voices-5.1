@@ -2033,7 +2033,7 @@ fn append_log(a: &App, text: &str) {
 }
 
 fn append_error(a: &App, msg: &str) {
-    let now = chrono::Local::now().format("%H:%M:%S");
+    let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
     append_log(a, &format!("{now}  ✖ {msg}"));
 }
 
