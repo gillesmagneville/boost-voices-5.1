@@ -1351,22 +1351,32 @@ fn writer_for_export(job: &Job, language: &str, excerpt: Option<(Cut, f64)>) -> 
         a.extend([s("-ch_layout"), job.out_layout()]);
     }
     a.extend([s("-i"), s("pipe:0")]);
-    // Subtitles, attached files and the cover are read from a second opening
-    // of the film. Read from the first one, they make ffmpeg wait for their
-    // next packet (minutes away for forced subtitles, never for a font or a
-    // cover): it then writes the picture without waiting for the new track,
-    // which ends up minutes further in the file, and players that read it in
-    // order (TV boxes) load forever.
+    // Only the picture is read from the first opening of the film. ffmpeg
+    // reads on the input of the track that is the furthest behind: a track
+    // without a packet for minutes (forced subtitles, a commentary that ends
+    // early or starts late) or without any more (a font, a cover) makes it
+    // write the whole picture without waiting for the new track, which ends
+    // up minutes further in the file. This can hinder players that read the
+    // file in order. So the subtitles, attached files and cover have their
+    // own opening, and each original audio track too: with one for all of
+    // them, a track that stops would carry the others minutes ahead.
     let extras = job.info.has_extras && !alone;
     if extras {
+        a.extend(film());
+    }
+    let first_original = if extras { 3 } else { 2 };
+    for _ in &originals {
         a.extend(film());
     }
     if !alone {
         a.extend([s("-map"), s("0:V?")]);
     }
     a.extend([s("-map"), s("1:a")]);
-    for o in &originals {
-        a.extend([s("-map"), format!("0:a:{}", o.audio_index)]);
+    for (i, o) in originals.iter().enumerate() {
+        a.extend([
+            s("-map"),
+            format!("{}:a:{}", first_original + i, o.audio_index),
+        ]);
     }
     if extras {
         // The cover is a video stream that is not in `V`.
@@ -2037,7 +2047,7 @@ mod tests {
                 .collect()
         };
         let all = [
-            "0:V?", "1:a", "0:a:0", "0:a:1", "2:v?", "-2:V?", "2:s:2", "2:s:0", "2:s:1", "2:t?",
+            "0:V?", "1:a", "3:a:0", "4:a:1", "2:v?", "-2:V?", "2:s:2", "2:s:0", "2:s:1", "2:t?",
         ];
         assert_eq!(maps(&job, "fr"), all);
         let args = writer_for_export(&job, "fr", None).join(" ");
@@ -2049,12 +2059,12 @@ mod tests {
         assert_eq!(
             maps(&job, "fr"),
             [
-                "0:V?", "1:a", "0:a:0", "0:a:1", "2:v?", "-2:V?", "2:s:2", "2:t?"
+                "0:V?", "1:a", "3:a:0", "4:a:1", "2:v?", "-2:V?", "2:s:2", "2:t?"
             ]
         );
         // Nothing forced in this language, or not asked: nothing is removed.
         let untouched = [
-            "0:V?", "1:a", "0:a:0", "0:a:1", "2:v?", "-2:V?", "2:s:0", "2:s:1", "2:s:2", "2:t?",
+            "0:V?", "1:a", "3:a:0", "4:a:1", "2:v?", "-2:V?", "2:s:0", "2:s:1", "2:s:2", "2:t?",
         ];
         assert_eq!(maps(&job, "de"), untouched);
         job.settings.forced_subtitles = false;
@@ -2065,14 +2075,29 @@ mod tests {
         job.info.subtitles[1].codec = "mov_text".into();
         let args = writer_for_export(&job, "fr", None).join(" ");
         assert!(args.contains("-c:s:1 srt") && !args.contains("-c:s:0"));
-        // An excerpt: both openings of the film are cut at the same place, and
+        // Without subtitles or attached files, or without the original audio.
+        let mut plain = Job {
+            input: job.input.clone(),
+            info: MediaInfo {
+                has_extras: false,
+                subtitles: vec![],
+                ..job.info.clone()
+            },
+            stream: job.stream.clone(),
+            output: job.output.clone(),
+            settings: job.settings.clone(),
+        };
+        assert_eq!(maps(&plain, "fr"), ["0:V?", "1:a", "2:a:0", "3:a:1"]);
+        plain.settings.keep_original_audio = false;
+        assert_eq!(maps(&plain, "fr"), ["0:V?", "1:a"]);
+        // An excerpt: all the openings of the film are cut at the same place, and
         // the new track is moved by the difference.
         let cut = Cut {
             start: 60.0,
             lead: 0.15,
         };
         let args = writer_for_export(&job, "fr", Some((cut, 30.0))).join(" ");
-        assert_eq!(args.matches("-ss 60.150 -t 29.850 -i film.mkv").count(), 2);
+        assert_eq!(args.matches("-ss 60.150 -t 29.850 -i film.mkv").count(), 4);
         assert!(args.contains("-itsoffset -0.150 -f f32le"));
         // MP4: text subtitles only, no attached file, no audio it cannot hold.
         job.settings.forced_subtitles = true;
@@ -2084,7 +2109,7 @@ mod tests {
         job.info.subtitles[2].codec = "hdmv_pgs_subtitle".into();
         assert_eq!(
             maps(&job, "fr"),
-            ["0:V?", "1:a", "0:a:1", "2:v?", "-2:V?", "2:s:0", "2:s:1"]
+            ["0:V?", "1:a", "3:a:1", "2:v?", "-2:V?", "2:s:0", "2:s:1"]
         );
         let args = writer_for_export(&job, "fr", None).join(" ");
         assert!(args.contains("-c:s:0 mov_text") && !args.contains("-c:s:1"));
