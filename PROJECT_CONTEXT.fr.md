@@ -82,7 +82,8 @@ son dossier, `linux/` et `windows/`). L'organisation est décrite dans
   systèmes à chaque pull request ; la fusion d'une pull request
   `release: X.Y.Z` publie ensuite **une seule version** avec le `.deb`,
   l'AppImage, l'installeur Windows et le zip portable. Une fusion ordinaire ne
-  publie rien.
+  publie rien et ne reconstruit rien (`tools/needs-full-build.sh`) : elle
+  entretient seulement les caches dont se servent les pull requests suivantes.
 - `tools/check-shared-code.sh` vérifie que les modules audio sont identiques
   dans `linux/src/` et `windows/engine/src/`.
 
@@ -138,7 +139,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   `Progress` partagé ; sous Windows, elle lance le moteur et lit ses
   événements JSON.
 - Les étapes sont journalisées avec `begin_step` / `end_step` (« ▶ étape… »,
-  « ✔ étape : h:mm:ss ») ; les lignes du journal portent l'heure locale.
+  « ✔ étape : h:mm:ss ») ; les lignes du journal portent la date et l'heure locales.
 - **Traductions** : le texte anglais du source sert de clé (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` en C#) ; tables
   dans `locales/{fr,de,es}.rs`. Langue : `--language`, sinon

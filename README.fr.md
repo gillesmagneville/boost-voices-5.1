@@ -53,23 +53,23 @@ Pas de piste 5.1 ? À partir d'une piste **stéréo ou mono** (vieux films), il 
 
 ## Téléchargement
 
-**Dernière version : [v1.6.2](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.6.2)** — une seule version pour Linux et Windows.
+**Dernière version : [v2.0.0](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v2.0.0)** — une seule version pour Linux et Windows.
 
 **Debian / Ubuntu — 64 bits**
 
-[Télécharger `boost-voices_1.6.2_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/boost-voices_1.6.2_amd64.deb)
+[Télécharger `boost-voices_2.0.0_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v2.0.0/boost-voices_2.0.0_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.6.2_amd64.deb
+sudo apt install ./boost-voices_2.0.0_amd64.deb
 ```
 
 **Toute distribution Linux — AppImage**
 
-[Télécharger `Boost-voices-1.6.2-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/Boost-voices-1.6.2-x86_64.AppImage) (ffmpeg inclus), puis rendez-le exécutable (`chmod +x`) et lancez-le.
+[Télécharger `Boost-voices-2.0.0-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v2.0.0/Boost-voices-2.0.0-x86_64.AppImage) (ffmpeg inclus), puis rendez-le exécutable (`chmod +x`) et lancez-le.
 
 **Windows 10 (version 1809 ou ultérieure) et Windows 11 — 64 bits**
 
-[Télécharger `boost-voices-1.6.2-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/boost-voices-1.6.2-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Vous préférez ne rien installer ? Prenez la **version portable**, `boost-voices-X.Y.Z-windows-portable.zip` : décompressez-la où vous voulez et lancez `BoostVoices.exe`.
+[Télécharger `boost-voices-2.0.0-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v2.0.0/boost-voices-2.0.0-setup.exe) et lancez-le : aucun droit administrateur n'est nécessaire, et tout est inclus (ffmpeg, ONNX Runtime avec DirectML, le modèle de séparation). Vous préférez ne rien installer ? Prenez la **version portable**, `boost-voices-X.Y.Z-windows-portable.zip` : décompressez-la où vous voulez et lancez `BoostVoices.exe`.
 
 Le programme apparaît ensuite dans le menu des applications (menu Démarrer sous Windows), sous le nom *Boost voices 5.1*, et dans le menu *Ouvrir avec* des fichiers vidéo. Chaque fichier a son empreinte `.sha256` sur la page de la version. Détails pour chaque système : [Linux](linux/README.fr.md) · [Windows](windows/README.fr.md).
 
@@ -143,7 +143,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 - **Stéréo, 5.1 ou 7.1** : pour un téléviseur ou un casque comme pour un home cinéma. Voir [Formats et canaux](#formats-et-canaux).
 - **Carte graphique** : sous Linux, les cartes NVIDIA avec CUDA 12 (GTX 10xx et plus récentes ; pas les GTX 900 ni les précédentes) ; sous Windows, toute carte DirectX 12 (NVIDIA, AMD, Intel) grâce à DirectML, sans rien installer d'autre que le pilote. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur. Voir [Quelle carte graphique ?](#quelle-carte-graphique-)
 - **La séparation ne se fait qu'une fois par film** et reprend là où elle s'est arrêtée ; un film garde les mêmes réglages du début à la fin, jugés avant sur un extrait et verrouillés jusqu'au clic sur *Nettoyer*.
-- **Journal clair** : heure de chaque ligne, durée de chaque étape, tous les réglages utilisés, bouton pour le copier. Après chaque traitement, le programme propose de l'enregistrer ; les journaux enregistrés peuvent être relus et effacés.
+- **Journal clair** : date et heure de chaque ligne, durée de chaque étape, tous les réglages utilisés, bouton pour le copier. Après chaque traitement, le programme propose de l'enregistrer ; les journaux enregistrés peuvent être relus et effacés.
 - **Quatre langues** : anglais, français, allemand et espagnol (*☰ → Préférences*).
 - **Manuel complet** dans les quatre langues (onglet *Aide*).
 - **Ligne de commande** sous Linux, pour les scripts : `boost-voices --cli FILM`.
