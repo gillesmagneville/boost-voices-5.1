@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
 ### Added
 
 - **Saved logs**: after each processing, whether it succeeded, failed or was stopped, a window offers to save the log; nothing is kept without your agreement. “Saved logs…” opens them again, next to the main window, and deletes some or all of them. A clean-up of the work files does not delete them.
