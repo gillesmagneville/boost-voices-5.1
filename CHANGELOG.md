@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-26
+
 ### Fixed
 
 - **File chooser on Linux**: its texts follow the language chosen in the Preferences, and no longer only that of the system (if the system has them in that language).
