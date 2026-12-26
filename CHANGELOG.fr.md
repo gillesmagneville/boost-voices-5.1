@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [2.2.0] - 2026-12-26
+
 ### Ajouté
 
 - **Noms et langues des pistes** : le bouton « Noms des pistes… » ouvre une fenêtre pour changer le nom et la langue de chaque piste du fichier produit (image, nouvelle piste, pistes son d'origine, sous-titres), ou effacer un nom inutile. Le film d'origine n'est pas modifié. Les noms restent modifiables quand les réglages sont verrouillés, sans refaire la séparation, et sont gardés avec les fichiers de travail du film. La fenêtre prévient si le format choisi les garde mal. En ligne de commande sous Linux : `--track-name` et `--track-language`.
