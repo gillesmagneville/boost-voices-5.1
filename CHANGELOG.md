@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-26
+
 ### Added
 
 - **Names and languages of the tracks**: the “Track names…” button opens a window to change the name and the language of each track of the output file (picture, new track, original audio tracks, subtitles), or to remove a useless name. The original film is not changed. The names can still be changed when the settings are locked, without separating the voices again, and are kept with the work files of the film. The window warns when the chosen format does not keep them well. On the Linux command line: `--track-name` and `--track-language`.
