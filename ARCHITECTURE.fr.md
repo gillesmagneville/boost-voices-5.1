@@ -38,14 +38,15 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 
 | Fichier | Rôle |
 |---|---|
-| `pipeline.rs` | Tout le traitement (`Job`) : extraction, appel de la séparation, graphe du Centre (`centre_graph`, `eq_filter`), sonie (mise en cache dans `sonie.txt`), ducking, pseudo-5.1 pour la stéréo et le mono (`upmix_graph`), niveaux finaux, export, extrait |
+| `pipeline.rs` | Tout le traitement (`Job`) : extraction, appel de la séparation, graphe du Centre (`centre_graph`, `eq_filter`), sonie (mise en cache dans `sonie.txt`), ducking, pseudo-5.1 pour la stéréo et le mono (`upmix_graph`), niveaux finaux, nombre de canaux de la sortie (`Mixer`), export, extrait, contrôle du format de fichier avant la séparation (`check_format`) |
 | `separate.rs` | ONNX Runtime : CUDA (Linux) ou DirectML (Windows), ouverture du modèle sur la carte graphique ou le processeur (`Device` avec la raison), mesure par bloc, boucle de séparation (modèle sur son propre fil, bloc suivant préparé pendant ce temps) |
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalisée, centrée), identiques à `torch.stft` / `torch.istft` |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture |
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
 | `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
+| `format.rs` | Les formats du fichier produit (`FileFormat`) : ce que la fenêtre propose, ce que chacun peut contenir (pistes, sous-titres, codecs) et ce qu'il faut dire à l'utilisateur qu'il ne garde pas ; codec et canaux de la nouvelle piste (`encoding`, `out_channels`) |
 
-Ces cinq fichiers sont **identiques** dans `linux/src/` et
+Ces sept fichiers sont **identiques** dans `linux/src/` et
 `windows/engine/src/` ; `tools/check-shared-code.sh` (lancé par le CI) échoue
 dès qu'ils diffèrent. `settings.rs` et `i18n.rs` sont presque identiques
 (Windows ajoute `settings_file()` et `table()` ; Linux enregistre lui-même
@@ -89,7 +90,7 @@ plus ffmpeg.
       │  lance ffmpeg / ffprobe (à côté de lui, dans engine\)
       │  calcule le modèle bandit.onnx avec onnxruntime.dll + DirectML.dll
       ▼
- Film [voix+].mkv                      à côté du film
+ Film [voix+].mkv (ou .mp4, .mp3…)     à côté du film
 ```
 
 Deux programmes distincts, volontairement, comme pour Planche-Contact pour
@@ -115,6 +116,7 @@ Windows :
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, limiteur à anticipation | identiques |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture | identique |
 | `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe, couper les extraits (`cut_before`) | identique |
+| `format.rs` | Les formats du fichier produit et ce que chacun garde | identique |
 | `settings.rs` | `Settings` (toutes les valeurs réglables), `%APPDATA%\boost-voices\config\settings.json` | identique, plus `settings_file()` |
 | `i18n.rs`, `locales/` | Traductions : le texte anglais est la clé ; `fr.rs`, `de.rs`, `es.rs` | identique, plus `table()` ; le test parcourt aussi `app\*.cs` |
 
@@ -128,9 +130,9 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | Commande | Écrit |
 |---|---|
 | `--version` | `boost-voices-engine X.Y.Z` |
-| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "default_track_title", "model", "model_found", "onnxruntime_found", "language"}` |
+| `info` | `{"event":"info", "version", "settings_file", "settings", "defaults", "channels", "codecs", "channel_choices", "video_formats", "sound_formats", "channels_note", "default_track_titles", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {anglais: traduction}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output"}` |
+| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
 | `prepare FILM --track N` | des événements, puis `{"event":"done"}` |
 | `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
 | `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
@@ -192,9 +194,10 @@ fichiers vidéo, le raccourci du menu Démarrer et l'entrée de
 
 | Quand vous modifiez… | …modifiez aussi |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `work.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `work.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | le fichier de l'autre système, en gardant ses ajouts propres |
 | un réglage (`Settings`) | la fenêtre Linux (`ui.rs`), la fenêtre Windows (`MainWindow.cs`, réglages avancés), les manuels des deux systèmes |
+| un format de fichier (`format.rs`) | `FileFormats.cs`, le tableau des formats des manuels et du README, les formats essayés par le workflow |
 | un événement ou une commande du moteur Windows | `EngineEvent.cs`, `EngineRunner.cs`, les tests, ce document |
 | un texte affiché | les trois tables de traduction du système concerné (sinon le test `every_text_is_translated` échoue) |
 | les fichiers du runtime Windows | `windows/build-installer.sh` (fichiers vérifiés), `windows/tools/check-install.ps1` |

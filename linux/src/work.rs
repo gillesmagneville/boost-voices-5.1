@@ -39,12 +39,15 @@ fn run(dir: &Path) -> Option<Run> {
 
 /// The settings with which the processing kept in `dir` began: the film keeps
 /// them until its work files are cleaned up. What belongs to this computer
-/// comes from `current`; the precision, which touches the sound, does not.
+/// comes from `current`; the precision, which touches the sound, does not. The
+/// format of the file, which does not touch the processing, is never locked.
 pub fn remembered(dir: &Path, current: &Settings) -> Option<Settings> {
     let used = run(dir)?.settings;
     let precision = used.precision;
     let mut s = used.with_preferences_of(current);
     s.precision = precision;
+    s.video_format = current.video_format;
+    s.sound_format = current.sound_format;
     Some(s)
 }
 
@@ -188,6 +191,7 @@ pub fn clean(root: &Path, dirs: &[PathBuf]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::format::FileFormat;
     use crate::settings::Precision;
 
     #[test]
@@ -234,11 +238,13 @@ mod tests {
             duck_db: -1.0,
             theme: "dark".into(),
             precision: Precision::Fp16,
+            sound_format: FileFormat::Mp3,
             ..Default::default()
         };
         let locked = remembered(&c, &current).unwrap();
         assert_eq!((locked.duck_db, locked.theme.as_str()), (-7.0, "dark"));
         assert_eq!(locked.precision, Precision::Auto);
+        assert_eq!(locked.sound_format, FileFormat::Mp3);
         assert!(remembered(&a, &current).is_none() && separated(&a) && !separated(&c));
 
         clean(&root, &[a.clone(), photos.clone(), other.clone()]).unwrap();

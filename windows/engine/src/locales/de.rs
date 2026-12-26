@@ -54,10 +54,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Übersteuerungsgrenze:",
     ),
     (
-        "Format:",
-        "Format:",
-    ),
-    (
         "best",
         "maximal",
     ),
@@ -787,32 +783,32 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Hell",
     ),
     (
-        "This file has no 5.1, stereo or mono track.",
-        "Diese Datei hat keine 5.1-, Stereo- oder Mono-Spur.",
+        "This file has no 7.1, 5.1, stereo or mono track.",
+        "Diese Datei hat keine 7.1-, 5.1-, Stereo- oder Mono-Spur.",
     ),
     (
-        "Mono track: a pseudo 5.1 track will be built from it.",
-        "Mono-Spur: Daraus wird eine Pseudo-5.1-Spur erstellt.",
+        "Mono track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Monospur: Für eine Ausgabe in 5.1 oder 7.1 werden die fehlenden Kanäle daraus gebildet.",
     ),
     (
-        "Stereo track: a pseudo 5.1 track will be built from it.",
-        "Stereo-Spur: Daraus wird eine Pseudo-5.1-Spur erstellt.",
+        "Stereo track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Stereospur: Für eine Ausgabe in 5.1 oder 7.1 werden die fehlenden Kanäle daraus gebildet.",
     ),
     (
-        "Choose a film (5.1, stereo or mono track)",
-        "Wählen Sie einen Film (5.1-, Stereo- oder Mono-Spur)",
+        "Choose a film (7.1, 5.1, stereo or mono track)",
+        "Wählen Sie einen Film (7.1-, 5.1-, Stereo- oder Mono-Spur)",
     ),
     (
-        "no 5.1, stereo or mono track in this file",
-        "keine 5.1-, Stereo- oder Mono-Spur in dieser Datei",
+        "no 7.1, 5.1, stereo or mono track in this file",
+        "keine 7.1-, 5.1-, Stereo- oder Mono-Spur in dieser Datei",
     ),
     (
-        "This track cannot be used: choose a 5.1, stereo or mono track.",
-        "Diese Spur ist nicht verwendbar: Wählen Sie eine 5.1-, Stereo- oder Mono-Spur.",
+        "This track cannot be used: choose a 7.1, 5.1, stereo or mono track.",
+        "Diese Spur ist nicht verwendbar: Wählen Sie eine 7.1-, 5.1-, Stereo- oder Mono-Spur.",
     ),
     (
-        "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
-        "die gewählte Spur hat {n} Kanäle: Es wird eine 5.1-, Stereo- oder Mono-Spur benötigt",
+        "the chosen track has {n} channels: a 7.1, 5.1, stereo or mono track is needed",
+        "die gewählte Spur hat {n} Kanäle: Es wird eine 7.1-, 5.1-, Stereo- oder Mono-Spur benötigt",
     ),
     (
         "Mono track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
@@ -847,8 +843,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Stimmtrennung des Ausschnitts",
     ),
     (
-        "The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
-        "Die zu bearbeitende Tonspur des Films. Eine 5.1-Spur wird unverändert verwendet; aus einer Stereo- oder Mono-Spur wird eine Pseudo-5.1-Spur.",
+        "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        "Die zu bearbeitende Tonspur des Films. Eine 5.1- oder 7.1-Spur wird unverändert verwendet; aus einer Stereo- oder Mono-Spur wird eine Pseudo-5.1-Spur.",
     ),
     (
         "The film written with the processed track. You can also type another name or folder here.",
@@ -1106,12 +1102,18 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Opens a window to choose the work folder.",
         "Öffnet ein Fenster zur Auswahl des Arbeitsordners.",
     ),
-    ("Default folder", "Standardordner"),
+    (
+        "Default folder",
+        "Standardordner",
+    ),
     (
         "Goes back to the work folder the program uses when none is chosen.",
         "Kehrt zu dem Arbeitsordner zurück, den das Programm ohne eigene Auswahl verwendet.",
     ),
-    ("Separation model:", "Trennmodell:"),
+    (
+        "Separation model:",
+        "Trennmodell:",
+    ),
     (
         "The separation model used, supplied with the program. For information only: it cannot be changed. Its fp16 variants are in the same folder.",
         "Das verwendete Trennmodell, mit dem Programm geliefert. Nur zur Information: Es kann nicht geändert werden. Seine fp16-Varianten liegen im selben Ordner.",
@@ -1124,22 +1126,46 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ducking (when “Enable ducking” is ticked)",
         "Ducking (wenn „Ducking aktivieren“ aktiv ist)",
     ),
-    ("New track and folders", "Neue Tonspur und Ordner"),
+    (
+        "New track and folders",
+        "Neue Tonspur und Ordner",
+    ),
     (
         "The folder window could not be opened ({err}).",
         "Das Fenster zur Ordnerauswahl konnte nicht geöffnet werden ({err}).",
     ),
-    ("exported", "exportiert"),
+    (
+        "exported",
+        "exportiert",
+    ),
     (
         "voices separated, not exported yet",
         "Stimmen getrennt, noch nicht exportiert",
     ),
-    ("processing unfinished", "Bearbeitung nicht abgeschlossen"),
-    ("excerpts only", "nur Ausschnitte"),
-    ("{film}: {size}, {state}", "{film}: {size}, {state}"),
-    ("{n} MB", "{n} MB"),
-    ("{n} GB", "{n} GB"),
-    ("Clean up the work files?", "Arbeitsdateien aufräumen?"),
+    (
+        "processing unfinished",
+        "Bearbeitung nicht abgeschlossen",
+    ),
+    (
+        "excerpts only",
+        "nur Ausschnitte",
+    ),
+    (
+        "{film}: {size}, {state}",
+        "{film}: {size}, {state}",
+    ),
+    (
+        "{n} MB",
+        "{n} MB",
+    ),
+    (
+        "{n} GB",
+        "{n} GB",
+    ),
+    (
+        "Clean up the work files?",
+        "Arbeitsdateien aufräumen?",
+    ),
     (
         "The work folder still holds the files of these films. Tick those to clean up before quitting.",
         "Der Arbeitsordner enthält noch die Dateien dieser Filme. Markieren Sie die, die vor dem Beenden aufgeräumt werden sollen.",
@@ -1148,8 +1174,14 @@ pub const STRINGS: &[(&str, &str)] = &[
         "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
         "Nach dem Aufräumen beginnt eine erneute Bearbeitung des Films ganz von vorn, einschließlich der Stimmtrennung. Die exportierten Filme werden nicht gelöscht.",
     ),
-    ("Clean up and quit", "Aufräumen und beenden"),
-    ("Quit without cleaning up", "Beenden ohne Aufräumen"),
+    (
+        "Clean up and quit",
+        "Aufräumen und beenden",
+    ),
+    (
+        "Quit without cleaning up",
+        "Beenden ohne Aufräumen",
+    ),
     (
         "The work files could not be deleted: {err}",
         "Die Arbeitsdateien konnten nicht gelöscht werden: {err}",
@@ -1161,5 +1193,101 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         "Einstellungen gesperrt: Dieser Film behält die Einstellungen vom Beginn seiner Bearbeitung, damit der Ton von Anfang bis Ende gleich bleibt. Um sie zu ändern, klicken Sie auf „Aufräumen“: Die Bearbeitung beginnt dann von vorn.",
+    ),
+    (
+        "File format:",
+        "Dateiformat:",
+    ),
+    (
+        "Channels:",
+        "Kanäle:",
+    ),
+    (
+        "Audio format:",
+        "Audioformat:",
+    ),
+    (
+        "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
+        "Format der Ausgabedatei. Bei einem Film behält MKV alles; MP4 und MOV werden von mehr Geräten gelesen, behalten aber weder Untertitel aus Bildern noch jede Tonspur. Bei Ton ohne Bild behält MKA die Originalspuren; die anderen Formate enthalten nur die neue Spur. Was das gewählte Format nicht behält, steht daneben. Es berührt die Bearbeitung nicht: Sie können es auch bei gesperrten Einstellungen noch ändern.",
+    ),
+    (
+        "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
+        "Anzahl der Kanäle der neuen Spur. 5.1: für ein Heimkino. Wie im Original: so viele wie die bearbeitete Spur. Stereo: für einen Fernseher, einen Computer oder Kopfhörer; die Stimmen kommen von beiden Seiten, so laut wie in 5.1. 7.1: Aus einer Spur mit weniger Kanälen teilen sich die Seiten und die hinteren Lautsprecher die beiden hinteren Kanäle des 5.1, es ist also nicht mehr zu hören; der Ton wird dann in FLAC geschrieben, das weniger Geräte lesen.",
+    ),
+    (
+        "as in the original",
+        "wie im Original",
+    ),
+    (
+        "stereo",
+        "Stereo",
+    ),
+    (
+        "mono",
+        "Mono",
+    ),
+    (
+        "Boosted voices, mono",
+        "Verstärkte Stimmen, Mono",
+    ),
+    (
+        "Boosted voices, stereo",
+        "Verstärkte Stimmen, Stereo",
+    ),
+    (
+        "7.1 boosted voices",
+        "7.1 verstärkte Stimmen",
+    ),
+    (
+        "MKV (keeps everything)",
+        "MKV (behält alles)",
+    ),
+    (
+        "MKA (keeps every track)",
+        "MKA (behält alle Spuren)",
+    ),
+    (
+        "FLAC (lossless)",
+        "FLAC (verlustfrei)",
+    ),
+    (
+        "WAV (uncompressed)",
+        "WAV (unkomprimiert)",
+    ),
+    (
+        "MP3 (stereo)",
+        "MP3 (Stereo)",
+    ),
+    (
+        "MP3 has two channels at most: the new track is written in stereo.",
+        "MP3 hat höchstens zwei Kanäle: Die neue Spur wird in Stereo geschrieben.",
+    ),
+    (
+        "{format} holds one audio track: the picture, the original tracks and the subtitles are not kept.",
+        "{format} enthält eine einzige Tonspur: Bild, Originalspuren und Untertitel bleiben nicht erhalten.",
+    ),
+    (
+        "{format} holds one track: the original tracks are not kept.",
+        "{format} enthält eine einzige Spur: Die Originalspuren bleiben nicht erhalten.",
+    ),
+    (
+        "{format} cannot hold these original audio tracks, which are not kept: {tracks}.",
+        "{format} kann diese Original-Tonspuren nicht enthalten, sie bleiben nicht erhalten: {tracks}.",
+    ),
+    (
+        "{format} only holds text subtitles; these ones, made of pictures, are not kept: {tracks}.",
+        "{format} nimmt nur Textuntertitel auf; diese bestehen aus Bildern und bleiben nicht erhalten: {tracks}.",
+    ),
+    (
+        "MOV does not say which subtitles are forced.",
+        "MOV gibt nicht an, welche Untertitel erzwungen sind.",
+    ),
+    (
+        "7.1 sound is written in FLAC (in AAC in a MOV file): AC3 and E-AC3 stop at 5.1.",
+        "7.1-Ton wird in FLAC geschrieben (in einer MOV-Datei in AAC): AC3 und E-AC3 enden bei 5.1.",
+    ),
+    (
+        "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
+        "Dieser Film kann nicht als {format} geschrieben werden: Wählen Sie {other}, das alles aufnimmt. ({err})",
     ),
 ];

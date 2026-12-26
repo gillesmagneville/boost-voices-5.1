@@ -78,6 +78,10 @@ public sealed partial class MainWindow : Window
     private readonly CheckBox _eq = new();
     private readonly CheckBox _voiceProcessing = new();
     private readonly CheckBox _duck = new();
+    private readonly ComboBox _fileFormat = new() { MinWidth = 160 };
+    private readonly TextBlock _formatNote = Ui.Text("");
+    private bool _showingFormat;
+    private readonly ComboBox _channels;
     private readonly ComboBox _codec;
     private readonly ComboBox _bitrate;
     private readonly ComboBox _quality;
@@ -158,8 +162,9 @@ public sealed partial class MainWindow : Window
 
         _codec = Ui.Combo(CodecLabels(), Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec"))));
         _bitrate = Ui.Combo(BitrateLabels(), Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate"))));
-        // FLAC is lossless: it has no bit rate to choose.
-        _codec.SelectionChanged += (_, _) => UpdateBitrate();
+        _channels = Ui.Combo(ChannelLabels(), Math.Max(0, Settings.ChannelChoices.ToList().IndexOf(_settings.Text("channels"))));
+        _codec.SelectionChanged += (_, _) => UpdateSound();
+        _channels.SelectionChanged += (_, _) => UpdateSound();
         _quality = Ui.Combo([_t.T("best"), _t.T("fast (2× shorter)")], _settings.Number("overlap") >= 4 ? 0 : 1);
         _export = Ui.AccentButton(_t.T("Start the export"));
         _logTimer = NewTimer(150, ShowLog);
@@ -188,6 +193,12 @@ public sealed partial class MainWindow : Window
     {
         var labels = _info?.List("codecs") ?? [];
         return labels.Count == Settings.Codecs.Count ? labels : Settings.Codecs;
+    }
+
+    private IEnumerable<string> ChannelLabels()
+    {
+        var labels = _info?.List("channel_choices") ?? [];
+        return labels.Count == Settings.ChannelChoices.Count ? labels : Settings.ChannelChoices;
     }
 
     private IEnumerable<string> BitrateLabels()
@@ -255,7 +266,7 @@ public sealed partial class MainWindow : Window
         var scale = Scale;
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var width = Math.Min((int)(1100 * scale), area.Width);
-        var height = Math.Min((int)(1000 * scale), area.Height);
+        var height = Math.Min((int)(1080 * scale), area.Height);
         AppWindow.Resize(new SizeInt32(width, height));
         AppWindow.Move(new PointInt32(area.X + (area.Width - width) / 2, area.Y + (area.Height - height) / 2));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
@@ -346,8 +357,8 @@ public sealed partial class MainWindow : Window
 
         // Film, track, output file.
         var files = Ui.Columns(GridLength.Auto, Ui.Star(), GridLength.Auto);
-        Ui.Rows(files, 3);
-        _film.PlaceholderText = _t.T("Choose a film (5.1, stereo or mono track)");
+        Ui.Rows(files, 4);
+        _film.PlaceholderText = _t.T("Choose a film (7.1, 5.1, stereo or mono track)");
         _film.TextChanged += (_, _) => Restart(_filmTimer);
         var chooseFilm = new Button { Content = _t.T("Choose…") };
         chooseFilm.Click += async (_, _) =>
@@ -368,7 +379,7 @@ public sealed partial class MainWindow : Window
                 var chosen = _probe.Tracks[_track.SelectedIndex];
                 ApplyLock();
                 UpdateButtons();
-                SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 5.1, stereo or mono track."), error: !chosen.Usable);
+                SetStatus(chosen.Usable ? chosen.Note : _t.T("This track cannot be used: choose a 7.1, 5.1, stereo or mono track."), error: !chosen.Usable);
             }
         };
         trackRow.Children.Add(_duration);
@@ -385,15 +396,37 @@ public sealed partial class MainWindow : Window
         Ui.Place(files, _film, row: 0, column: 1);
         Ui.Place(files, chooseFilm, row: 0, column: 2);
         var trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
-        Tip(_t.T("The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), trackLabel, _track);
+        Tip(_t.T("The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), trackLabel, _track);
         Ui.Place(files, trackLabel, row: 1);
         Ui.Place(files, trackRow, row: 1, column: 1, columnSpan: 2);
         var outputLabel = Ui.Text(_t.T("Output file:"), wrap: false);
         Tip(_t.T("The film written with the processed track. You can also type another name or folder here."), outputLabel, _output);
         Ui.Place(files, outputLabel, row: 2);
         Ui.Place(files, _output, row: 2, column: 1);
+        var formatLabel = Ui.Text(_t.T("File format:"), wrap: false);
+        Tip(_t.T("Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked."), formatLabel, _fileFormat);
+        _fileFormat.SelectionChanged += (_, _) => OnFormatChosen();
+        // A format typed at the end of the name is shown in the list.
+        _output.TextChanged += (_, _) => UpdateSound();
         Ui.Place(files, chooseOutput, row: 2, column: 2);
+        var formatRow = Ui.Columns(GridLength.Auto, Ui.Star());
+        Ui.Rows(formatRow, 1);
+        Ui.Place(formatRow, WithTip(_fileFormat), row: 0);
+        _formatNote.VerticalAlignment = VerticalAlignment.Center;
+        Ui.Place(formatRow, _formatNote, row: 0, column: 1);
+        Ui.Place(files, formatLabel, row: 3);
+        Ui.Place(files, formatRow, row: 3, column: 1, columnSpan: 2);
         form.Children.Add(files);
+
+        // For screen readers: the label beside a field is not its name.
+        foreach (var (field, label) in new (FrameworkElement, string)[]
+        {
+            (_track, _t.T("Audio track:")), (_output, _t.T("Output file:")), (_fileFormat, _t.T("File format:")),
+            (_channels, _t.T("Channels:")), (_codec, _t.T("Audio format:")), (_bitrate, _t.T("Bit rate:")),
+        })
+        {
+            AutomationProperties.SetName(field, Ui.Header(label));
+        }
 
         // Says why the settings are greyed out, and how to change them.
         _lockNote.Visibility = Visibility.Collapsed;
@@ -472,8 +505,8 @@ public sealed partial class MainWindow : Window
         SliderRow(right, 7, _t.T("Anti-clipping ceiling:"), "limiter_db", -6, 0, 0.1, "dBFS",
             tip: _t.T("Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips."));
 
-        _inputs.AddRange([_film, chooseFilm, _track, _output, chooseOutput, _excerptStart, _excerptLength]);
-        _tunables.AddRange([_eq, _voiceProcessing, _duck, _codec, _quality, _gpu, _keepOriginal, saveDefaults, reset]);
+        _inputs.AddRange([_film, chooseFilm, _track, _output, _fileFormat, chooseOutput, _excerptStart, _excerptLength]);
+        _tunables.AddRange([_eq, _voiceProcessing, _duck, _channels, _codec, _quality, _gpu, _keepOriginal, saveDefaults, reset]);
         _tunables.AddRange(_sliders.Values);
         _tunables.AddRange(_finalLevels);
 
@@ -487,10 +520,14 @@ public sealed partial class MainWindow : Window
         Ui.Place(columns, right, row: 0, column: 2);
         form.Children.Add(columns);
 
-        // Format and bit rate, then separation quality, graphics card, original tracks.
+        // Channels, format and bit rate of the new track, then separation quality, graphics card, original tracks.
         var format = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         var options = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        var codecLabel = Ui.Text(_t.T("Format:"), wrap: false);
+        var channelsLabel = Ui.Text(_t.T("Channels:"), wrap: false);
+        Tip(_t.T("Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read."), channelsLabel, _channels);
+        format.Children.Add(channelsLabel);
+        format.Children.Add(WithTip(_channels));
+        var codecLabel = Ui.Text(_t.T("Audio format:"), wrap: false);
         Tip(_t.T("Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file."), codecLabel, _codec);
         format.Children.Add(codecLabel);
         format.Children.Add(WithTip(_codec));
@@ -753,9 +790,16 @@ public sealed partial class MainWindow : Window
         _forcedSubtitles.IsChecked = _settings.Flag("forced_subtitles");
         _keepSubtitles.IsChecked = _settings.Flag("keep_other_subtitles");
         UpdateSubtitles();
+        // The format of the file is that of its name.
+        if (_output.Text.Trim() is { Length: > 0 } output && FileFormats.Of(output) is not null)
+        {
+            SetOutputFormat(SavedFormat);
+        }
+        _channels.SelectedIndex = Math.Max(0, Settings.ChannelChoices.ToList().IndexOf(_settings.Text("channels")));
         _codec.SelectedIndex = Math.Max(0, Settings.Codecs.ToList().IndexOf(_settings.Text("codec")));
         _bitrate.SelectedIndex = Math.Max(0, Settings.Bitrates.ToList().IndexOf(_settings.Text("bitrate")));
         _quality.SelectedIndex = _settings.Number("overlap") >= 4 ? 0 : 1;
+        UpdateSound();
     }
 
     /// <summary>Takes the values of the controls that are not bound live, then saves the settings.</summary>
@@ -780,6 +824,7 @@ public sealed partial class MainWindow : Window
         _settings.SetFlag("keep_original_audio", _keepOriginal.IsChecked == true);
         _settings.SetFlag("forced_subtitles", _forcedSubtitles.IsChecked == true);
         _settings.SetFlag("keep_other_subtitles", _keepSubtitles.IsChecked == true);
+        _settings.SetText("channels", Settings.ChannelChoices[Math.Max(0, _channels.SelectedIndex)]);
         _settings.SetText("codec", Settings.Codecs[Math.Max(0, _codec.SelectedIndex)]);
         _settings.SetText("bitrate", Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)]);
         _settings.SetNumber("overlap", _quality.SelectedIndex == 1 ? 2 : 4);
@@ -836,14 +881,20 @@ public sealed partial class MainWindow : Window
         _excerptStart.Value = Math.Min(_excerptStart.Maximum, probe.Duration / 3);
         // The output follows the film unless the user chose another one.
         var output = _output.Text.Trim();
+        var proposed = FileFormats.Apply(probe.DefaultOutput, SavedFormat);
         if (output.Length == 0 || output == _lastDefaultOutput)
         {
-            _output.Text = probe.DefaultOutput;
+            _output.Text = proposed;
         }
-        _lastDefaultOutput = probe.DefaultOutput;
+        else if (FileFormats.Of(output) is { } format && !FileFormats.Choices(probe.HasVideo).Contains(format))
+        {
+            // The last file was a film and this one is a sound, or the reverse.
+            _output.Text = FileFormats.Apply(output, SavedFormat);
+        }
+        _lastDefaultOutput = proposed;
         if (probe.FirstUsable < 0)
         {
-            SetStatus(_t.T("This file has no 5.1, stereo or mono track."), error: true);
+            SetStatus(_t.T("This file has no 7.1, 5.1, stereo or mono track."), error: true);
         }
         else
         {
@@ -937,7 +988,97 @@ public sealed partial class MainWindow : Window
     /// <summary>The settings can be changed: no task is running and the film is not locked.</summary>
     private bool Tunable => !Busy && !_checkingLock && !_settings.Locked;
 
-    private void UpdateBitrate() => _bitrate.IsEnabled = Tunable && !IsFlac;
+    // The formats offered are those of films until a sound file is opened.
+    private bool HasVideo => _probe?.HasVideo ?? true;
+
+    /// <summary>The format of the settings for the file opened.</summary>
+    private string SavedFormat => _settings.Text(FileFormats.Setting(HasVideo)).ToLowerInvariant() is { Length: > 0 } saved
+        ? saved : FileFormats.Choices(HasVideo)[0];
+
+    /// <summary>The format of the output file, the one its extension says; null when it is not in the lists.</summary>
+    private string? OutputFormat => _output.Text.Trim() is { Length: > 0 } output ? FileFormats.Of(output) : SavedFormat;
+
+    /// <summary>The number of channels of the new track (as out_channels in the engine).</summary>
+    private int OutputChannels
+    {
+        get
+        {
+            var channels = Settings.ChannelChoices[Math.Max(0, _channels.SelectedIndex)] switch
+            {
+                "Source" => _probe?.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.Channels ?? 6,
+                "Stereo" => 2,
+                "C71" => 8,
+                _ => 6,
+            };
+            return OutputFormat == "mp3" ? Math.Min(channels, 2) : channels;
+        }
+    }
+
+    /// <summary>Gives the output file this format; a name proposed by the program stays one.</summary>
+    private void SetOutputFormat(string format)
+    {
+        var output = _output.Text.Trim();
+        if (output.Length == 0)
+        {
+            return;
+        }
+        var proposed = output == _lastDefaultOutput;
+        output = FileFormats.Apply(output, format);
+        if (proposed)
+        {
+            _lastDefaultOutput = output;
+        }
+        _output.Text = output;
+    }
+
+    private void OnFormatChosen()
+    {
+        if (_showingFormat || FileFormats.Choices(HasVideo).ElementAtOrDefault(_fileFormat.SelectedIndex) is not { } format)
+        {
+            return;
+        }
+        _settings.SetPreference(FileFormats.Setting(HasVideo), FileFormats.Id(format));
+        SetOutputFormat(format);
+        UpdateSound();
+    }
+
+    /// <summary>
+    /// Shows the format of the output file and what it does not keep, and
+    /// greys out the choices it leaves no room for: some formats hold the new
+    /// track alone, in a sound of their own; MP3 stops at stereo, AC3 and
+    /// E-AC3 at 5.1; FLAC is lossless and has no bit rate.
+    /// </summary>
+    private void UpdateSound()
+    {
+        var format = OutputFormat;
+        if (format is not null && FileFormats.Choices(HasVideo).Contains(format))
+        {
+            _settings.SetPreference(FileFormats.Setting(HasVideo), FileFormats.Id(format));
+        }
+        _showingFormat = true;
+        var labels = _info?.FileFormatLabels(HasVideo).Select(f => f.Label).ToList() is { Count: > 0 } known
+            ? known : FileFormats.Choices(HasVideo).ToList();
+        if (!_fileFormat.Items.OfType<string>().SequenceEqual(labels))
+        {
+            _fileFormat.Items.Clear();
+            labels.ForEach(_fileFormat.Items.Add);
+        }
+        _fileFormat.SelectedIndex = format is null ? -1 : FileFormats.Choices(HasVideo).ToList().IndexOf(format);
+        _showingFormat = false;
+
+        var alone = FileFormats.OnlyNewTrack(format);
+        var surround71 = OutputChannels == 8;
+        var note = format is null ? "" : _probe?.FormatNote(format) ?? "";
+        if (surround71 && !alone)
+        {
+            note = $"{note} {_info?.ChannelsNote}".Trim();
+        }
+        _formatNote.Text = note.Length > 0 ? "⚠ " + note : "";
+        _channels.IsEnabled = Tunable && format != "mp3";
+        _codec.IsEnabled = Tunable && !alone && !surround71;
+        _bitrate.IsEnabled = _codec.IsEnabled && !IsFlac;
+        _keepOriginal.IsEnabled = Tunable && !alone;
+    }
 
     private void UpdateButtons()
     {
@@ -950,7 +1091,7 @@ public sealed partial class MainWindow : Window
         {
             tunable.IsEnabled = Tunable;
         }
-        UpdateBitrate();
+        UpdateSound();
         _lockNote.Text = Busy ? "🔒 " + _t.T("Settings locked while the processing runs.") : LockText();
         _lockNote.Visibility = Ui.ShownIf(Busy || _settings.Locked);
         var ready = _probe is { FirstUsable: >= 0 } && idle;
@@ -984,7 +1125,9 @@ public sealed partial class MainWindow : Window
     private async Task StartExportAsync(string command)
     {
         string? bitrate = null;
-        if (Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)] == "Source"
+        // The question is about 5.1, in the audio format of the settings.
+        if (OutputChannels == 6 && !FileFormats.OnlyNewTrack(OutputFormat)
+            && Settings.Bitrates[Math.Max(0, _bitrate.SelectedIndex)] == "Source"
             && _probe?.Tracks.ElementAtOrDefault(_track.SelectedIndex)?.BitrateQuestions
                 .ElementAtOrDefault(_codec.SelectedIndex) is { } question)
         {
@@ -1023,7 +1166,7 @@ public sealed partial class MainWindow : Window
         {
             arguments.AddRange(["--bitrate", bitrate]);
         }
-        if (command is "export" or "export-excerpt" && _output.Text.Trim() is { Length: > 0 } output)
+        if (command is "export" or "export-excerpt" or "preview" && _output.Text.Trim() is { Length: > 0 } output)
         {
             arguments.AddRange(["--out", output]);
         }

@@ -8,6 +8,17 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Format of the output file**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture. The window says what the chosen format does not keep of the film. It can still be changed when the settings are locked. It also applies to the exported excerpt. On the Linux command line: `--format`, or the extension given to `--out`.
+- **Number of channels**: 5.1 (default, as before), as in the original, stereo or 7.1. In stereo, for those who have no home cinema, the voices stay as loud as in 5.1. From a track with fewer channels, 7.1 is made up and brings nothing more to hear: the manual explains it. On the Linux command line: `--channels`.
+- **7.1 tracks** can be processed.
+- **The format is tried before the voice separation**: if the film does not fit in it, the program says so at once and advises MKV.
+
+### Changed
+
+- **“Format” is now called “Audio format”**, to tell it apart from the format of the file. The default name of the new track follows its number of channels.
+
 ### Fixed
 
 - **New track placed far behind the picture in two more cases**: when an original audio track ends early or starts late (a commentary, for example), and when the film was already exported by a version before 1.5.0 that had misplaced its track. ffmpeg wrote the picture without waiting for the new track, up to two hours apart in a film that loaded forever on a Freebox Player Pop. Each original audio track is now read separately, and the gap stays at 0.1 s or less. Exporting such a film again also puts its earlier track back in place. The content of the tracks does not change.

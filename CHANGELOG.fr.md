@@ -8,6 +8,17 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
+- **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
+- **Les pistes 7.1** peuvent être traitées.
+- **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
+
+### Modifié
+
+- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
+
 ### Corrigé
 
 - **Nouvelle piste écrite loin derrière l'image dans deux autres cas** : quand une piste audio d'origine finit tôt ou commence tard (un commentaire, par exemple), et quand le film avait déjà été exporté par une version antérieure à la 1.5.0 qui avait mal placé sa piste. ffmpeg écrivait l'image sans attendre la nouvelle piste, jusqu'à deux heures d'écart dans un film qui chargeait sans fin sur un Freebox Player Pop. Chaque piste audio d'origine est maintenant lue à part, et l'écart reste à 0,1 s ou moins. Exporter à nouveau un tel film remet aussi son ancienne piste à sa place. Le contenu des pistes ne change pas.

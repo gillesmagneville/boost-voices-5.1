@@ -159,6 +159,7 @@ mod tests {
             include_str!("work.rs"),
             include_str!("separate.rs"),
             include_str!("ffmpeg.rs"),
+            include_str!("format.rs"),
             include_str!("settings.rs"),
         ];
         let mut v = Vec::new();

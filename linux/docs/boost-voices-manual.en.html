@@ -54,7 +54,7 @@
 <h1>Boost Voices 5.1 — Full Manual</h1>
 
 <h2>1. Overview</h2>
-<p><strong>Boost Voices 5.1</strong> makes dialogue clearer in films with 5.1 sound, when it is buried under music and sound effects. It touches neither the picture nor the original tracks: it adds a <strong>new 5.1 track</strong> to the film, placed first and chosen by default by players.</p>
+<p><strong>Boost Voices 5.1</strong> makes dialogue clearer in films with 5.1 sound, when it is buried under music and sound effects. It touches neither the picture nor the original tracks: it adds a <strong>new 5.1 track</strong> to the film, placed first and chosen by default by players. You can also ask for this track in stereo or in 7.1, and choose the format of the file (§3.2).</p>
 <p>This software is developed to <strong>make films and other works easier to access for people with a hearing impairment (hard of hearing)</strong>. It adds a new soundtrack and changes nothing else in the work: your original file is never modified and, in the new file, the picture and the original soundtracks are carried over as they are. In that file, the new track and, if the film has some in your language, the forced subtitles are placed first and chosen by default; you can also decide not to keep the original soundtracks or the other subtitles (§3.2).</p>
 <p>It comes in two forms:</p>
 <ul>
@@ -75,9 +75,9 @@
 <h2>2. Supported files and requirements</h2>
 <table>
 <tr><th>Item</th><th>Details</th></tr>
-<tr><td>Films</td><td>Any file ffmpeg can read that holds a <strong>5.1 (6-channel)</strong> audio track: <code>.mkv</code>, <code>.mp4</code>, <code>.m4v</code>, <code>.mov</code>, <code>.avi</code>, <code>.ts</code>, <code>.m2ts</code>… A soundtrack alone (<code>.mka</code>, <code>.ac3</code>, <code>.eac3</code>, <code>.dts</code>, <code>.wav</code>, <code>.flac</code>) works too.</td></tr>
-<tr><td>Stereo and mono tracks</td><td>If the film has no 5.1 track, a <strong>stereo</strong> or <strong>mono</strong> track (old films) works too: Boost Voices builds a <strong>pseudo 5.1</strong> track from it. The Centre gets the separated, processed voice; front left and right, the original track without the voice; the rear, what differs between left and right (reverberation, width) and a little ambiance, slightly delayed (15 to 30 ms) and softened above 7 kHz; the LFE, the bass below 120 Hz. Then everything goes as for a 5.1 film (ducking, limiter, final levels). The “Ambiance kept in the Centre” setting is not used: the ambiance is already in the front channels. It is a simulation, not a real 5.1: from a mono track, the rear only adds a little space. A 5.1 track is chosen first, then stereo, then mono; the “Audio track” field lets you pick another one.</td></tr>
-<tr><td>Output file</td><td>Matroska: <code>.mkv</code> when the film has a picture, <code>.mka</code> otherwise. The new track is AC3, E-AC3 or FLAC, as you choose.</td></tr>
+<tr><td>Films</td><td>Any file ffmpeg can read that holds a <strong>5.1 (6-channel)</strong> or <strong>7.1 (8-channel)</strong> audio track: <code>.mkv</code>, <code>.mp4</code>, <code>.m4v</code>, <code>.mov</code>, <code>.avi</code>, <code>.ts</code>, <code>.m2ts</code>… A soundtrack alone (<code>.mka</code>, <code>.ac3</code>, <code>.eac3</code>, <code>.dts</code>, <code>.wav</code>, <code>.flac</code>, <code>.mp3</code>, <code>.ogg</code>, <code>.m4a</code>) works too.</td></tr>
+<tr><td>Stereo and mono tracks</td><td>If the film has no 5.1 track, a <strong>stereo</strong> or <strong>mono</strong> track (old films) works too: Boost Voices builds a <strong>pseudo 5.1</strong> track from it. The Centre gets the separated, processed voice; front left and right, the original track without the voice; the rear, what differs between left and right (reverberation, width) and a little ambiance, slightly delayed (15 to 30 ms) and softened above 7 kHz; the LFE, the bass below 120 Hz. Then everything goes as for a 5.1 film (ducking, limiter, final levels). The “Ambiance kept in the Centre” setting is not used: the ambiance is already in the front channels. It is a simulation, not a real 5.1: from a mono track, the rear only adds a little space. A 5.1 track is chosen first, then 7.1, then stereo, then mono; the “Audio track” field lets you pick another one. If you have no home cinema, ask for a <strong>stereo</strong> output instead (“Channels”, §3.2): the simulated rear is then left out.</td></tr>
+<tr><td>Output file</td><td>As you choose: <code>.mkv</code>, <code>.mp4</code> or <code>.mov</code> when the film has a picture; <code>.mka</code>, <code>.flac</code>, <code>.wav</code>, <code>.m4a</code>, <code>.ogg</code> or <code>.mp3</code> for a soundtrack alone. The new track is in stereo, 5.1 or 7.1. See the table of formats in §3.2.</td></tr>
 <tr><td>ffmpeg</td><td><code>ffmpeg</code> package (a dependency of the <code>.deb</code> package, included in the AppImage).</td></tr>
 <tr><td>Graphics card</td><td>Optional but strongly recommended: an <strong>NVIDIA GTX 10xx or later</strong> card with the <strong>CUDA 12</strong> and <strong>cuDNN 9</strong> libraries (see §5). Without it, the separation runs on the processor, much more slowly.</td></tr>
 <tr><td>Disk space</td><td>About <strong>5 GB</strong> of work files for a 2-hour film, which can be deleted at the end ("Clean up" button).</td></tr>
@@ -108,24 +108,50 @@
 <table>
 <tr><th>Field / Option</th><th>Description</th></tr>
 <tr><td><strong>Film</strong> / <strong>Choose…</strong></td><td>The film to process. Its audio tracks are read at once.</td></tr>
-<tr><td><strong>Audio track</strong></td><td>The 5.1 track to process, when the film has several (languages). The first 5.1 track is selected automatically. The film's duration is shown on the right.</td></tr>
+<tr><td><strong>Audio track</strong></td><td>The track to process, when the film has several (languages). The first 5.1 track is selected automatically. The film's duration is shown on the right. A 7.1, stereo or mono track can also be chosen.</td></tr>
 <tr><td><strong>Output file</strong></td><td>By default, next to the film: "<code>Film name [voices+].mkv</code>". The "Choose…" button changes it. It must differ from the original film.</td></tr>
+<tr><td><strong>File format</strong></td><td>For a film: <strong>MKV</strong> (default, keeps everything), <strong>MP4</strong> or <strong>MOV</strong>. For a soundtrack without picture: <strong>MKA</strong> (default, keeps every track), <strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong> or <strong>MP3</strong>. This choice changes the extension of the output file; conversely, if you type another extension, the list follows. What the chosen format does not keep of your film is written next to the list. See “Which format to choose?” below. This setting can still be changed when the others are locked (§3.7).</td></tr>
+<tr><td><strong>Channels</strong></td><td>Number of channels of the new track: <strong>5.1</strong> (default), <strong>as in the original</strong>, <strong>stereo</strong> or <strong>7.1</strong>. See “How many channels?” below. In MP3, the track is always in stereo (or in mono if the original is and you keep its channels): the list is greyed out.</td></tr>
 <tr><td><strong>Ambiance kept in the Centre</strong></td><td>Level of the music and effects put back into the Centre after the separation (−40 to 0 dB, default <strong>−12 dB</strong>). −8 dB sounds more natural; −20 dB almost removes the ambiance from the Centre. Higher, the Centre is closer to the original; lower, the voice stands out more.</td></tr>
 <tr><td><strong>Clarity EQ on the voice</strong></td><td>Cuts the useless low frequencies of the separated voice and boosts the 2 to 6 kHz range, the one of intelligibility. On by default. The slider sets its strength: 100 % is the curve of the Audacity macros (−12 dB at 80 Hz, +5 dB at 3.5 kHz), <strong>50 %</strong> (default) applies half of it. Lower it if the result sounds too bright. The ambiance put back into the Centre is not equalised.</td></tr>
 <tr><td><strong>Even voice level</strong></td><td>Loudness normalisation, compressor and limiter on the voice: whispered lines and shouts come closer. On by default. The fine settings are in "Advanced settings…" (§3.3).</td></tr>
 <tr><td><strong>Enable ducking</strong></td><td>Lowers the front and rear channels while someone speaks. On by default.</td></tr>
 <tr><td><strong>Reduction during dialogue</strong></td><td>How much they are lowered (−30 to 0 dB, default <strong>−12 dB</strong>). At −6 dB the drop is discreet; at −20 dB the ambiance almost disappears. At 0 dB nothing is lowered.</td></tr>
 <tr><td><strong>Voice detection threshold</strong></td><td>Level above which the separated voice counts as a line of dialogue (−60 to −10 dB, default <strong>−36 dB</strong>). Lower values trigger the ducking more often. Lower it if the ambiance does not drop on quiet lines; raise it if it drops while nobody speaks.</td></tr>
-<tr><td><strong>Final level of each channel</strong></td><td>Six sliders (Front left, Front right, Centre, LFE, Rear left, Rear right), from −24 to +6 dB, applied <strong>after every effect</strong> (separation, ducking, limiter…). Default: −3 dB for the fronts and rears, 0 dB for the Centre and the LFE. If a channel then goes above 0 dBFS, a safety limiter (−0.1 dBFS) prevents clipping. Here, 0 dB means "unchanged level", not "maximum level": above 0 dB, the channel is made louder. The safety limiter then holds its peaks back; at +5 or +6 dB, loud scenes may sound crushed. To bring the voices out, it is better to lower the fronts and rears than to raise the Centre.</td></tr>
+<tr><td><strong>Final level of each channel</strong></td><td>Six sliders (Front left, Front right, Centre, LFE, Rear left, Rear right), from −24 to +6 dB, applied <strong>after every effect</strong> (separation, ducking, limiter…). Default: −3 dB for the fronts and rears, 0 dB for the Centre and the LFE. If a channel then goes above 0 dBFS, a safety limiter (−0.1 dBFS) prevents clipping. Here, 0 dB means "unchanged level", not "maximum level": above 0 dB, the channel is made louder. The safety limiter then holds its peaks back; at +5 or +6 dB, loud scenes may sound crushed. To bring the voices out, it is better to lower the fronts and rears than to raise the Centre. These levels are applied before the conversion to stereo; for a 7.1 film, the rear levels also apply to the side channels.</td></tr>
 <tr><td><strong>Anti-clipping ceiling</strong></td><td>Maximum level of each channel before the final level (−6 to 0 dBFS, default <strong>−1 dBFS</strong>). The LFE has a slower release so as not to distort the bass. Lower, it leaves more headroom but holds the loudest scenes back more. It rarely needs changing.</td></tr>
-<tr><td><strong>Format</strong></td><td><strong>AC3</strong> (default, played by every player and amplifier), <strong>E-AC3</strong> (better quality) or <strong>FLAC</strong> (lossless, larger file).</td></tr>
-<tr><td><strong>Bit rate</strong></td><td><strong>same as the original track</strong> (default): that of the processed track, rounded to the nearest standard bit rate, with a minimum of 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3; the case of a DTS or TrueHD track), a window asks at the start of the export to choose between 640 and 448 kb/s for this film. When the film does not state it, the highest one of the format is used. Or <strong>640 kb/s</strong> or <strong>448 kb/s</strong>, worth trying if a player cannot read the new track. Does not apply to FLAC.</td></tr>
+<tr><td><strong>Audio format</strong></td><td><strong>AC3</strong> (default, played by every player and amplifier), <strong>E-AC3</strong> (better quality) or <strong>FLAC</strong> (lossless, larger file). This is the format of the sound in an MKV, MP4, MOV or MKA file; the other files have their own, and the list is then greyed out. So it is in 7.1, written in FLAC (in AAC in a MOV file), because AC3 and E-AC3 stop at 5.1. In a MOV file, FLAC is replaced by ALAC, also lossless.</td></tr>
+<tr><td><strong>Bit rate</strong></td><td><strong>same as the original track</strong> (default): that of the processed track, rounded to the nearest standard bit rate, with a minimum of 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3; the case of a DTS or TrueHD track), a window asks at the start of the export to choose between 640 and 448 kb/s for this film. When the film does not state it, the highest one of the format is used. Or <strong>640 kb/s</strong> or <strong>448 kb/s</strong>, worth trying if a player cannot read the new track. Does not apply to FLAC. For a stereo track, the “same as” bit rate goes from 192 to 448 kb/s; in mono, from 96 to 192 kb/s.</td></tr>
 <tr><td><strong>Separation quality</strong></td><td><strong>best</strong> (every moment is analysed 4 times, like the original tool) or <strong>fast</strong> (2 times: twice as short, hardly less clean). Choose "fast" for a trial or without a graphics card, "best" for the film you keep.</td></tr>
 <tr><td><strong>Graphics card</strong></td><td>Uses the graphics card for the separation. On by default. If it cannot be used, a window says so (§5).</td></tr>
-<tr><td><strong>Keep the original audio tracks</strong></td><td>Also copies the film's audio tracks, after the new one (not default). On by default.</td></tr>
+<tr><td><strong>Keep the original audio tracks</strong></td><td>Also copies the film's audio tracks, after the new one (not default). On by default. Greyed out for the formats that hold one track only (FLAC, WAV, M4A, OGG, MP3).</td></tr>
 <tr><td><strong>Forced subtitles shown by default</strong></td><td>If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, they become the first subtitle track, marked "default" and "forced": players show them by themselves. They are recognised by their mark in the file or by their title ("Forced", "Forcés"…). On by default. The track found is shown on the right. Greyed out if the film has no forced subtitles in that language, or if the file is a soundtrack without video; the subtitles are then copied unchanged.</td></tr>
 <tr><td><strong>Keep the other subtitles</strong></td><td>Also copies the other subtitle tracks, after the forced ones. On by default. Unticked, only the forced subtitles stay in the output file. Greyed out in the same cases, and when the previous box is unticked.</td></tr>
 <tr><td><strong>Excerpt from</strong> / <strong>Length (s)</strong> / <strong>Listen to the excerpt</strong> / <strong>Export the excerpt</strong></td><td>See §3.4.</td></tr>
+</table>
+
+<p><strong>Which format to choose?</strong></p>
+<table>
+<tr><th>File format</th><th>Sound of the new track</th><th>What is kept</th></tr>
+<tr><td><strong>MKV</strong></td><td>AC3, E-AC3 or FLAC</td><td>Everything: picture, audio tracks, subtitles, chapters, attachments. The best choice for a film.</td></tr>
+<tr><td><strong>MP4</strong></td><td>AC3, E-AC3 or FLAC</td><td>The picture, the chapters, the text subtitles (their styling may be lost) and the most common audio tracks. Not the subtitles made of pictures (Blu-ray, DVD), nor TrueHD tracks, nor attachments.</td></tr>
+<tr><td><strong>MOV</strong></td><td>AC3, E-AC3 or ALAC</td><td>As MP4, without the original FLAC and Opus tracks. Forced subtitles are not marked as such. Mostly useful for Apple software.</td></tr>
+<tr><td><strong>MKA</strong></td><td>AC3, E-AC3 or FLAC</td><td>Every audio track.</td></tr>
+<tr><td><strong>FLAC</strong></td><td>FLAC, lossless</td><td>The new track alone.</td></tr>
+<tr><td><strong>WAV</strong></td><td>uncompressed, 24 bits</td><td>The new track alone. Very large file; beyond 4 GB, some programs cannot read it.</td></tr>
+<tr><td><strong>M4A</strong></td><td>AAC: 256 kb/s in stereo, 512 in 5.1, 640 in 7.1</td><td>The new track alone.</td></tr>
+<tr><td><strong>OGG</strong></td><td>Vorbis, quality 6</td><td>The new track alone.</td></tr>
+<tr><td><strong>MP3</strong></td><td>320 kb/s, stereo at most</td><td>The new track alone. Plays everywhere.</td></tr>
+</table>
+<p>Some pictures, VP8 for instance, do not fit in an MP4 or MOV file. The program checks this before the voice separation: it then advises MKV, without having made you wait for nothing.</p>
+
+<p><strong>How many channels?</strong></p>
+<table>
+<tr><th>Channels</th><th>What for</th><th>How they are made</th></tr>
+<tr><td><strong>Stereo</strong></td><td>Television, computer, headphones, music or a soundtrack that is itself in stereo.</td><td>The Centre goes to both sides, the voices staying as loud as in 5.1; the rear is added a little quieter. The LFE (bass effects) is left out, as is customary. A limiter prevents clipping.</td></tr>
+<tr><td><strong>5.1</strong></td><td>5.1 home cinema.</td><td>From a 5.1 track, the channels are those of the film. From a stereo or mono track, it is a pseudo 5.1 (§2). From a 7.1 track, the sides and the back are brought together.</td></tr>
+<tr><td><strong>7.1</strong></td><td>7.1 home cinema and a film already in 7.1.</td><td>From a 7.1 track, the channels are those of the film. <strong>From a track with fewer channels, the 7.1 is made up</strong>: the sides and the back get the same sound, that of the rear of the 5.1. You will hear nothing more than in 5.1.</td></tr>
+<tr><td><strong>As in the original</strong></td><td>Keeping the layout of the film.</td><td>As many channels as the processed track: a stereo track stays in stereo, a mono track in mono.</td></tr>
 </table>
 
 <p>The buttons:</p>
@@ -161,7 +187,7 @@
 </table>
 <table>
 <tr><th>Name and folders</th><th>Details</th></tr>
-<tr><td><strong>Name of the new track</strong></td><td>Name shown in the audio menu of players, to recognise the processed track. Originally "5.1 boosted voices", in the language of the interface. Empty the field to go back to that name.</td></tr>
+<tr><td><strong>Name of the new track</strong></td><td>Name shown in the audio menu of players, to recognise the processed track. Originally "5.1 boosted voices" ("7.1 boosted voices" or "Boosted voices, stereo" depending on the channels), in the language of the interface. Empty the field to go back to that name.</td></tr>
 <tr><td><strong>Work folder</strong></td><td>Where the intermediate files are kept, about 5 GB for a 2-hour film. Originally <code>~/.cache/boost-voices</code>. <strong>Choose…</strong> opens a window to choose another folder, for example on a disk with more space; the path is not typed. <strong>Default folder</strong> goes back to the original folder. The program does not move the existing files: the films already prepared will have to be separated again, and their old files stay in the old folder. Use "Clean up" before changing, or delete them yourself.</td></tr>
 <tr><td><strong>Separation model</strong></td><td>Path of the <code>bandit.onnx</code> model in use, supplied with the program: <code>/usr/lib/boost-voices</code> with the <code>.deb</code> package, a temporary folder that changes at every start with the AppImage. It is shown for information: it cannot be changed and is not saved in the settings. The two fp16 variants (§3.6) are in the same folder.</td></tr>
 </table>
@@ -180,8 +206,8 @@
 
 <h3>3.4 Listening to or exporting an excerpt before processing everything</h3>
 <p>Choose a moment of the film with the <strong>Excerpt from</strong> slider, and its length, from 5 to 600 seconds (30 by default), then click <strong>Listen to the excerpt</strong>: it is processed with the current settings, then played. With a picture, the excerpt can start a few seconds before the chosen moment, because a film can only be cut on certain pictures. <strong>▶ Original</strong> and <strong>▶ Processed</strong> let you compare, <strong>■</strong> stops playback. Before you start processing the film, change the settings and listen again as often as you like: an excerpt locks nothing (§3.7). Before “Prepare”, the whole film is not separated yet: only the chosen excerpt is (with a few seconds around it), which takes, for 30 seconds, about a minute on a graphics card and a few minutes on the processor, and more for a longer excerpt. The voice level is then measured on this excerpt alone, so the export can sound very slightly different. Listening again at the same place reuses this separation.</p>
-<p>The excerpt is played by your sound card (mixed down to stereo if it only has two channels): it is meant to judge the balance between voice and ambiance; the exact result is judged on your 5.1 system with the exported file.</p>
-<p><strong>Export the excerpt</strong> writes this passage to a file, as the export would write the whole film (picture, new track, original tracks and subtitles according to your settings): you can try it on your television or amplifier before starting the full processing. The file is named <code>&lt;film name&gt;-voice-test-&lt;length&gt;</code>, for example <code>My film-voice-test-30s.mkv</code> or <code>My film-voice-test-1min30s.mkv</code>, and goes in the folder of the output file. An excerpt already exported is never replaced: the next one gets "(2)", then "(3)", so that you can compare several settings. <strong>Show the result</strong> opens its folder.</p>
+<p>The excerpt is played by your sound card (mixed down to stereo if it only has two channels): it is meant to judge the balance between voice and ambiance; the exact result is judged on your system with the exported file. It has the number of channels you chose: in stereo, you therefore hear what the file will give.</p>
+<p><strong>Export the excerpt</strong> writes this passage to a file, as the export would write the whole film (picture, new track, original tracks and subtitles according to your settings): you can try it on your television or amplifier before starting the full processing. The file is named <code>&lt;film name&gt;-voice-test-&lt;length&gt;</code>, for example <code>My film-voice-test-30s.mkv</code> or <code>My film-voice-test-1min30s.mkv</code>, and goes in the folder of the output file. An excerpt already exported is never replaced: the next one gets "(2)", then "(3)", so that you can compare several settings. <strong>Show the result</strong> opens its folder. It has the format and the channels chosen for the export; the names above end for example in <code>.mp4</code> if you chose MP4.</p>
 
 <h3>3.5 Log</h3>
 <p>The log, at the bottom of the window, shows the time of every message, the start (▶) and duration (✔) of every step, the device used for the separation (graphics card or processor) and, during the separation, the <strong>computation time per 6-second block</strong>. It scrolls by itself as long as you are at the bottom; if you scroll up to read, it stays still. The text can be selected and copied (Ctrl+C), and the <strong>Copy the log</strong> button copies the whole log to the clipboard, for example to report a problem. The progress bar shows the elapsed time of the step and, for the separation, the estimated time left.</p>
@@ -194,9 +220,9 @@
 <p>The Preferences are saved at once; <strong>Reset</strong> does not change them.</p>
 
 <h3>3.7 Settings locked while a film is processed</h3>
-<p>A film is processed from beginning to end with the same settings, so that the sound stays consistent. As soon as you click "Prepare" or "Start the export", all the settings are therefore greyed out, advanced settings and calculation precision included, and a 🔒 message says why.</p>
-<p>They stay locked after the processing, and also if you close the program and open it again: when you choose this film again, the window shows the settings its processing began with, even if you have used others for another film in the meantime. You can still resume the processing, listen to excerpts, choose the output file and export.</p>
-<p><strong>To change a setting</strong>, click <strong>Clean up</strong>: the work files of this film are deleted and the settings can be changed again, keeping their values. The processing then starts from the beginning, voice separation included. It is therefore better to judge the settings on excerpts before starting the processing: "Listen to the excerpt" locks nothing.</p>
+<p>A film is processed from beginning to end with the same settings, so that the sound stays consistent. As soon as you click "Prepare" or "Start the export", all the settings are therefore greyed out, number of channels, advanced settings and calculation precision included, and a 🔒 message says why.</p>
+<p>They stay locked after the processing, and also if you close the program and open it again: when you choose this film again, the window shows the settings its processing began with, even if you have used others for another film in the meantime. You can still resume the processing, listen to excerpts, choose the output file and its format, and export: the format of the file does not touch the processing. You can thus export the same film in MKV, then in MP4, without separating the voices again.</p>
+<p><strong>To change a setting</strong>, click <strong>Clean up</strong>: the work files of this film are deleted and the settings can be changed again, keeping their values. The processing then starts from the beginning, voice separation included. It is therefore better to judge the settings on excerpts before starting the processing: neither "Listen to the excerpt" nor "Export the excerpt" locks anything.</p>
 <p>A film prepared with an older version of the program is only locked from the next "Prepare" or "Start the export": the settings it began with had not been kept.</p>
 
 <h2>4. The processing in detail</h2>
@@ -206,8 +232,8 @@
 <tr><td>2. Voice separation</td><td>The Bandit Plus model analyses the Centre in overlapping 6-second blocks and produces the voice on one side, music and effects on the other. This is the long step; it is done once per film and resumes after a stop.</td></tr>
 <tr><td>3. Processing the voice (Centre)</td><td>Clarity EQ on the voice, voice + ambiance at the chosen level, loudness measurement (2 passes, remembered), compressor, limiter. The processed Centre goes back to the film's rate.</td></tr>
 <tr><td>4. Finding the spoken passages</td><td>The same algorithm as Audacity's <em>Auto Duck</em> effect finds the lines of dialogue in the separated voice.</td></tr>
-<tr><td>5. Mixing and encoding</td><td>The front and rear channels are lowered during the lines, every channel goes through the limiter, then gets its final level. The track is encoded and added to the film with the picture, subtitles, chapters and (optionally) the original audio tracks.</td></tr>
-<tr><td>6. Check</td><td>The output file is read back: 6 channels and the same duration as the film, otherwise an error message says so. The file is first written under a temporary name (<code>.en-cours.mkv</code>), then renamed: a file with the final name is always complete.</td></tr>
+<tr><td>5. Mixing and encoding</td><td>The front and rear channels are lowered during the lines, every channel goes through the limiter, then gets its final level. They are then brought together in stereo or spread over 7.1 if you asked for it. The track is encoded and added to the film with the picture, subtitles, chapters and (optionally) the original audio tracks.</td></tr>
+<tr><td>6. Check</td><td>The output file is read back: the number of channels asked for and the same duration as the film, otherwise an error message says so. The file is first written under a temporary name (<code>.en-cours</code>, followed by the extension), then renamed: a file with the final name is always complete.</td></tr>
 </table>
 
 <h2>5. Graphics card and speed</h2>
@@ -242,6 +268,7 @@
 
 <h2>6. Command-line interface (CLI)</h2>
 <pre><code>boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB]
+             [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1]
              [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
              [--cpu] [--precision auto|fp32|fp16|fp16-gru32]
              [--preview SECONDS] [--export-excerpt SECONDS]
@@ -249,8 +276,10 @@
              [--model bandit.onnx] [--work FOLDER]</code></pre>
 <table>
 <tr><th>Option</th><th>Description</th></tr>
-<tr><td><code>--out</code></td><td>Output file (default "<code>FILM [voices+].mkv</code>").</td></tr>
+<tr><td><code>--out</code></td><td>Output file (default "<code>FILM [voices+].mkv</code>"). Its extension gives the format of the file.</td></tr>
 <tr><td><code>--track N</code></td><td>Number of the audio track (1 = first audio track). Default: the first 5.1 track.</td></tr>
+<tr><td><code>--format</code></td><td>mkv, mp4 or mov for a film; mka, flac, wav, m4a, ogg or mp3 for sound (default: mkv or mka).</td></tr>
+<tr><td><code>--channels</code></td><td>5.1 (default), source (as many as the processed track), stereo or 7.1 (§3.2).</td></tr>
 <tr><td><code>--ambiance</code></td><td>Ambiance kept in the Centre, in dB (default −12).</td></tr>
 <tr><td><code>--overlap</code></td><td>4 = best quality (default), 2 = fast.</td></tr>
 <tr><td><code>--codec</code></td><td>ac3 (default), eac3 or flac.</td></tr>
@@ -266,12 +295,13 @@
 </table>
 <p>On the command line, the other settings keep their default values, and falling back to the processor is reported in the log without a question.</p>
 <p>Example:</p>
-<pre><code>boost-voices --cli "Ballerina (2025).mkv" --ambiance -10 --codec eac3</code></pre>
+<pre><code>boost-voices --cli "Ballerina (2025).mkv" --ambiance -10 --codec eac3
+boost-voices --cli "Concert.wav" --format mp3 --channels stereo</code></pre>
 
 <h2>7. Output files and work files</h2>
 <table>
 <tr><th>File / Folder</th><th>Contents</th></tr>
-<tr><td><code>Film [voices+].mkv</code></td><td>The film with the new 5.1 track first (default track), then the original tracks if asked, the picture, subtitles, chapters and attachments, copied without re-encoding.</td></tr>
+<tr><td><code>Film [voices+].mkv</code> (or <code>.mp4</code>, <code>.mov</code>, <code>.mka</code>, <code>.mp3</code>…)</td><td>The film with the new track first (default track), then the original tracks if asked, the picture, subtitles, chapters and attachments, copied without re-encoding. MP4, MOV and the sound-only formats do not keep everything: see the table in §3.2.</td></tr>
 <tr><td><code>~/.cache/boost-voices/&lt;film&gt;/</code></td><td>Work files of a film: extracted Centre, separated voice and ambiance (<code>.f32</code>), separation state for resuming, measured loudness, listening excerpts. Deleted by "Clean up", or by the clean-up offered when closing. The file <code>run.json</code> keeps the settings the processing began with (§3.7).</td></tr>
 <tr><td><code>~/.config/boost-voices/settings.json</code></td><td>Settings, saved at every start of a job and when closing.</td></tr>
 <tr><td><code>~/.config/boost-voices/defaults.json</code></td><td>Your default settings ("Save as default"). Delete this file to have none any more. The command line does not use them.</td></tr>
@@ -284,6 +314,9 @@
     <li>If the Centre stays too loud compared with the rest, lower its <strong>final level</strong> rather than the voice loudness: the other settings stay consistent.</li>
     <li>If the ambiance "pumps" too much during dialogue, reduce the <strong>reduction during dialogue</strong> (−6 dB) or lengthen the fade-down and fade-up times.</li>
     <li>AC3 plays everywhere (TVs, amplifiers, players). Choose E-AC3 or FLAC only if your system plays them.</li>
+    <li>Without a home cinema, choose a <strong>stereo</strong> output: your television or computer will not have to mix the six channels itself. It is also the right choice for most music and soundtracks.</li>
+    <li>Choose 7.1 only for a film already in 7.1: from another track, it brings nothing more than 5.1.</li>
+    <li>Keep MKV for your films; choose MP4 if a device cannot read MKV.</li>
     <li>If something goes wrong, click <strong>Copy the log</strong> and attach it to your report.</li>
 </ul>
 <div class="note">

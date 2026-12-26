@@ -32,7 +32,6 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Endpegel jedes Kanals (nach allen Effekten)",
     ),
     ("Anti-clipping ceiling:", "Übersteuerungsgrenze:"),
-    ("Format:", "Format:"),
     ("best", "maximal"),
     ("fast (2× shorter)", "schnell (2× kürzer)"),
     ("Separation quality:", "Trennqualität:"),
@@ -339,8 +338,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "unbekannter Codec: {c}"),
     ("unknown argument: {arg}", "unbekanntes Argument: {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
-        "Verwendung: boost-voices --cli FILM [--out AUSGABE] [--track N] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--export-excerpt SEKUNDEN] [--excerpt-length SEKUNDEN] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "Verwendung: boost-voices --cli FILM [--out AUSGABE] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--export-excerpt SEKUNDEN] [--excerpt-length SEKUNDEN] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "Spur {n} existiert nicht"),
     ("Work folder: {dir}", "Arbeitsordner: {dir}"),
@@ -472,32 +471,32 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Dark", "Dunkel"),
     ("Light", "Hell"),
     (
-        "This file has no 5.1, stereo or mono track.",
-        "Diese Datei hat keine 5.1-, Stereo- oder Mono-Spur.",
+        "This file has no 7.1, 5.1, stereo or mono track.",
+        "Diese Datei hat keine 7.1-, 5.1-, Stereo- oder Mono-Spur.",
     ),
     (
-        "Mono track: a pseudo 5.1 track will be built from it.",
-        "Mono-Spur: Daraus wird eine Pseudo-5.1-Spur erstellt.",
+        "Mono track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Monospur: Für eine Ausgabe in 5.1 oder 7.1 werden die fehlenden Kanäle daraus gebildet.",
     ),
     (
-        "Stereo track: a pseudo 5.1 track will be built from it.",
-        "Stereo-Spur: Daraus wird eine Pseudo-5.1-Spur erstellt.",
+        "Stereo track: for a 5.1 or 7.1 output, the missing channels will be built from it.",
+        "Stereospur: Für eine Ausgabe in 5.1 oder 7.1 werden die fehlenden Kanäle daraus gebildet.",
     ),
     (
-        "Choose a film (5.1, stereo or mono track)",
-        "Wählen Sie einen Film (5.1-, Stereo- oder Mono-Spur)",
+        "Choose a film (7.1, 5.1, stereo or mono track)",
+        "Wählen Sie einen Film (7.1-, 5.1-, Stereo- oder Mono-Spur)",
     ),
     (
-        "no 5.1, stereo or mono track in this file",
-        "keine 5.1-, Stereo- oder Mono-Spur in dieser Datei",
+        "no 7.1, 5.1, stereo or mono track in this file",
+        "keine 7.1-, 5.1-, Stereo- oder Mono-Spur in dieser Datei",
     ),
     (
-        "This track cannot be used: choose a 5.1, stereo or mono track.",
-        "Diese Spur ist nicht verwendbar: Wählen Sie eine 5.1-, Stereo- oder Mono-Spur.",
+        "This track cannot be used: choose a 7.1, 5.1, stereo or mono track.",
+        "Diese Spur ist nicht verwendbar: Wählen Sie eine 7.1-, 5.1-, Stereo- oder Mono-Spur.",
     ),
     (
-        "the chosen track has {n} channels: a 5.1, stereo or mono track is needed",
-        "die gewählte Spur hat {n} Kanäle: Es wird eine 5.1-, Stereo- oder Mono-Spur benötigt",
+        "the chosen track has {n} channels: a 7.1, 5.1, stereo or mono track is needed",
+        "die gewählte Spur hat {n} Kanäle: Es wird eine 7.1-, 5.1-, Stereo- oder Mono-Spur benötigt",
     ),
     (
         "Mono track: a pseudo 5.1 track is built from it (voices in the Centre, ambiance around).",
@@ -529,8 +528,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Stimmtrennung des Ausschnitts",
     ),
     (
-        "The audio track of the film to process. A 5.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
-        "Die zu bearbeitende Tonspur des Films. Eine 5.1-Spur wird unverändert verwendet; aus einer Stereo- oder Mono-Spur wird eine Pseudo-5.1-Spur.",
+        "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        "Die zu bearbeitende Tonspur des Films. Eine 5.1- oder 7.1-Spur wird unverändert verwendet; aus einer Stereo- oder Mono-Spur wird eine Pseudo-5.1-Spur.",
     ),
     (
         "The film written with the processed track. You can also type another name or folder here.",
@@ -802,5 +801,59 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         "Einstellungen gesperrt: Dieser Film behält die Einstellungen vom Beginn seiner Bearbeitung, damit der Ton von Anfang bis Ende gleich bleibt. Um sie zu ändern, klicken Sie auf „Aufräumen“: Die Bearbeitung beginnt dann von vorn.",
+    ),
+    ("File format:", "Dateiformat:"),
+    ("Channels:", "Kanäle:"),
+    ("Audio format:", "Audioformat:"),
+    (
+        "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
+        "Format der Ausgabedatei. Bei einem Film behält MKV alles; MP4 und MOV werden von mehr Geräten gelesen, behalten aber weder Untertitel aus Bildern noch jede Tonspur. Bei Ton ohne Bild behält MKA die Originalspuren; die anderen Formate enthalten nur die neue Spur. Was das gewählte Format nicht behält, steht daneben. Es berührt die Bearbeitung nicht: Sie können es auch bei gesperrten Einstellungen noch ändern.",
+    ),
+    (
+        "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
+        "Anzahl der Kanäle der neuen Spur. 5.1: für ein Heimkino. Wie im Original: so viele wie die bearbeitete Spur. Stereo: für einen Fernseher, einen Computer oder Kopfhörer; die Stimmen kommen von beiden Seiten, so laut wie in 5.1. 7.1: Aus einer Spur mit weniger Kanälen teilen sich die Seiten und die hinteren Lautsprecher die beiden hinteren Kanäle des 5.1, es ist also nicht mehr zu hören; der Ton wird dann in FLAC geschrieben, das weniger Geräte lesen.",
+    ),
+    ("as in the original", "wie im Original"),
+    ("stereo", "Stereo"),
+    ("mono", "Mono"),
+    ("Boosted voices, mono", "Verstärkte Stimmen, Mono"),
+    ("Boosted voices, stereo", "Verstärkte Stimmen, Stereo"),
+    ("7.1 boosted voices", "7.1 verstärkte Stimmen"),
+    ("MKV (keeps everything)", "MKV (behält alles)"),
+    ("MKA (keeps every track)", "MKA (behält alle Spuren)"),
+    ("FLAC (lossless)", "FLAC (verlustfrei)"),
+    ("WAV (uncompressed)", "WAV (unkomprimiert)"),
+    ("MP3 (stereo)", "MP3 (Stereo)"),
+    (
+        "MP3 has two channels at most: the new track is written in stereo.",
+        "MP3 hat höchstens zwei Kanäle: Die neue Spur wird in Stereo geschrieben.",
+    ),
+    (
+        "{format} holds one audio track: the picture, the original tracks and the subtitles are not kept.",
+        "{format} enthält eine einzige Tonspur: Bild, Originalspuren und Untertitel bleiben nicht erhalten.",
+    ),
+    (
+        "{format} holds one track: the original tracks are not kept.",
+        "{format} enthält eine einzige Spur: Die Originalspuren bleiben nicht erhalten.",
+    ),
+    (
+        "{format} cannot hold these original audio tracks, which are not kept: {tracks}.",
+        "{format} kann diese Original-Tonspuren nicht enthalten, sie bleiben nicht erhalten: {tracks}.",
+    ),
+    (
+        "{format} only holds text subtitles; these ones, made of pictures, are not kept: {tracks}.",
+        "{format} nimmt nur Textuntertitel auf; diese bestehen aus Bildern und bleiben nicht erhalten: {tracks}.",
+    ),
+    (
+        "MOV does not say which subtitles are forced.",
+        "MOV gibt nicht an, welche Untertitel erzwungen sind.",
+    ),
+    (
+        "7.1 sound is written in FLAC (in AAC in a MOV file): AC3 and E-AC3 stop at 5.1.",
+        "7.1-Ton wird in FLAC geschrieben (in einer MOV-Datei in AAC): AC3 und E-AC3 enden bei 5.1.",
+    ),
+    (
+        "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
+        "Dieser Film kann nicht als {format} geschrieben werden: Wählen Sie {other}, das alles aufnimmt. ({err})",
     ),
 ];
