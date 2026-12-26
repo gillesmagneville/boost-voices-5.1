@@ -17,10 +17,16 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Modifié
 
+- **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
 - **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
+
+### Supprimé
+
+- **Bouton « Préparer »** : *Lancer l'export* sépare déjà les voix si besoin, puis écrit le fichier. Les réglages se jugent sur un extrait. Un export arrêté reprend toujours la séparation là où elle en était, et une séparation faite avec *Préparer* dans une version précédente est réutilisée.
 
 ### Corrigé
 
+- **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
 - **Nouvelle piste écrite loin derrière l'image dans deux autres cas** : quand une piste audio d'origine finit tôt ou commence tard (un commentaire, par exemple), et quand le film avait déjà été exporté par une version antérieure à la 1.5.0 qui avait mal placé sa piste. ffmpeg écrivait l'image sans attendre la nouvelle piste, jusqu'à deux heures d'écart dans un film qui chargeait sans fin sur un Freebox Player Pop. Chaque piste audio d'origine est maintenant lue à part, et l'écart reste à 0,1 s ou moins. Exporter à nouveau un tel film remet aussi son ancienne piste à sa place. Le contenu des pistes ne change pas.
 
 ## [1.7.0] - 2026-12-25
@@ -37,21 +43,11 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 ### Modifié
 
 - **Un film, un seul jeu de réglages** : dès le début du traitement complet, tous les réglages sont verrouillés, sous Windows comme sous Linux, et le restent jusqu'au nettoyage des fichiers de travail. À la réouverture du même film, la fenêtre reprend les réglages du début de son traitement. Sous Windows, ils restaient modifiables pendant le traitement. Écouter un extrait ne verrouille rien.
-<<<<<<< HEAD
-- **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
-- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
-=======
->>>>>>> 045d0ad9428cb6445bdbd85070b89002133de95b
 - **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, sur le bouton des curseurs, et aussi sur les commandes grisées.
 - **Fenêtre des réglages avancés élargie**, et réglages regroupés par thème. Sous Windows, le contenu était coupé à droite.
 
-### Supprimé
-
-- **Bouton « Préparer »** : *Lancer l'export* sépare déjà les voix si besoin, puis écrit le fichier. Les réglages se jugent sur un extrait. Un export arrêté reprend toujours la séparation là où elle en était, et une séparation faite avec *Préparer* dans une version précédente est réutilisée.
-
 ### Corrigé
 
-- **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 - **Cases cochées qui semblaient vides sous Linux** : avec le thème clair d'Ubuntu, une case cochée perdait sa couleur et sa coche quand les réglages étaient grisés, et paraissait donc décochée. Le réglage lui-même était bon.
