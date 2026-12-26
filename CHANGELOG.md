@@ -8,6 +8,15 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Names and languages of the tracks**: the “Track names…” button opens a window to change the name and the language of each track of the output file (picture, new track, original audio tracks, subtitles), or to remove a useless name. The original film is not changed. The names can still be changed when the settings are locked, without separating the voices again, and are kept with the work files of the film. The window warns when the chosen format does not keep them well. On the Linux command line: `--track-name` and `--track-language`.
+
+### Fixed
+
+- **Names of the tracks in MP4 and MOV**: they are also written where other players look for them, and the names of the tracks of an MP4 film are taken up when somebody named them.
+- **Languages in MOV**: Swedish, Croatian, Serbian, Slovak and Irish were not kept.
+
 ## [2.1.0] - 2026-12-26
 
 ### Added

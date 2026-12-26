@@ -109,6 +109,7 @@
 <tr><td><strong>Piste son</strong></td><td>La piste à traiter, si le film en a plusieurs (langues). La première piste 5.1 est choisie d'office. La durée du film est affichée à droite. Une piste 7.1, stéréo ou mono peut aussi être choisie.</td></tr>
 <tr><td><strong>Fichier produit</strong></td><td>Par défaut, à côté du film : « <code>Nom du film [voix+].mkv</code> ». Le bouton « Choisir… » permet d'en changer. Il doit être différent du film d'origine.</td></tr>
 <tr><td><strong>Format du fichier</strong></td><td>Pour un film : <strong>MKV</strong> (défaut, garde tout), <strong>MP4</strong> ou <strong>MOV</strong>. Pour une bande son sans image : <strong>MKA</strong> (défaut, garde toutes les pistes), <strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong> ou <strong>MP3</strong>. Ce choix change l'extension du fichier produit ; à l'inverse, si vous tapez une autre extension, la liste suit. Ce que le format choisi ne garde pas de votre film est écrit à côté de la liste. Voir « Quel format choisir ? » plus bas. Ce réglage reste modifiable quand les autres sont verrouillés (§3.7).</td></tr>
+<tr><td><strong>Noms des pistes…</strong></td><td>Ouvre une fenêtre où changer le nom et la langue de chaque piste du fichier produit : image, son, sous-titres. Voir §3.8.</td></tr>
 <tr><td><strong>Canaux</strong></td><td>Nombre de canaux de la nouvelle piste : <strong>5.1</strong> (défaut), <strong>comme l'original</strong>, <strong>stéréo</strong> ou <strong>7.1</strong>. Voir « Combien de canaux ? » plus bas. En MP3, la piste est toujours en stéréo (ou en mono si l'original l'est et que vous gardez ses canaux) : la liste est grisée.</td></tr>
 <tr><td><strong>Ambiance gardée dans le Centre</strong></td><td>Niveau de la musique et des effets remis dans le Centre après la séparation (−40 à 0 dB, défaut : <strong>−12 dB</strong>). −8 dB sonne plus naturel ; −20 dB supprime presque l'ambiance du Centre. Plus haut, le Centre ressemble davantage à l'original ; plus bas, la voix est plus dégagée.</td></tr>
 <tr><td><strong>Égaliseur de clarté sur la voix</strong></td><td>Coupe les graves inutiles de la voix séparée et renforce la zone de 2 à 6 kHz, celle de l'intelligibilité. Coché par défaut. Le curseur règle son intensité : 100 % reprend la courbe des macros Audacity (−12 dB à 80 Hz, +5 dB à 3,5 kHz), <strong>50 %</strong> (défaut) en applique la moitié. Baissez-le si le résultat sonne trop aigu. L'ambiance remise dans le Centre n'est pas égalisée.</td></tr>
@@ -224,6 +225,22 @@
 <p>Ils restent verrouillés après le traitement, et aussi si vous fermez puis rouvrez le programme : quand vous choisissez de nouveau ce film, la fenêtre affiche les réglages du début de son traitement, même si vous en avez utilisé d'autres entre-temps pour un autre film. Vous pouvez toujours reprendre le traitement, écouter des extraits, choisir le fichier produit et son format, et exporter : le format du fichier ne touche pas au traitement. Vous pouvez ainsi exporter le même film en MKV, puis en MP4, sans refaire la séparation.</p>
 <p><strong>Pour changer un réglage</strong>, cliquez sur <strong>Nettoyer</strong> : les fichiers de travail de ce film sont supprimés et les réglages redeviennent modifiables, en gardant leurs valeurs. Le traitement repart alors du début, séparation des voix comprise. Mieux vaut donc juger les réglages sur des extraits avant de lancer le traitement : ni « Écouter l'extrait » ni « Exporter l'extrait » ne verrouillent quoi que ce soit.</p>
 <p>Un film commencé avec une version plus ancienne du programme n'est verrouillé qu'à partir du prochain « Lancer l'export » : ses réglages de départ n'avaient pas été gardés.</p>
+
+<h3>3.8 Noms et langues des pistes</h3>
+<p>Le bouton <strong>Noms des pistes…</strong>, à droite du format du fichier, ouvre une fenêtre qui liste toutes les pistes : l'image, la nouvelle piste aux voix renforcées, les pistes son d'origine et les sous-titres. Pour chacune, vous pouvez changer :</p>
+<ul>
+<li><strong>le nom</strong>, celui que les lecteurs affichent dans leurs menus, par exemple « VF », « VO » ou « Commentaires du réalisateur ». Un champ vide donne une piste sans nom, ce qui permet d'effacer un nom inutile ;</li>
+<li><strong>la langue</strong>, dont beaucoup de lecteurs se servent pour choisir eux-mêmes le son et les sous-titres.</li>
+</ul>
+<p>Le film d'origine n'est jamais modifié : seul le fichier produit porte ces noms, y compris l'extrait exporté. Les pistes qui n'iront pas dans le fichier produit, à cause de son format ou de vos réglages, sont grisées. Changer la langue de sous-titres ne change pas ceux que le programme choisit comme sous-titres forcés.</p>
+<p>Les noms ne touchent pas au son : vous pouvez les changer même quand les réglages sont verrouillés (§3.7), puis relancer l'export sans refaire la séparation des voix. Ils sont propres à chaque film et gardés avec ses fichiers de travail dès que son traitement commence. <strong>Rétablir les noms d'origine</strong> remet ceux du film. Le nom que la nouvelle piste reçoit pour tous les films se choisit dans les réglages avancés (§3.3).</p>
+<table>
+<tr><th>Format du fichier</th><th>Noms</th><th>Langues</th></tr>
+<tr><td><strong>MKV</strong>, <strong>MKA</strong></td><td>Gardés.</td><td>Gardées.</td></tr>
+<tr><td><strong>MP4</strong></td><td>Gardés, mais certains lecteurs ne les affichent pas.</td><td>Gardées.</td></tr>
+<tr><td><strong>MOV</strong></td><td>Gardés, mais certains lecteurs ne les affichent pas.</td><td>Gardées, sauf quelques-unes que ce format ne connaît pas, comme le galicien.</td></tr>
+<tr><td><strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong>, <strong>MP3</strong></td><td>Pas de nom de piste : la fenêtre ne permet pas de les changer.</td><td>Celle de la piste traitée, si le format le permet.</td></tr>
+</table>
 
 <h2>4. Le traitement en détail</h2>
 <table>

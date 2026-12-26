@@ -139,6 +139,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 - **Everything is adjustable** in the window, and an **excerpt of the length you choose** can be compared (*Original* / *Processed*), or exported to try it on your television, before processing the whole film.
 - **AC3** (plays everywhere), **E-AC3** or **FLAC** output, at the bit rate of the original track by default, or at 640 or 448 kb/s.
 - **File format of your choice**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture.
+- **Names and languages of the tracks** can be changed in the output file: picture, sound, subtitles, with a warning when the chosen format does not keep them well.
 - **Stereo, 5.1 or 7.1**: for a television or headphones as for a home cinema. See [Formats and channels](#formats-and-channels).
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
 - **The separation is done once per film** and resumes where it stopped if interrupted; one film keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
@@ -157,7 +158,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 | **MKA** (default for sound) | every audio track |
 | **FLAC**, **WAV**, **M4A**, **OGG**, **MP3** | the new track alone (MP3: stereo at most) |
 
-The window says what the chosen format does not keep of your film.
+The window says what the chosen format does not keep of your film. MKV and MKA keep every track name; in MP4 and MOV, some players do not show them; the formats of the last line have none.
 
 | Channels | |
 |:--|:--|

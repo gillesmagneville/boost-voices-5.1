@@ -6,6 +6,7 @@
 use crate::i18n::{language, t, tf};
 use crate::pipeline::Job;
 use crate::settings::Settings;
+use crate::tracks::Edit;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -19,6 +20,9 @@ const EXPORTED: &str = "export.ok";
 struct Run {
     film: PathBuf,
     settings: Settings,
+    /// Names and languages of the tracks: kept for the next time, not locked.
+    #[serde(default)]
+    tracks: Vec<Edit>,
 }
 
 /// Called when the processing of a film begins or resumes.
@@ -28,6 +32,7 @@ pub fn remember(job: &Job) -> Result<()> {
     let run = Run {
         film: job.input.clone(),
         settings: job.settings.clone(),
+        tracks: job.tracks.clone(),
     };
     fs::write(dir.join(RUN), serde_json::to_vec_pretty(&run)?)
         .with_context(|| tf("cannot create {dir}", &[("dir", &dir.join(RUN).display())]))
@@ -49,6 +54,11 @@ pub fn remembered(dir: &Path, current: &Settings) -> Option<Settings> {
     s.video_format = current.video_format;
     s.sound_format = current.sound_format;
     Some(s)
+}
+
+/// The names and languages of tracks changed when the film was last processed.
+pub fn track_edits(dir: &Path) -> Vec<Edit> {
+    run(dir).map(|r| r.tracks).unwrap_or_default()
 }
 
 pub fn separated(dir: &Path) -> bool {
@@ -217,6 +227,12 @@ mod tests {
                 duck_db: -7.0,
                 ..Default::default()
             },
+            tracks: vec![Edit {
+                kind: crate::tracks::Kind::New,
+                index: 0,
+                name: Some("Voices".into()),
+                language: None,
+            }],
         };
         fs::write(c.join(RUN), serde_json::to_vec(&run).unwrap()).unwrap();
 
@@ -245,6 +261,8 @@ mod tests {
         assert_eq!((locked.duck_db, locked.theme.as_str()), (-7.0, "dark"));
         assert_eq!(locked.precision, Precision::Auto);
         assert_eq!(locked.sound_format, FileFormat::Mp3);
+        assert_eq!(track_edits(&c)[0].name.as_deref(), Some("Voices"));
+        assert!(track_edits(&a).is_empty());
         assert!(remembered(&a, &current).is_none() && separated(&a) && !separated(&c));
 
         clean(&root, &[a.clone(), photos.clone(), other.clone()]).unwrap();

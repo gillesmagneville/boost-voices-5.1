@@ -44,6 +44,7 @@ public abstract record EngineEvent
             "probe" => new Probed(json),
             "info" => new EngineInfo(json),
             "work_files" => new WorkFiles(json),
+            "tracks" => new TrackNames(json),
             "strings" => new StringsTable(
                 Str(json, "language") ?? "en",
                 json["strings"] is JsonObject table
@@ -92,6 +93,65 @@ public sealed record Track(int Index, string Description, bool Usable, string No
     /// locks its own on them until the clean-up. Null when it has not begun.
     /// </summary>
     public JsonObject? LockedSettings { get; init; }
+
+    /// <summary>The names and languages of tracks changed when this track was last processed (never locked).</summary>
+    public JsonArray TrackEdits { get; init; } = [];
+}
+
+/// <summary>
+/// A track of the output file, with its name and its language
+/// (engine/src/tracks.rs). <c>Kept</c>: written in the output file.
+/// </summary>
+public sealed record NamedTrack(string Kind, int Index, string Label, string Name, string Language)
+{
+    public string OriginalName { get; init; } = "";
+    public string OriginalLanguage { get; init; } = "";
+    public bool Kept { get; init; }
+
+    /// <summary>
+    /// What the user changed to get this name and this language, as the engine
+    /// reads it; null when nothing did.
+    /// </summary>
+    public JsonObject? Edit(string name, string language)
+    {
+        name = name.Trim();
+        var edit = new JsonObject { ["kind"] = Kind, ["index"] = Index };
+        if (name != OriginalName)
+        {
+            edit["name"] = name;
+        }
+        if (language != OriginalLanguage)
+        {
+            edit["language"] = language;
+        }
+        return edit.Count > 2 ? edit : null;
+    }
+}
+
+/// <summary>The tracks of the output file and the languages to choose from (the <c>tracks</c> command).</summary>
+public sealed record TrackNames(JsonObject Json) : EngineEvent
+{
+    /// <summary>False when the format of the output file has no room for names.</summary>
+    public bool Editable => Json["editable"] is JsonValue v && v.TryGetValue<bool>(out var editable) && editable;
+
+    /// <summary>What the format does with the names, already translated; empty when it keeps them all.</summary>
+    public string Note => Str(Json, "note") ?? "";
+
+    public IReadOnlyList<(string Code, string Label)> Languages =>
+        Json["languages"] is JsonArray languages
+            ? languages.OfType<JsonObject>().Select(l => (Str(l, "code") ?? "", Str(l, "label") ?? "")).ToList()
+            : [];
+
+    public IReadOnlyList<NamedTrack> Tracks =>
+        Json["tracks"] is JsonArray tracks
+            ? tracks.OfType<JsonObject>().Select(t => new NamedTrack(
+                Str(t, "kind") ?? "", (int)Num(t, "index"), Str(t, "label") ?? "", Str(t, "name") ?? "", Str(t, "language") ?? "")
+            {
+                OriginalName = Str(t, "original_name") ?? "",
+                OriginalLanguage = Str(t, "original_language") ?? "",
+                Kept = t["kept"] is JsonValue k && k.TryGetValue<bool>(out var kept) && kept,
+            }).ToList()
+            : [];
 }
 
 /// <summary>A film that still has files in the work folder; <c>Finished</c> when nothing is left to do with them.</summary>
@@ -137,6 +197,7 @@ public sealed record Probed(JsonObject Json) : EngineEvent
                     ? questions.Select(q => q is JsonValue v && v.TryGetValue<string>(out var text) ? text : null).ToList()
                     : [],
                 LockedSettings = t["locked_settings"] as JsonObject,
+                TrackEdits = t["track_edits"] as JsonArray ?? [],
             }).ToList()
             : [];
 

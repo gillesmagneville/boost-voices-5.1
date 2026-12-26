@@ -8,6 +8,15 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Noms et langues des pistes** : le bouton « Noms des pistes… » ouvre une fenêtre pour changer le nom et la langue de chaque piste du fichier produit (image, nouvelle piste, pistes son d'origine, sous-titres), ou effacer un nom inutile. Le film d'origine n'est pas modifié. Les noms restent modifiables quand les réglages sont verrouillés, sans refaire la séparation, et sont gardés avec les fichiers de travail du film. La fenêtre prévient si le format choisi les garde mal. En ligne de commande sous Linux : `--track-name` et `--track-language`.
+
+### Corrigé
+
+- **Noms des pistes en MP4 et en MOV** : ils sont écrits aussi à l'endroit où d'autres lecteurs les cherchent, et le nom des pistes d'un film MP4 est repris quand quelqu'un les a nommées.
+- **Langues en MOV** : le suédois, le croate, le serbe, le slovaque et l'irlandais n'étaient pas gardés.
+
 ## [2.1.0] - 2026-12-26
 
 ### Ajouté

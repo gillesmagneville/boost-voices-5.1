@@ -139,6 +139,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 - **Tout se règle** dans la fenêtre, et un **extrait de la durée de votre choix** se compare (*Original* / *Traité*), ou s'exporte pour l'essayer sur votre téléviseur, avant de traiter le film entier.
 - Sortie en **AC3** (lu partout), **E-AC3** ou **FLAC**, au débit de la piste d'origine par défaut, ou à 640 ou 448 kb/s.
 - **Format de fichier au choix** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image.
+- **Noms et langues des pistes** modifiables dans le fichier produit : image, son, sous-titres, avec un avertissement si le format choisi les garde mal.
 - **Stéréo, 5.1 ou 7.1** : pour un téléviseur ou un casque comme pour un home cinéma. Voir [Formats et canaux](#formats-et-canaux).
 - **Carte graphique** : sous Linux, les cartes NVIDIA avec CUDA 12 (GTX 10xx et plus récentes ; pas les GTX 900 ni les précédentes) ; sous Windows, toute carte DirectX 12 (NVIDIA, AMD, Intel) grâce à DirectML, sans rien installer d'autre que le pilote. Sans carte utilisable, le programme prévient, estime la durée et propose de continuer sur le processeur. Voir [Quelle carte graphique ?](#quelle-carte-graphique-)
 - **La séparation ne se fait qu'une fois par film** et reprend là où elle s'est arrêtée ; un film garde les mêmes réglages du début à la fin, jugés avant sur un extrait et verrouillés jusqu'au clic sur *Nettoyer*.
@@ -157,7 +158,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 | **MKA** (par défaut pour un son) | toutes les pistes son |
 | **FLAC**, **WAV**, **M4A**, **OGG**, **MP3** | la nouvelle piste seule (MP3 : stéréo au maximum) |
 
-La fenêtre dit ce que le format choisi ne garde pas de votre film.
+La fenêtre dit ce que le format choisi ne garde pas de votre film. Les noms des pistes sont tous gardés en MKV et en MKA ; en MP4 et en MOV, certains lecteurs ne les affichent pas ; les formats de la dernière ligne n'en ont pas.
 
 | Canaux | |
 |:--|:--|

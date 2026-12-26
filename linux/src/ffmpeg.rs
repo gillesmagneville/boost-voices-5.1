@@ -116,6 +116,18 @@ impl AudioStream {
     }
 }
 
+/// The picture of a film (not a cover).
+#[derive(Clone, Debug, Default)]
+pub struct VideoStream {
+    /// Index among these streams (for -map 0:V:N).
+    pub index: usize,
+    pub codec: String,
+    pub width: u32,
+    pub height: u32,
+    pub language: String,
+    pub title: String,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct SubtitleStream {
     /// Index among the subtitle streams (for -map 0:s:N).
@@ -190,6 +202,7 @@ impl SubtitleStream {
 #[derive(Clone, Debug, Default)]
 pub struct MediaInfo {
     pub duration: f64,
+    pub videos: Vec<VideoStream>,
     pub audio: Vec<AudioStream>,
     pub subtitles: Vec<SubtitleStream>,
     pub has_video: bool,
@@ -248,6 +261,8 @@ struct ProbeOut {
 struct ProbeStream {
     codec_type: Option<String>,
     codec_name: Option<String>,
+    width: Option<u32>,
+    height: Option<u32>,
     channels: Option<u32>,
     channel_layout: Option<String>,
     sample_rate: Option<String>,
@@ -261,6 +276,23 @@ struct ProbeStream {
 #[derive(Deserialize)]
 struct ProbeFormat {
     duration: Option<String>,
+    #[serde(default)]
+    format_name: String,
+}
+
+/// MP4 and MOV files name a track in the field of its "handler", which
+/// programs fill by themselves ("SoundHandler", "Core Media Audio"…) when
+/// nobody has named it.
+fn handler_as_title(handler: &str) -> String {
+    let h = handler.trim().to_lowercase();
+    let automatic = [
+        "handler", "media", "gpac", "bento4", "l-smash", "lsmash", "trackid", "mp4", "imported",
+    ];
+    if automatic.iter().any(|w| h.contains(w)) {
+        String::new()
+    } else {
+        handler.trim().to_string()
+    }
 }
 
 pub fn probe(input: &Path) -> Result<MediaInfo> {
@@ -286,6 +318,10 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
         serde_json::from_slice(&out.stdout).context(t("unreadable ffprobe answer"))?;
     let mut info = MediaInfo::default();
     let mut ai = 0;
+    let is_mov = p
+        .format
+        .as_ref()
+        .is_some_and(|f| f.format_name.split(',').any(|n| n == "mov"));
     for s in &p.streams {
         let tag = |k: &str| {
             s.tags
@@ -294,12 +330,24 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
                 .map(|(_, v)| v.clone())
                 .unwrap_or_default()
         };
+        let title = || match tag("title") {
+            t if t.is_empty() && is_mov => handler_as_title(&tag("handler_name")),
+            t => t,
+        };
         match s.codec_type.as_deref() {
             Some("video") if s.disposition.get("attached_pic").copied().unwrap_or(0) == 0 => {
                 if !info.has_video {
                     info.video_codec = s.codec_name.clone().unwrap_or_default();
                 }
-                info.has_video = true
+                info.has_video = true;
+                info.videos.push(VideoStream {
+                    index: info.videos.len(),
+                    codec: s.codec_name.clone().unwrap_or_default(),
+                    width: s.width.unwrap_or(0),
+                    height: s.height.unwrap_or(0),
+                    language: tag("language"),
+                    title: title(),
+                });
             }
             Some("video" | "attachment") => info.has_extras = true,
             Some("subtitle") => {
@@ -308,7 +356,7 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
                     index: info.subtitles.len(),
                     codec: s.codec_name.clone().unwrap_or_default(),
                     language: tag("language"),
-                    title: tag("title"),
+                    title: title(),
                     forced: s.disposition.get("forced").copied().unwrap_or(0) != 0,
                 });
             }
@@ -337,7 +385,7 @@ pub fn probe(input: &Path) -> Result<MediaInfo> {
                         .and_then(|x| x.trim().parse().ok())
                         .unwrap_or(0),
                     language: tag("language"),
-                    title: tag("title"),
+                    title: title(),
                 });
                 ai += 1;
                 if info.duration == 0.0 {
@@ -571,6 +619,19 @@ mod tests {
                 .collect(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_handler_is_a_name_only_when_somebody_wrote_it() {
+        for automatic in [
+            "SoundHandler",
+            "Core Media Audio",
+            "",
+            "GPAC ISO Audio Handler",
+        ] {
+            assert_eq!(handler_as_title(automatic), "");
+        }
+        assert_eq!(handler_as_title(" VO 5.1 "), "VO 5.1");
     }
 
     #[test]
