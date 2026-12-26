@@ -3,17 +3,27 @@
 # Builds and tests Boost voices 5.1 for Linux and for Windows, and publishes
 # one release with every package when a release pull request is merged.
 #
-#   model            (Linux)   the separation model bandit.onnx and its fp16
+# Everything is built on a pull request, and on main after the merge of a
+# release. After an ordinary merge, the pull request has just been built: only
+# the jobs marked (main) or (always) below run, about one minute in all
+# (tools/needs-full-build.sh decides).
+#
+#   model            (Linux)   (always) the separation model bandit.onnx and its fp16
 #                              variants: from the cache, else from the
 #                              model-bandit-plus-v3 release (of this repository,
 #                              else of the former boost-voices-5.1-linux),
 #                              else converted here (tools/model/); published
 #                              once in this repository's model release
-#   checks           (Linux)   VERSION written the same everywhere, both
+#   checks           (Linux)   (always) VERSION written the same everywhere, both
 #                              CHANGELOGs have its section, the audio modules
 #                              are identical on Linux and Windows
-#   ffmpeg-copy      (Linux)   on main, once: keeps our own copy of the ffmpeg
+#   ffmpeg-copy      (Linux)   (main) once: keeps our own copy of the ffmpeg
 #                              builds we ship (tools/publish-ffmpeg-copy.sh)
+#   linux-cache      (Linux)   (main) after an ordinary merge: compiles the
+#                              libraries of the linux job if the cache does not
+#                              have them. A pull request only reads its own
+#                              caches and those of main: without this job, each
+#                              new one would compile them again
 #   linux            (Linux)   tests, .deb and AppImage (linux/)
 #   windows-engine   (Linux)   tests the engine, cross-compiles it for
 #                              Windows, gathers it with its runtime (windows/)
@@ -140,8 +150,18 @@ jobs:
   checks:
     name: Version, notes, shared code
     runs-on: ubuntu-24.04
+    outputs:
+      full: ${{ steps.full.outputs.full }}
     steps:
       - uses: actions/checkout@v4
+      - name: Is everything to be built?
+        id: full
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          full="$(tools/needs-full-build.sh)"
+          echo "Build everything: $full"
+          echo "full=$full" >> "$GITHUB_OUTPUT"
       - name: Every place agrees with VERSION; both CHANGELOGs have its section
         run: |
           tools/set-version.sh --check
@@ -161,9 +181,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: tools/publish-ffmpeg-copy.sh
 
+  linux-cache:
+    name: Linux libraries (cache)
+    needs: checks
+    if: needs.checks.outputs.full != 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v4
+      # The same toolchain, workspace and shared-key as the linux job: they
+      # make the name of the cache.
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        id: cache
+        with:
+          workspaces: linux
+          shared-key: linux
+      - name: Compile the libraries
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev
+          cargo test --release --locked --no-run
+          cargo build --release --locked
+
   linux:
     name: Linux (.deb, AppImage)
     needs: [model, checks]
+    if: needs.checks.outputs.full == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -174,6 +221,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: linux
+          shared-key: linux # shared with linux-cache
       - name: Build tools
         run: |
           sudo apt-get update
@@ -204,6 +252,7 @@ jobs:
   windows-engine:
     name: Windows engine (Rust)
     needs: [model, checks]
+    if: needs.checks.outputs.full == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -483,6 +532,7 @@ jobs:
             Format-List TimeCreated, ProviderName, Id, Message
           exit 0
 
+  # Skipped with the jobs it needs after an ordinary merge.
   release:
     name: Release
     needs: [linux, windows-install]

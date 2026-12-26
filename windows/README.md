@@ -22,7 +22,7 @@ The separation runs through **DirectML** on any DirectX 12 graphics card (NVIDIA
 
 ## Building from source
 
-The engine is built on Linux (or WSL), the window on Windows: the WinUI build tools only run on Windows. The GitHub Actions workflow does everything on each push; its *boost-voices-folder* artifact is the complete program, and its *windows-installer* artifact the installer and the portable zip.
+The engine is built on Linux (or WSL), the window on Windows: the WinUI build tools only run on Windows. The GitHub Actions workflow does everything on each pull request; its *boost-voices-folder* artifact is the complete program, and its *windows-installer* artifact the installer and the portable zip.
 
 **The engine** (Ubuntu / Debian, in this folder `windows/`):
 

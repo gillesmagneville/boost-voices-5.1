@@ -62,7 +62,9 @@ Le mainteneur travaille comme pour Planche-Contact :
 3. Ouvrez la pull request, avec exactement le titre `release: X.Y.Z`. La fusionner publie la version : le mainteneur la fusionne quand la version est prête.
 4. Sur `main`, le workflow compile et teste tout de nouveau. Si tout réussit, sous Linux et Windows, il **publie** la version `vX.Y.Z` avec le `.deb`, l'AppImage, l'installeur Windows, le zip portable, leurs `.sha256` et les notes (anglais, puis français). Cela crée le tag `vX.Y.Z` sur le commit construit, sans relancer de compilation. Ne poussez pas le tag vous-même.
 
-Une fusion ordinaire ne publie rien. Si une tâche échoue, rien n'est publié : après un échec passager (réseau…), utilisez *Re-run failed jobs* sur cette exécution ; sinon, corrigez le problème et préparez la version suivante.
+Une fusion ordinaire ne publie rien, et ne reconstruit pas tout : sa pull request vient d'être compilée et testée. Un conflit entre deux pull requests réussies séparément se voit donc dans la pull request suivante, au plus tard dans celle de la version, avant toute publication. Pour construire `main` à tout moment : *Actions → Build → Run workflow*.
+
+Si une tâche échoue, rien n'est publié : après un échec passager (réseau…), utilisez *Re-run failed jobs* sur cette exécution ; sinon, corrigez le problème et préparez la version suivante.
 
 **Si une version publiée est défectueuse**, supprimez-la sur la page Releases et signalez le problème. Rien ne la publie de nouveau, sauf si son exécution du workflow est relancée à la main. La correction sort sous un nouveau numéro, jamais le même : des utilisateurs ont peut-être déjà les fichiers défectueux, et le tag reste sur l'ancien commit.
 
