@@ -8,6 +8,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Fixed
+
+- **New track placed far behind the picture in two more cases**: when an original audio track ends early or starts late (a commentary, for example), and when the film was already exported by a version before 1.5.0 that had misplaced its track. ffmpeg wrote the picture without waiting for the new track, up to two hours apart in a film that loaded forever on a Freebox Player Pop. Each original audio track is now read separately, and the gap stays at 0.1 s or less. Exporting such a film again also puts its earlier track back in place. The content of the tracks does not change.
+
 ## [1.7.0] - 2026-12-25
 
 ### Added
@@ -30,7 +34,6 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 - **Ticked boxes that looked empty on Linux**: with the light Ubuntu theme, a ticked box lost its colour and its tick when the settings were greyed out, so it looked unticked. The setting itself was right.
-- **New track placed far behind the picture when an original audio track ends early or starts late** (a commentary, for example): ffmpeg wrote the picture without waiting for the new track, up to 8 minutes apart in a 10-minute test film. Each original audio track is now read separately, and the gap stays at 0.1 s or less. The content of the tracks does not change.
 
 ### Documentation
 
