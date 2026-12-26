@@ -46,7 +46,11 @@ Name "${PRODUCT}"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\BoostVoices51"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+!ifdef FAST ; build-installer.sh --fast: to try it, never to publish it
+  SetCompress off
+!else
+  SetCompressor /SOLID lzma
+!endif
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
