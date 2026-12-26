@@ -4,6 +4,8 @@ mod dsp;
 mod ffmpeg;
 mod format;
 mod i18n;
+#[cfg(test)]
+mod i18n_scan;
 mod logs;
 mod pipeline;
 mod report;
@@ -326,7 +328,12 @@ fn main() {
             settings::Settings::load().language
         }
     });
-    let (_, unsupported) = i18n::init(&pref);
+    let (language, unsupported) = i18n::init(&pref);
+    if pref != "system" {
+        // GTK writes some texts itself (the file chooser): in the language
+        // chosen too, not in that of the system. No thread is running yet.
+        unsafe { std::env::set_var("LANGUAGE", language) };
+    }
     if cli_mode {
         envfix::verbose();
         if let Err(e) = cli(args[1..].to_vec()) {

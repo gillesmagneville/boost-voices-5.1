@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace BoostVoices.Core.Engine;
@@ -38,6 +39,9 @@ public sealed record EngineCommand(string FileName)
 /// </summary>
 public sealed class EngineRunner(EngineCommand command)
 {
+    /// <summary>Tells the engine the language of the system, used when the Preferences say "system".</summary>
+    public const string SystemLanguageOption = "--system-language";
+
     public EngineCommand Command { get; } = command;
 
     /// <summary>
@@ -66,6 +70,14 @@ public sealed class EngineRunner(EngineCommand command)
         {
             // ArgumentList quotes each argument as needed (spaces, quotes…).
             startInfo.ArgumentList.Add(argument);
+        }
+        // The engine cannot read the language of Windows by itself. Added
+        // here so that no command can be sent without it: the lists of the
+        // window (channels, formats...) were in English for want of it.
+        if (!arguments.Contains(SystemLanguageOption))
+        {
+            startInfo.ArgumentList.Add(SystemLanguageOption);
+            startInfo.ArgumentList.Add(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
         }
 
         var process = new Process { StartInfo = startInfo };

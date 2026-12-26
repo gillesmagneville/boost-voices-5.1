@@ -924,7 +924,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Number format used by the separation model on the graphics card. Automatic picks the fastest one for this computer.",
-        "Formato numérico que usa el modelo de separación en la tarjeta gráfica. Automático elige el más rápido para este ordenador.",
+        "Formato numérico que usa el modelo de separación en la tarjeta gráfica. Con «Automático» se usa el más rápido para este ordenador.",
     ),
     (
         "Average loudness given to the voice before the compressor. Higher: the voice is compressed more, its level is more even. Lower: it is compressed less. Original value: −23 LUFS.",
@@ -1096,7 +1096,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     (
         "Goes back to the work folder the program uses when none is chosen.",
-        "Vuelve a la carpeta de trabajo que usa el programa cuando no se elige ninguna.",
+        "Restablece la carpeta de trabajo que usa el programa cuando no se elige ninguna.",
     ),
     (
         "Separation model:",

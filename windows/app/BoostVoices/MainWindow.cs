@@ -174,14 +174,8 @@ public sealed partial class MainWindow : Window
             {
                 _engineProblem = result.ErrorText;
             }
-            // The engine does not know the language of Windows: the lists
-            // are asked again in the language of the window.
             var preference = _info?.Settings["language"]?.GetValue<string>();
             (language, _unsupportedLanguage) = Translator.Resolve(string.IsNullOrEmpty(preference) ? "system" : preference);
-            if (_info is not null && language != "en")
-            {
-                _info = _engine.Run(["info", "--language", language]).First<EngineInfo>() ?? _info;
-            }
         }
         catch (EngineStartException e)
         {
