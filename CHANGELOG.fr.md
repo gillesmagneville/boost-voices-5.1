@@ -26,6 +26,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Corrigé
 
+- **Sélecteur de fichiers sous Linux** : ses textes suivent la langue choisie dans les Préférences, et plus seulement celle du système (si le système les possède dans cette langue).
 - **Noms des pistes en MP4 et en MOV** : ils sont écrits aussi à l'endroit où d'autres lecteurs les cherchent, et le nom des pistes d'un film MP4 est repris quand quelqu'un les a nommées.
 - **Langues en MOV** : le suédois, le croate, le serbe, le slovaque et l'irlandais n'étaient pas gardés.
 - **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
@@ -69,8 +70,6 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
 - **Cases cochées qui semblaient vides sous Linux** : avec le thème clair d'Ubuntu, une case cochée perdait sa couleur et sa coche quand les réglages étaient grisés, et paraissait donc décochée. Le réglage lui-même était bon.
-
-- **Sélecteur de fichiers sous Linux** : ses textes suivent la langue choisie dans les Préférences, et plus seulement celle du système (si le système les possède dans cette langue).
 
 ### Documentation
 

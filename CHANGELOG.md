@@ -26,6 +26,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Fixed
 
+- **File chooser on Linux**: its texts follow the language chosen in the Preferences, and no longer only that of the system (if the system has them in that language).
 - **Names of the tracks in MP4 and MOV**: they are also written where other players look for them, and the names of the tracks of an MP4 film are taken up when somebody named them.
 - **Languages in MOV**: Swedish, Croatian, Serbian, Slovak and Irish were not kept.
 - **Channel names, formats and other lists on Windows**: they stayed in English when the window was in another language.
@@ -69,8 +70,6 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 - **Final levels at 0 dB on Windows**: the window wrote “-24.0 dB” next to a slider set at 0 dB (Centre and LFE, at start-up). The sound produced was right.
 - **Ducking times on Linux**: steps of 0.05 s are now possible and shown.
 - **Ticked boxes that looked empty on Linux**: with the light Ubuntu theme, a ticked box lost its colour and its tick when the settings were greyed out, so it looked unticked. The setting itself was right.
-
-- **File chooser on Linux**: its texts follow the language chosen in the Preferences, and no longer only that of the system (if the system has them in that language).
 
 ### Documentation
 
