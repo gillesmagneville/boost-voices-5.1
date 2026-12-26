@@ -89,6 +89,7 @@ try {
     $text = Get-Content -Raw -LiteralPath (Get-Logs)[0].FullName
     Write-Host $text
     Check 'the log holds the settings used' ($text -like '*Reduction during dialogue: -7 dB (original value: -12 dB)*')
+    Check 'the log shows the date and the time' ($text -match '(?m)^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  ')
     Check 'the log names the output file' ($text -like '*Output file:*')
     Check 'the log goes on for the same film' (([regex]::Matches($text, 'Settings used:')).Count -eq 2)
 

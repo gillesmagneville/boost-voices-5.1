@@ -27,7 +27,8 @@ windows/              le programme Windows : moteur Rust + fenêtre C# WinUI 3
   build-installer.sh
 assets/icons/         l'icône (SVG + PNG 16…512), commune
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
-                      publish-release.sh, check-shared-code.sh, model/ (conversion du modèle)
+                      needs-full-build.sh, publish-release.sh,
+                      check-shared-code.sh, model/ (conversion du modèle)
 .github/workflows/    build.yml : les deux systèmes, puis une seule version (PR de version)
 VERSION               la version des deux systèmes
 ```
@@ -161,7 +162,7 @@ Chaque commande de tâche accepte aussi `--settings FICHIER` (la fenêtre y
 enregistre d'abord ses réglages) et `--language L`. Pendant une tâche :
 
 ```
-{"event":"log","text":"21:04:12  ▶ Séparation des voix…"}
+{"event":"log","text":"2026-12-25 21:04:12  ▶ Séparation des voix…"}
 {"event":"progress","fraction":0.42,"message":"Séparation des voix : 42 %"}
 {"event":"question","text":"Pas de carte graphique utilisable… Continuer sur le processeur ?"}
 {"event":"error","message":"…"}          (puis code de sortie 1)

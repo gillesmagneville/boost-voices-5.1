@@ -27,7 +27,8 @@ windows/              the Windows program: Rust engine + C# WinUI 3 window
   build-installer.sh
 assets/icons/         the icon (SVG + PNG 16…512), shared
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
-                      publish-release.sh, check-shared-code.sh, model/ (conversion of the model)
+                      needs-full-build.sh, publish-release.sh,
+                      check-shared-code.sh, model/ (conversion of the model)
 .github/workflows/    build.yml: both systems, then one release (release PRs)
 VERSION               the version of both systems
 ```
@@ -157,7 +158,7 @@ Every task command also takes `--settings FILE` (the window saves its
 settings there first) and `--language L`. While a task runs:
 
 ```
-{"event":"log","text":"21:04:12  ▶ Voice separation…"}
+{"event":"log","text":"2026-12-25 21:04:12  ▶ Voice separation…"}
 {"event":"progress","fraction":0.42,"message":"Voice separation: 42 %"}
 {"event":"question","text":"No usable graphics card… Continue on the processor?"}
 {"event":"error","message":"…"}          (then exit code 1)
