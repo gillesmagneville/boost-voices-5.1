@@ -416,7 +416,7 @@ public sealed partial class MainWindow
 
         // Chosen in a dialog, never typed: the field only shows the folder.
         var work = new TextBox { Text = _settings.Text("work_dir"), IsReadOnly = true, IsTabStop = !locked };
-        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.");
+        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.");
         var choose = new Button { Content = _t.T("Choose…"), IsEnabled = !locked };
         Tip(_t.T("Opens a window to choose the work folder."), choose);
         AutomationProperties.SetName(choose, _t.T("Choose the work folder"));

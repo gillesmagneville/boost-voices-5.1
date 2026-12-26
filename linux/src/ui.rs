@@ -9,7 +9,7 @@ use crate::{ensure_ort, hms, version, work};
 use anyhow::Result;
 use gtk::prelude::*;
 use gtk::{gio, glib};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::rc::Rc;
@@ -28,6 +28,7 @@ button.start { background-image: none; background-color: #26a269; color: white; 
 button.start:hover { background-color: #2ec27e; }
 button.start:disabled { background-color: alpha(#26a269, 0.4); }
 .section-title { font-weight: bold; margin-top: 6px; }
+.settings scale { padding-top: 5px; padding-bottom: 5px; }
 .log { font-family: monospace; font-size: 9pt; }
 .big-title { font-size: 20pt; font-weight: bold; }
 .dim { opacity: 0.7; }
@@ -35,7 +36,6 @@ button.start:disabled { background-color: alpha(#26a269, 0.4); }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Task {
-    Prepare,
     Preview,
     ExportExcerpt,
     Export,
@@ -117,7 +117,6 @@ struct W {
     play_proc: gtk::Button,
     stop_play: gtk::Button,
     start: gtk::Button,
-    prepare: gtk::Button,
     stop: gtk::Button,
     advanced: gtk::Button,
     save_defaults: gtk::Button,
@@ -312,12 +311,80 @@ fn tip(widgets: &[&gtk::Widget], text: &str) {
     }
 }
 
+/// Shows each string of a drop-down on one line, cut with “…” if needed.
+fn ellipsized_items() -> gtk::SignalListItemFactory {
+    let factory = gtk::SignalListItemFactory::new();
+    factory.connect_setup(|_, item| {
+        if let Some(item) = item.downcast_ref::<gtk::ListItem>() {
+            let text = label("");
+            text.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            item.set_child(Some(&text));
+        }
+    });
+    factory.connect_bind(|_, item| {
+        if let Some(item) = item.downcast_ref::<gtk::ListItem>()
+            && let Some(string) = item.item().and_downcast::<gtk::StringObject>()
+            && let Some(text) = item.child().and_downcast::<gtk::Label>()
+        {
+            text.set_text(&string.string());
+        }
+    });
+    factory
+}
+
+/// Calls `arrange(false)` when the window becomes too narrow for `content` as
+/// `arrange(true)` lays it out (it depends on the language and the font), and
+/// `arrange(true)` when it is wide enough again. At first, `content` is laid
+/// out as wide.
+fn fit_width(content: &gtk::Box, arrange: impl Fn(bool) + 'static) -> gtk::ScrolledWindow {
+    // No scroll bar, but lets the window become narrower than its content.
+    let area = gtk::ScrolledWindow::builder()
+        .child(content)
+        .hscrollbar_policy(gtk::PolicyType::External)
+        .vscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_width(true)
+        .build();
+    let wide = Cell::new(true);
+    let needed = Cell::new(0);
+    let content = content.clone();
+    let weak = area.downgrade();
+    let check = Rc::new(move || {
+        let Some(area) = weak.upgrade() else { return };
+        let least = || content.measure(gtk::Orientation::Horizontal, -1).0;
+        if wide.get() {
+            needed.set(least());
+        }
+        let fits = area.hadjustment().page_size() as i32 >= needed.get();
+        if fits != wide.replace(fits) {
+            arrange(fits);
+            // The narrow layout is the smallest one.
+            if !fits {
+                area.set_min_content_width(least());
+            }
+        }
+    });
+    // Its width, or that of its content (a film with a long track name).
+    let pending = Rc::new(Cell::new(false));
+    area.hadjustment().connect_changed(move |_| {
+        if !pending.replace(true) {
+            // Once the layout in progress is over.
+            let (check, pending) = (check.clone(), pending.clone());
+            glib::idle_add_local_once(move || {
+                pending.set(false);
+                check();
+            });
+        }
+    });
+    area
+}
+
 fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language: Option<String>) {
     let window = gtk::ApplicationWindow::builder()
         .application(app)
         .title("Boost Voices 5.1")
-        .default_width(1000)
-        .default_height(window_height())
+        // Every setting without scrolling; GTK reduces it to a smaller screen.
+        .default_width(1360)
+        .default_height(880)
         .icon_name("boost-voices")
         .build();
     // Title bar with a menu giving access to the Preferences: deliberately
@@ -364,17 +431,19 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let film = gtk::Entry::builder()
         .hexpand(true)
         .editable(false)
+        .width_request(260)
         .placeholder_text(t("Choose a film (7.1, 5.1, stereo or mono track)"))
         .build();
     let film_btn = gtk::Button::with_label(t("Choose…"));
-    files.attach(&label(t("Film:")), 0, 0, 1, 1);
-    files.attach(&film, 1, 0, 3, 1);
-    files.attach(&film_btn, 4, 0, 1, 1);
+    let film_label = label(t("Film:"));
     let track_list = gtk::StringList::new(&[]);
     let track = gtk::DropDown::builder()
         .model(&track_list)
         .hexpand(true)
         .build();
+    // A long track name is cut in the window, and whole in the list.
+    track.set_list_factory(track.factory().as_ref());
+    track.set_factory(Some(&ellipsized_items()));
     let film_info = label("");
     film_info.add_css_class("dim");
     let track_label = label(t("Audio track:"));
@@ -384,9 +453,6 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
         ),
     );
-    files.attach(&track_label, 0, 1, 1, 1);
-    files.attach(&track, 1, 1, 2, 1);
-    files.attach(&film_info, 3, 1, 2, 1);
     let output = gtk::Entry::builder().hexpand(true).build();
     let out_btn = gtk::Button::with_label(t("Choose…"));
     let output_label = label(t("Output file:"));
@@ -396,13 +462,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "The film written with the processed track. You can also type another name or folder here.",
         ),
     );
-    files.attach(&output_label, 0, 2, 1, 1);
-    files.attach(&output, 1, 2, 3, 1);
-    files.attach(&out_btn, 4, 2, 1, 1);
     let format_label = label(t("File format:"));
     // Its list depends on the film (see `show_format`).
     let file_format = gtk::DropDown::from_strings(&[]);
-    file_format.set_valign(gtk::Align::Start);
     tip(
         &[format_label.upcast_ref(), file_format.upcast_ref()],
         t(
@@ -411,12 +473,22 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     );
     let format_note = label("");
     format_note.set_wrap(true);
-    format_note.set_hexpand(true);
-    let format_row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-    format_row.append(&file_format);
-    format_row.append(&format_note);
-    files.attach(&format_label, 0, 3, 1, 1);
-    files.attach(&format_row, 1, 3, 3, 1);
+    format_note.set_visible(false);
+    // Placed by `arrange`, below.
+    let file_widgets: [gtk::Widget; 12] = [
+        film_label.upcast(),
+        film.clone().upcast(),
+        film_btn.clone().upcast(),
+        track_label.upcast(),
+        track.clone().upcast(),
+        film_info.clone().upcast(),
+        output_label.upcast(),
+        output.clone().upcast(),
+        out_btn.clone().upcast(),
+        format_label.upcast(),
+        file_format.clone().upcast(),
+        format_note.clone().upcast(),
+    ];
     page.append(&files);
 
     let s = Settings::load();
@@ -425,6 +497,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         .column_spacing(14)
         .column_homogeneous(false)
         .build();
+    settings_grid.add_css_class("settings");
     // column 1: voice + ducking
     let left = gtk::Grid::builder()
         .row_spacing(6)
@@ -535,13 +608,13 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "Highest peak allowed on every channel: a limiter keeps the sound below it so that it never clips.",
         ),
     );
-    settings_grid.attach(&left, 0, 0, 1, 1);
-    settings_grid.attach(&gtk::Separator::new(gtk::Orientation::Vertical), 1, 0, 1, 1);
-    settings_grid.attach(&right, 2, 0, 1, 1);
-    page.append(&settings_grid);
-
-    // The sound of the new track.
-    let opts = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    // column 3: the output file, then the separation
+    let file_grid = gtk::Grid::builder()
+        .row_spacing(6)
+        .column_spacing(10)
+        .hexpand(true)
+        .build();
+    file_grid.attach(&title(t("New track and output file")), 0, 0, 2, 1);
     let channel_choices = Channels::ALL.map(|c| c.label());
     let channels = gtk::DropDown::from_strings(&channel_choices);
     channels.set_selected(channels_index(s.channels));
@@ -552,8 +625,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
         ),
     );
-    opts.append(&channels_label);
-    opts.append(&channels);
+    file_grid.attach(&channels_label, 0, 1, 1, 1);
+    channels.set_hexpand(true);
+    file_grid.attach(&channels, 1, 1, 1, 1);
     let codec_names: Vec<&str> = Codec::ALL.iter().map(|c| c.label()).collect();
     let codec = gtk::DropDown::from_strings(&codec_names);
     codec.set_selected(Codec::ALL.iter().position(|c| *c == s.codec).unwrap_or(0) as u32);
@@ -564,8 +638,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "Audio format of the new track. AC3 is read by every player and TV; E-AC3 sounds better but some older devices cannot read it; FLAC is lossless but makes a large file.",
         ),
     );
-    opts.append(&codec_label);
-    opts.append(&codec);
+    codec.set_hexpand(true);
+    file_grid.attach(&codec_label, 0, 2, 1, 1);
+    file_grid.attach(&codec, 1, 2, 1, 1);
     let bitrate_names: Vec<&str> = Bitrate::ALL.iter().map(|b| b.label()).collect();
     let bitrate = gtk::DropDown::from_strings(&bitrate_names);
     bitrate.set_selected(bitrate_index(s.bitrate));
@@ -576,11 +651,8 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "Bit rate of the new track, for AC3 and E-AC3. Same as the original track: that of the track you process, but at least 384 kb/s. If it is above what the format allows (640 kb/s in AC3, 1024 kb/s in E-AC3), a window asks you to choose. If a player cannot read the new track, try 448 kb/s.",
         ),
     );
-    opts.append(&bitrate_label);
-    opts.append(&bitrate);
-    page.append(&opts);
-    // How the voices are separated, and the original tracks.
-    let opts = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    file_grid.attach(&bitrate_label, 0, 3, 1, 1);
+    file_grid.attach(&bitrate, 1, 3, 1, 1);
     let quality = gtk::DropDown::from_strings(&[t("best"), t("fast (2× shorter)")]);
     quality.set_selected(if s.overlap >= 4 { 0 } else { 1 });
     let quality_label = label(t("Separation quality:"));
@@ -590,35 +662,51 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
             "Best: each moment is separated in 4 overlapping blocks, for the cleanest voice. Fast: 2 blocks, about twice as fast, slightly less clean.",
         ),
     );
-    opts.append(&quality_label);
-    opts.append(&quality);
     let gpu = gtk::CheckButton::with_label(t("Graphics card"));
     gpu.set_active(s.use_gpu);
     gpu.set_tooltip_text(Some(t("Runs the voice separation on the graphics card (much faster). Unticked, or if the card cannot be used, the processor does it.")));
-    opts.append(&gpu);
+    let separation = gtk::Grid::builder()
+        .row_spacing(6)
+        .column_spacing(10)
+        .build();
+    separation.attach(&title(t("Voice separation")), 0, 0, 2, 1);
+    quality.set_hexpand(true);
+    separation.attach(&quality_label, 0, 1, 1, 1);
+    separation.attach(&quality, 1, 1, 1, 1);
+    separation.attach(&gpu, 0, 2, 2, 1);
     // What goes in the output file next to the new track. The choices about
     // the subtitles are greyed out for a sound file, or when the film has no
     // forced subtitles in the language of the interface (see `refresh`).
     let keep = gtk::CheckButton::with_label(t("Keep the original audio tracks"));
     keep.set_active(s.keep_original_audio);
     keep.set_tooltip_text(Some(t("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one).")));
-    opts.append(&keep);
-    page.append(&opts);
-    let opts = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let kept = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    kept.append(&keep);
     let forced_subs = gtk::CheckButton::with_label(t("Forced subtitles shown by default"));
     forced_subs.set_active(s.forced_subtitles);
     forced_subs.set_tooltip_text(Some(t("If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.")));
-    opts.append(&forced_subs);
+    kept.append(&forced_subs);
     let keep_subs = gtk::CheckButton::with_label(t("Keep the other subtitles"));
     keep_subs.set_active(s.keep_other_subtitles);
     keep_subs.set_tooltip_text(Some(t("Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file.")));
-    opts.append(&keep_subs);
     let subs_note = label("");
     subs_note.add_css_class("dim");
     subs_note.set_ellipsize(gtk::pango::EllipsizeMode::End);
     subs_note.set_hexpand(true);
-    opts.append(&subs_note);
-    page.append(&opts);
+    let keep_subs_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    keep_subs_row.append(&keep_subs);
+    keep_subs_row.append(&subs_note);
+    kept.append(&keep_subs_row);
+    let third = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    third.append(&file_grid);
+    third.append(&kept);
+    third.append(&separation);
+    let separator = gtk::Separator::new(gtk::Orientation::Vertical);
+    settings_grid.attach(&left, 0, 0, 1, 1);
+    settings_grid.attach(&gtk::Separator::new(gtk::Orientation::Vertical), 1, 0, 1, 1);
+    settings_grid.attach(&right, 2, 0, 1, 1);
+    settings_grid.attach(&separator, 3, 0, 1, 1);
+    page.append(&settings_grid);
 
     // The excerpt: where and how long, then what to do with it.
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -643,7 +731,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[len_label.upcast_ref(), preview_len.upcast_ref()],
         t(
-            "Length of the excerpt, in seconds (5 to 600). Before “Prepare”, a longer excerpt takes longer to separate.",
+            "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
         ),
     );
     prev.append(&len_label);
@@ -652,7 +740,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let preview_btn = gtk::Button::with_label(t("Listen to the excerpt"));
     preview_btn.set_tooltip_text(Some(t(
-        "Renders the excerpt with the current settings, then plays it. Before “Prepare”, only this excerpt is separated (about a minute for 30 seconds).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
     )));
     let play_orig = gtk::Button::with_label(t("▶ Original"));
     let play_proc = gtk::Button::with_label(t("▶ Processed"));
@@ -679,11 +767,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
-    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file (the voice separation is done first if needed). It locks the settings until “Clean up”: judge them first on an excerpt.")));
-    let prepare = gtk::Button::with_label(t("Prepare"));
-    prepare.set_tooltip_text(Some(t(
-        "AI voice separation: the longest step, done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-    )));
+    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.")));
     let stop = gtk::Button::with_label(t("Stop"));
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
@@ -697,7 +781,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
     )));
     let quit = gtk::Button::with_label(t("Quit"));
-    for b in [&start, &prepare, &stop, &advanced, &results, &clean] {
+    for b in [&start, &stop, &advanced, &results, &clean] {
         btns.append(b);
     }
     let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -711,8 +795,11 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     bottom.set_margin_bottom(14);
     bottom.set_margin_start(20);
     bottom.set_margin_end(20);
-    bottom.append(&excerpt_place);
-    bottom.append(&excerpt_buttons);
+    let excerpt = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    excerpt_place.set_hexpand(true);
+    excerpt.append(&excerpt_place);
+    excerpt.append(&excerpt_buttons);
+    bottom.append(&excerpt);
     // Says why the settings are greyed out, and how to change them.
     let lock_note = label("");
     lock_note.set_wrap(true);
@@ -722,9 +809,9 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let status = gtk::Label::new(None);
     status.set_wrap(true);
     status.set_selectable(true);
+    status.set_visible(false);
     bottom.append(&status);
     let bar = gtk::ProgressBar::new();
-    bar.set_show_text(true);
     bar.add_css_class("accent-progress");
     bottom.append(&bar);
     let log_head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -751,7 +838,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let scroll = gtk::ScrolledWindow::builder()
         .child(&log)
         .vexpand(true)
-        .min_content_height(74)
+        .min_content_height(54)
         .build();
     bottom.append(&scroll);
 
@@ -764,6 +851,65 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let tab = gtk::Box::new(gtk::Orientation::Vertical, 0);
     tab.append(&page_scroll);
     tab.append(&bottom);
+    // Three columns of settings; two on a window too narrow for three, with
+    // the third one below.
+    let arrange = move |wide: bool| {
+        // Column, row and number of columns of each of `file_widgets`.
+        let places = if wide {
+            [
+                (0, 0, 1),
+                (1, 0, 1),
+                (2, 0, 1),
+                (3, 0, 1),
+                (4, 0, 1),
+                (5, 0, 1),
+                (0, 1, 1),
+                (1, 1, 1),
+                (2, 1, 1),
+                (3, 1, 1),
+                (4, 1, 1),
+                (1, 2, 5),
+            ]
+        } else {
+            [
+                (0, 0, 1),
+                (1, 0, 2),
+                (3, 0, 1),
+                (0, 1, 1),
+                (1, 1, 1),
+                (2, 1, 2),
+                (0, 2, 1),
+                (1, 2, 2),
+                (3, 2, 1),
+                (0, 3, 1),
+                (1, 3, 1),
+                (1, 4, 3),
+            ]
+        };
+        for widget in &file_widgets {
+            if widget.parent().is_some() {
+                files.remove(widget);
+            }
+        }
+        for (widget, (column, row, columns)) in file_widgets.iter().zip(places) {
+            files.attach(widget, column, row, columns, 1);
+        }
+        if third.parent().is_some() {
+            settings_grid.remove(&third);
+        }
+        if wide {
+            settings_grid.attach(&third, 4, 0, 1, 1);
+        } else {
+            settings_grid.attach(&third, 0, 1, 3, 1);
+        }
+        separator.set_visible(wide);
+        let (column, line) = (gtk::Orientation::Vertical, gtk::Orientation::Horizontal);
+        third.set_orientation(if wide { column } else { line });
+        third.set_spacing(if wide { 6 } else { 20 });
+        excerpt.set_orientation(if wide { line } else { column });
+    };
+    arrange(true);
+    let tab = fit_width(&tab, arrange);
     {
         let log = log.clone();
         copy_log.connect_clicked(move |b| {
@@ -840,7 +986,6 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         play_proc,
         stop_play,
         start,
-        prepare,
         stop,
         advanced,
         save_defaults,
@@ -1281,6 +1426,8 @@ fn about_page() -> gtk::Widget {
 fn set_status(a: &App, msg: &str, error: bool) {
     let st = &a.0.status;
     st.set_text(msg);
+    // An empty line would take room from the settings.
+    st.set_visible(!msg.is_empty());
     if error {
         st.add_css_class("error");
     } else {
@@ -1290,16 +1437,6 @@ fn set_status(a: &App, msg: &str, error: bool) {
 
 fn codec_index(c: Codec) -> usize {
     Codec::ALL.iter().position(|x| *x == c).unwrap_or(0)
-}
-
-/// High enough for every setting, within the screen.
-fn window_height() -> i32 {
-    let screen = gtk::gdk::Display::default()
-        .and_then(|d| d.monitors().item(0))
-        .and_downcast::<gtk::gdk::Monitor>()
-        .map_or(1080, |m| m.geometry().height());
-    // Room for the panel of the desktop.
-    (screen - 60).clamp(600, 1110)
 }
 
 fn channels_index(c: Channels) -> u32 {
@@ -1384,6 +1521,7 @@ fn show_format(a: &App) -> (Option<FileFormat>, u32) {
     );
     a.1.borrow_mut().loading = false;
     let note = note.trim_end();
+    w.format_note.set_visible(!note.is_empty());
     w.format_note.set_text(&if note.is_empty() {
         String::new()
     } else {
@@ -1584,6 +1722,10 @@ fn open_film(a: &App, p: PathBuf) {
             st.written = None;
             drop(st);
             update_lock(a);
+            // By an export that was interrupted, or by an earlier version.
+            if job(a).is_some_and(|j| work::separated(&j.work_dir())) {
+                set_status(a, t("Separation done ✔"), false);
+            }
         }
         Err(e) => set_status(a, &format!("{e:#}"), true),
     }
@@ -1623,10 +1765,6 @@ fn refresh(a: &App) {
             st.previews.is_some(),
         )
     };
-    let sep_done = !busy
-        && job(a)
-            .map(|j| work::separated(&j.work_dir()))
-            .unwrap_or(false);
     for i in &w.inputs {
         i.set_sensitive(!busy);
     }
@@ -1667,12 +1805,6 @@ fn refresh(a: &App) {
     w.subs_note.set_text(&note);
     w.subs_note.set_tooltip_text(Some(&note));
     w.start.set_sensitive(!busy && has_job);
-    w.prepare.set_sensitive(!busy && has_job && !sep_done);
-    w.prepare.set_label(if sep_done {
-        t("Separation done ✔")
-    } else {
-        t("Prepare")
-    });
     w.preview_btn.set_sensitive(!busy && has_job);
     w.export_excerpt.set_sensitive(!busy && has_job);
     w.play_orig.set_sensitive(has_prev);
@@ -1747,6 +1879,7 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
     a.0.log.buffer().set_text("");
     a.0.bar.set_fraction(0.0);
     a.0.bar.set_text(Some(""));
+    a.0.bar.set_show_text(true);
     set_status(a, "", false);
     let progress = a.1.borrow().progress.clone();
     let pos = a.0.preview_pos.value();
@@ -1755,11 +1888,9 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
     let handle = std::thread::spawn(move || -> Result<String> {
         // An excerpt is separated alone when the whole film is not separated
         // yet (see `pipeline::preview`).
-        let whole = !matches!(task, Task::Preview | Task::ExportExcerpt);
-        if task == Task::Export {
-            pipeline::check_format(&job)?;
-        }
+        let whole = task == Task::Export;
         if whole {
+            pipeline::check_format(&job)?;
             pipeline::extract_centre(&job, &progress)?;
         }
         ensure_ort()?;
@@ -1767,16 +1898,6 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
             pipeline::separate(&job, &progress)?;
         }
         match task {
-            Task::Prepare => {
-                progress.log(&format!(
-                    "✔ {}",
-                    tf(
-                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-                        &[("button", &t("Start the export"))],
-                    )
-                ));
-                Ok(t("Separation ready: listen to an excerpt, then start the export.").into())
-            }
             Task::Preview => {
                 let (o, p) = pipeline::preview(&job, pos, len, &progress)?;
                 Ok(format!("APERCU\n{}\n{}", o.display(), p.display()))
@@ -2297,7 +2418,6 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
     }
     for b in [
         (&w.start, Task::Export),
-        (&w.prepare, Task::Prepare),
         (&w.preview_btn, Task::Preview),
         (&w.export_excerpt, Task::ExportExcerpt),
     ] {
@@ -2805,7 +2925,7 @@ fn advanced_dialog(a: &App) {
         t("Work folder:"),
         work_row.upcast_ref(),
         t(
-            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already prepared must be separated again.",
+            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
         ),
     );
     work_btn.set_tooltip_text(Some(t("Opens a window to choose the work folder.")));

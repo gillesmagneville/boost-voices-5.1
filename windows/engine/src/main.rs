@@ -15,7 +15,6 @@
 //! boost-voices-engine info     [--language L]
 //! boost-voices-engine strings  --language L
 //! boost-voices-engine probe    FILM [--language L]
-//! boost-voices-engine prepare  FILM --track N [--settings FILE] [--language L]
 //! boost-voices-engine preview  FILM --track N --start SECONDS [--settings FILE] [--language L]
 //! boost-voices-engine export-excerpt FILM --track N --start SECONDS [--out FILE] [--settings FILE] [--language L]
 //! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--language L]
@@ -24,14 +23,14 @@
 //! boost-voices-engine clean-work-files --dir FOLDER... [--language L]
 //! ```
 //!
-//! Once `prepare` or `export` has begun on a film, the settings it began with
+//! Once `export` has begun on a film, the settings it began with
 //! are used whatever `--settings` says, until its work files are cleaned up
 //! (see `work.rs`); `probe` gives them to the window.
 //!
 //! The length of the excerpt is a setting (`excerpt_seconds`); `--out` is the
 //! output file of the whole film, the excerpt goes in the same folder.
 //!
-//! While `prepare`, `preview`, `export-excerpt` or `export` run, a question may be asked
+//! While `preview`, `export-excerpt` or `export` run, a question may be asked
 //! (`{"event":"question",...}`, e.g. the separation would run on the
 //! processor): the window answers with a line `yes` or `no` on the standard
 //! input of the engine.
@@ -364,7 +363,7 @@ fn probe(o: &Options) -> Result<()> {
     Ok(())
 }
 
-/// prepare, preview, export and export-excerpt: the work runs on a thread while this one
+/// preview, export and export-excerpt: the work runs on a thread while this one
 /// reports its progress as events.
 fn run_task(command: &str, o: &Options) -> Result<()> {
     let job = job_for(o)?;
@@ -382,12 +381,10 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
         ));
         // A quick listen separates only its excerpt when the whole film is
         // not separated yet (see `pipeline::preview`).
-        let full = !matches!(command.as_str(), "preview" | "export-excerpt");
+        let full = command == "export";
         let len = job.settings.excerpt_seconds as f64;
-        if command == "export" {
-            pipeline::check_format(&job)?;
-        }
         if full {
+            pipeline::check_format(&job)?;
             pipeline::extract_centre(&job, p)?;
         }
         ensure_ort()?;
@@ -403,21 +400,11 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
                 let output = pipeline::export_excerpt(&job, start, len, p)?;
                 Ok(json!({"event": "done", "output": output}))
             }
-            "export" => {
-                // The file really written: it can differ from the one chosen
-                // when its folder cannot be written to.
+            // The file really written: it can differ from the one chosen
+            // when its folder cannot be written to.
+            _ => {
                 let output = pipeline::export(&job, p)?;
                 Ok(json!({"event": "done", "output": output}))
-            }
-            _ => {
-                p.log(&format!(
-                    "✔ {}",
-                    tf(
-                        "Separation ready. No file has been written yet: click “{button}” to create the film with the new track.",
-                        &[("button", &t("Start the export"))],
-                    )
-                ));
-                Ok(json!({"event": "done"}))
             }
         }
     });
@@ -481,7 +468,7 @@ fn main() {
     i18n::init(&lang);
     let Some(command) = args.first().cloned() else {
         eprintln!(
-            "usage: boost-voices-engine info|strings|probe|prepare|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
+            "usage: boost-voices-engine info|strings|probe|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
         );
         std::process::exit(2);
     };
@@ -495,7 +482,7 @@ fn main() {
                 Ok(())
             }
             "probe" => probe(&o),
-            "prepare" | "preview" | "export" | "export-excerpt" => run_task(&command, &o),
+            "preview" | "export" | "export-excerpt" => run_task(&command, &o),
             "clean" => clean(&o),
             "work-files" => work_files(),
             "clean-work-files" => clean_work_files(&o),

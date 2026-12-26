@@ -8,6 +8,18 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- **Main window without scrolling**: the settings are laid out in three columns and the window opens wider, so that they are all visible at a glance when the screen allows it, on Linux and Windows. The film and its audio track share a row, the excerpt and its buttons another. In a narrow window, the third column moves below the other two.
+
+### Removed
+
+- **“Prepare” button**: *Start the export* already separates the voices when needed, then writes the file. Settings are judged on an excerpt. A stopped export still resumes the separation where it was, and a separation made with *Prepare* in an earlier version is reused.
+
+### Fixed
+
+- **Channel names, formats and other lists on Windows**: they stayed in English when the window was in another language.
+
 ## [2.0.0] - 2026-12-26
 
 ### Added
