@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [1.7.0] - 2026-12-25
+
 ### Ajouté
 
 - **Dossier de travail choisi dans une fenêtre** : dans les réglages avancés, le bouton « Choisir… » ouvre une boîte de choix de dossier, sans chemin à taper, et « Dossier par défaut » revient au dossier d'origine.
