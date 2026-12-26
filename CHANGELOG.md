@@ -8,6 +8,20 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- **Main window without scrolling**: the settings are laid out in three columns and the window opens wider, so that they are all visible at a glance when the screen allows it, on Linux and Windows. The film and its audio track share a row, the excerpt and its buttons another. In a narrow window, the third column moves below the other two.
+
+### Removed
+
+- **“Prepare” button**: *Start the export* already separates the voices when needed, then writes the file. Settings are judged on an excerpt. A stopped export still resumes the separation where it was, and a separation made with *Prepare* in an earlier version is reused.
+
+### Fixed
+
+- **Channel names, formats and other lists on Windows**: they stayed in English when the window was in another language.
+
+## [2.0.0] - 2026-12-26
+
 ### Added
 
 - **Format of the output file**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture. The window says what the chosen format does not keep of the film. It can still be changed when the settings are locked. It also applies to the exported excerpt. On the Linux command line: `--format`, or the extension given to `--out`.
@@ -17,16 +31,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Changed
 
-- **Main window without scrolling**: the settings are laid out in three columns and the window opens wider, so that they are all visible at a glance when the screen allows it, on Linux and Windows. The film and its audio track share a row, the excerpt and its buttons another. In a narrow window, the third column moves below the other two.
 - **“Format” is now called “Audio format”**, to tell it apart from the format of the file. The default name of the new track follows its number of channels.
-
-### Removed
-
-- **“Prepare” button**: *Start the export* already separates the voices when needed, then writes the file. Settings are judged on an excerpt. A stopped export still resumes the separation where it was, and a separation made with *Prepare* in an earlier version is reused.
 
 ### Fixed
 
-- **Channel names, formats and other lists on Windows**: they stayed in English when the window was in another language.
 - **New track placed far behind the picture in two more cases**: when an original audio track ends early or starts late (a commentary, for example), and when the film was already exported by a version before 1.5.0 that had misplaced its track. ffmpeg wrote the picture without waiting for the new track, up to two hours apart in a film that loaded forever on a Freebox Player Pop. Each original audio track is now read separately, and the gap stays at 0.1 s or less. Exporting such a film again also puts its earlier track back in place. The content of the tracks does not change.
 
 ## [1.7.0] - 2026-12-25

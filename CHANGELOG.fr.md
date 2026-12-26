@@ -8,6 +8,20 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Modifié
+
+- **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
+
+### Supprimé
+
+- **Bouton « Préparer »** : *Lancer l'export* sépare déjà les voix si besoin, puis écrit le fichier. Les réglages se jugent sur un extrait. Un export arrêté reprend toujours la séparation là où elle en était, et une séparation faite avec *Préparer* dans une version précédente est réutilisée.
+
+### Corrigé
+
+- **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
+
+## [2.0.0] - 2026-12-26
+
 ### Ajouté
 
 - **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
@@ -17,16 +31,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Modifié
 
-- **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
 - **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
-
-### Supprimé
-
-- **Bouton « Préparer »** : *Lancer l'export* sépare déjà les voix si besoin, puis écrit le fichier. Les réglages se jugent sur un extrait. Un export arrêté reprend toujours la séparation là où elle en était, et une séparation faite avec *Préparer* dans une version précédente est réutilisée.
 
 ### Corrigé
 
-- **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
 - **Nouvelle piste écrite loin derrière l'image dans deux autres cas** : quand une piste audio d'origine finit tôt ou commence tard (un commentaire, par exemple), et quand le film avait déjà été exporté par une version antérieure à la 1.5.0 qui avait mal placé sa piste. ffmpeg écrivait l'image sans attendre la nouvelle piste, jusqu'à deux heures d'écart dans un film qui chargeait sans fin sur un Freebox Player Pop. Chaque piste audio d'origine est maintenant lue à part, et l'écart reste à 0,1 s ou moins. Exporter à nouveau un tel film remet aussi son ancienne piste à sa place. Le contenu des pistes ne change pas.
 
 ## [1.7.0] - 2026-12-25
