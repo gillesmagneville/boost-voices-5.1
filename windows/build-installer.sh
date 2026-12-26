@@ -24,6 +24,8 @@
 #       DIR: a folder that already holds everything, such as the
 #       "boost-voices-folder" artifact of the GitHub Actions workflow. Only
 #       builds the installer (this is what the CI does).
+#   --fast, with either: the same installer and zip, hardly compressed. Several
+#       minutes faster, much bigger: to try them, never to publish them.
 #
 # Result, in dist/:
 #   boost-voices-VERSION-setup.exe
@@ -47,16 +49,18 @@ ENGINE_EXE="engine/boost-voices-engine.exe"
 
 die() { echo "error: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "'$1' not found — $2"; }
-usage() { sed -n '3,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,38p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 APP_DIR=""
 DIST_DIR=""
 BUILD_RUST=1
+FAST=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --app) [ $# -ge 2 ] || die "--app needs a folder"; APP_DIR="$2"; shift 2 ;;
         --dist) [ $# -ge 2 ] || die "--dist needs a folder"; DIST_DIR="$2"; shift 2 ;;
         --no-rust-build) BUILD_RUST=0; shift ;;
+        --fast) FAST=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) die "unknown argument: $1 (see --help)" ;;
     esac
@@ -115,7 +119,10 @@ INSTALLER="boost-voices-$VERSION-setup.exe"
 echo "==> Building $INSTALLER"
 # -V2: only warnings and errors. Absolute paths: makensis resolves relative
 # ones from the folder of the script.
-makensis -V2 \
+NSIS_OPTIONS=()
+ZIP_LEVEL=9
+if [ "$FAST" = 1 ]; then NSIS_OPTIONS=(-DFAST); ZIP_LEVEL=1; fi
+makensis -V2 "${NSIS_OPTIONS[@]}" \
     "-DVERSION=$VERSION" \
     "-DDIST=$(cd "$DIST_DIR" && pwd)" \
     "-DOUTFILE=$OUT_DIR/$INSTALLER" \
@@ -128,10 +135,10 @@ makensis -V2 \
 PORTABLE="boost-voices-$VERSION-windows-portable.zip"
 echo "==> Building $PORTABLE"
 rm -f "$OUT_DIR/$PORTABLE"
-python3 -I - "$DIST_DIR" "$OUT_DIR/$PORTABLE" "BoostVoices51-$VERSION" << 'PY'
+python3 -I - "$DIST_DIR" "$OUT_DIR/$PORTABLE" "BoostVoices51-$VERSION" "$ZIP_LEVEL" << 'PY'
 import os, sys, zipfile
-src, out, top = sys.argv[1], sys.argv[2], sys.argv[3]
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+src, out, top, level = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=level) as z:
     for d, dirs, files in os.walk(src):
         dirs.sort()
         for f in sorted(files):
