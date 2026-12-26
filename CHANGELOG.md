@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-25
+
 ### Added
 
 - **Work folder chosen in a window**: in the advanced settings, the “Choose…” button opens a dialog to choose a folder, with no path to type, and “Default folder” goes back to the original one.
