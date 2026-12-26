@@ -14,7 +14,7 @@ To uninstall: *Settings › Apps › Installed apps › Boost voices 5.1 › Uni
 
 ### Portable version
 
-To use it without installing, download `boost-voices-X.Y.Z-windows-portable.zip` from the same page, unzip it anywhere (a USB stick too) and run `BoostVoices.exe` in the folder you get. It is the same program, without a Start menu or *Open with* entry; to remove it, delete the folder. The settings (`%APPDATA%\boost-voices`) and the work files (`%LOCALAPPDATA%\boost-voices`) are in the same places as for the installed version.
+To use it without installing, download `boost-voices-X.Y.Z-windows-portable.zip` from the same page, unzip it anywhere (a USB stick too) and run `BoostVoices.exe` in the folder you get. It is the same program, without a Start menu or *Open with* entry; to remove it, delete the folder. The settings (`%APPDATA%\boost-voices`) and the work files and saved logs (`%LOCALAPPDATA%\boost-voices`) are in the same places as for the installed version.
 
 ## Graphics card
 

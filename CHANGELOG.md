@@ -8,8 +8,15 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Saved logs**: after each processing, whether it succeeded, failed or was stopped, a window offers to save the log; nothing is kept without your agreement. “Saved logs…” opens them again, next to the main window, and deletes some or all of them. A clean-up of the work files does not delete them.
+- **Settings in the log**: each task starts with the film, the track and every setting used, with the original value of those you changed.
+
 ### Changed
 
+- **Date in the log**: each line of the log shows the date as well as the time, in the window and in the saved file.
+- **The log follows the film**: it goes on as long as the film stays the same, and is cleared from the window when another film is processed. On Linux, it was cleared at every task; on Windows, never.
 - **Main window without scrolling**: the settings are laid out in three columns and the window opens wider, so that they are all visible at a glance when the screen allows it, on Linux and Windows. The film and its audio track share a row, the excerpt and its buttons another. In a narrow window, the third column moves below the other two.
 
 ### Removed

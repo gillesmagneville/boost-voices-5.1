@@ -148,6 +148,8 @@ public sealed record Probed(JsonObject Json) : EngineEvent
 public sealed record EngineInfo(JsonObject Json) : EngineEvent
 {
     public string Version => Str(Json, "version") ?? "";
+    /// <summary>Where the logs the user chooses to save are written.</summary>
+    public string? LogsFolder => Str(Json, "logs_folder");
     public string? SettingsFile => Str(Json, "settings_file");
     public JsonObject Settings => Json["settings"] as JsonObject ?? [];
     public JsonObject Defaults => Json["defaults"] as JsonObject ?? [];

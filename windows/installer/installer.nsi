@@ -223,7 +223,8 @@ Section "Uninstall"
     DeleteRegKey HKCU "${APP_KEY}"
     RMDir /r "$INSTDIR"
     DeleteRegKey HKCU "${UNINSTALL_KEY}"
-    ; The settings (%APPDATA%\boost-voices) and the work files of the films
-    ; (%LOCALAPPDATA%\boost-voices) are left in place: the work files can be
-    ; deleted from the window ("Clean up") before uninstalling.
+    ; The settings (%APPDATA%\boost-voices), the work files of the films and
+    ; the saved logs (%LOCALAPPDATA%\boost-voices) are left in place: the work
+    ; files and the logs can be deleted from the window ("Clean up", "Saved
+    ; logs...") before uninstalling.
 SectionEnd

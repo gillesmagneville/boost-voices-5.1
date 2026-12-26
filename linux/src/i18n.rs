@@ -157,6 +157,7 @@ mod tests {
             include_str!("ui.rs"),
             include_str!("pipeline.rs"),
             include_str!("work.rs"),
+            include_str!("report.rs"),
             include_str!("separate.rs"),
             include_str!("ffmpeg.rs"),
             include_str!("format.rs"),

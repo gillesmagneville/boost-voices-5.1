@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -85,6 +86,46 @@ internal static class Ui
             return null;
         }
     }
+
+    /// <summary>The text of a log: it can be selected.</summary>
+    public static TextBlock LogText() => new()
+    {
+        TextWrapping = TextWrapping.Wrap,
+        IsTextSelectionEnabled = true,
+        FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"),
+        FontSize = 12,
+    };
+
+    /// <summary>The thin frame around a log.</summary>
+    public static Border LogFrame(ScrollViewer log)
+    {
+        var frame = new Border
+        {
+            Child = log,
+            Padding = new Thickness(8),
+            CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1),
+        };
+        if (TryGetResource("ControlStrokeColorDefaultBrush") is Microsoft.UI.Xaml.Media.Brush stroke)
+        {
+            frame.BorderBrush = stroke;
+        }
+        return frame;
+    }
+
+    public static void CopyText(string text)
+    {
+        var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        package.SetText(text);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+    }
+
+    public static TitleBarTheme TitleBarThemeOf(ElementTheme theme) => theme switch
+    {
+        ElementTheme.Dark => TitleBarTheme.Dark,
+        ElementTheme.Light => TitleBarTheme.Light,
+        _ => TitleBarTheme.UseDefaultAppMode,
+    };
 
     public static Button AccentButton(string text)
     {
