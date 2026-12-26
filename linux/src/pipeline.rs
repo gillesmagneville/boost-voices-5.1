@@ -59,7 +59,7 @@ impl Progress {
         }
     }
     pub fn log(&self, line: &str) {
-        let stamp = now_hms();
+        let stamp = now_stamp();
         self.state
             .lock()
             .unwrap()
@@ -111,9 +111,9 @@ impl Progress {
     }
 }
 
-/// Local wall-clock time, HH:MM:SS.
-fn now_hms() -> String {
-    chrono::Local::now().format("%H:%M:%S").to_string()
+/// Local date and time, as every line of the log shows them.
+fn now_stamp() -> String {
+    chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
 pub struct Job {

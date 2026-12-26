@@ -138,7 +138,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   `Progress` partagé ; sous Windows, elle lance le moteur et lit ses
   événements JSON.
 - Les étapes sont journalisées avec `begin_step` / `end_step` (« ▶ étape… »,
-  « ✔ étape : h:mm:ss ») ; les lignes du journal portent l'heure locale.
+  « ✔ étape : h:mm:ss ») ; les lignes du journal portent la date et l'heure locales.
 - **Traductions** : le texte anglais du source sert de clé (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` en C#) ; tables
   dans `locales/{fr,de,es}.rs`. Langue : `--language`, sinon
@@ -191,6 +191,8 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, dont la fusion fait **publier** la version par la CI (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21) ; chaque modification est relue avant `main`. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
 | **Versions publiées automatiquement** après la fusion de la pull request `release: X.Y.Z`, sans essai préalable d'un brouillon | Demandé par l'utilisateur (2026-12-25), à la place du brouillon publié à la main. Si une version est défectueuse, le mainteneur la supprime et signale le problème ; la correction reçoit un nouveau numéro de version |
 | GPL-3.0-only | Choix de l'utilisateur, comme pour ses autres projets |
+| Le journal n'est jamais enregistré tout seul : une fenêtre le propose après chaque traitement (terminé, échoué ou arrêté) ; après des extraits, seulement quand leur journal va être perdu | Décidé par l'utilisateur (2026-12-25). On écoute un extrait de nombreuses fois de suite : une question à chaque fois gênerait |
+| Journaux enregistrés hors du dossier de travail, et tous les réglages écrits au début de chaque tâche | Ils doivent survivre au nettoyage ; ils servent à retrouver de bons réglages et à chercher les problèmes |
 
 ### 6.2 Linux
 

@@ -129,7 +129,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
   and runs the pipeline on a thread, reading a shared `Progress`; on Windows
   it starts the engine and reads its JSON events.
 - Steps are logged with `begin_step` / `end_step` ("▶ label…",
-  "✔ label: h:mm:ss"); log lines carry the local time.
+  "✔ label: h:mm:ss"); log lines carry the local date and time.
 - **Translations**: the English text in the source is the key (`t("Quit")`,
   `tf("{n} spoken passages", &[("n", &n)])`, `_t.T("…")` in C#); tables in
   `locales/{fr,de,es}.rs`. Language: `--language`, else *☰ → Preferences*,
@@ -180,6 +180,8 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, whose merge makes the CI **publish** the release (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`. Claude never pushes to `main`, never merges and never publishes |
 | **Releases published automatically** after the merge of the `release: X.Y.Z` pull request, without trying a draft first | Requested by the user (2026-12-25), instead of the draft published by hand. If a release is defective, the maintainer deletes it and reports the problem; the fix gets a new version number |
 | GPL-3.0-only | Choice of the user, as for the other projects of the author |
+| The log is never saved by itself: a window asks after each processing (finished, failed or stopped); after excerpts, only when their log is about to be lost | Decided by the user (2026-12-25). An excerpt is listened to many times in a row: a question each time would get in the way |
+| Saved logs outside the work folder, and every setting written at the start of each task | They must outlive the clean-up; they serve to find good settings again and to look for problems |
 
 ### 6.2 Linux
 

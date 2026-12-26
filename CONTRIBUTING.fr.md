@@ -20,7 +20,7 @@ Si vous découvrez un bug, ouvrez une Issue sur GitHub en donnant le plus d'info
 - version de Boost voices (onglet *À propos*, ou `boost-voices --version` sous Linux) et façon dont vous l'avez installé (`.deb`, AppImage, installeur Windows, compilé depuis les sources) ;
 - étapes pour reproduire le problème ;
 - comportement attendu et comportement observé ;
-- **le journal** : le bouton *Copier le journal* met tout le journal dans le presse-papiers. Il indique sur quel appareil la séparation a tourné, et pourquoi ;
+- **le journal** : le bouton *Copier le journal* met tout le journal dans le presse-papiers (et *Journaux enregistrés…* permet de copier un ancien journal). Il indique sur quel appareil la séparation a tourné, et pourquoi ;
 - sous Windows, si la fenêtre s'est fermée toute seule : le fichier `%TEMP%\boost-voices-app.log`.
 
 Un problème de son se comprend mieux avec l'horodatage d'un passage et, si vous pouvez le partager, un court extrait.
@@ -76,7 +76,7 @@ La version ne se règle qu'avec `tools/set-version.sh`. Pour un paquet Linux loc
 - C# (fenêtre Windows) : construite en code, sans pages XAML ; la logique du moteur n'y a pas sa place (elle ne fait que lancer le moteur et afficher ce qu'il dit).
 - Gardez le code lisible et commentez le *pourquoi* quand il n'est pas évident (en particulier les choix de traitement audio).
 - Tout texte affiché passe par `t("...")` / `tf("...", &[...])` en Rust et `_t.T("...")` en C# (voir Traductions).
-- Le traitement audio est dans `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs` et `work.rs`, jamais dans la fenêtre (`linux/src/ui.rs`, `windows/app/`) ; ces fichiers doivent rester identiques dans `linux/src/` et `windows/engine/src/`.
+- Le traitement audio est dans `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `work.rs` et `report.rs`, jamais dans la fenêtre (`linux/src/ui.rs`, `windows/app/`) ; ces fichiers doivent rester identiques dans `linux/src/` et `windows/engine/src/`.
 
 ## Documentation
 
