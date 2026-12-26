@@ -12,17 +12,12 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 - **Journaux enregistrés** : après chaque traitement, qu'il ait réussi, échoué ou été arrêté, une fenêtre propose d'enregistrer le journal ; rien n'est gardé sans votre accord. « Journaux enregistrés… » permet de les relire, à côté de la fenêtre principale, et d'en effacer certains ou tous. Le nettoyage des fichiers de travail ne les efface pas.
 - **Réglages dans le journal** : chaque tâche commence par le film, la piste et tous les réglages utilisés, avec la valeur d'origine de ceux que vous avez modifiés.
-- **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
-- **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
-- **Les pistes 7.1** peuvent être traitées.
-- **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
 
 ### Modifié
 
 - **Date dans le journal** : chaque ligne du journal indique la date en plus de l'heure, dans la fenêtre comme dans le fichier enregistré.
 - **Le journal suit le film** : il continue tant que le film reste le même, et il est effacé de la fenêtre quand on traite un autre film. Sous Linux, il était effacé à chaque tâche ; sous Windows, jamais.
 - **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
-- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
 
 ### Supprimé
 
@@ -31,6 +26,22 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 ### Corrigé
 
 - **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
+
+## [2.0.0] - 2026-12-26
+
+### Ajouté
+
+- **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
+- **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
+- **Les pistes 7.1** peuvent être traitées.
+- **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
+
+### Modifié
+
+- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
+
+### Corrigé
+
 - **Nouvelle piste écrite loin derrière l'image dans deux autres cas** : quand une piste audio d'origine finit tôt ou commence tard (un commentaire, par exemple), et quand le film avait déjà été exporté par une version antérieure à la 1.5.0 qui avait mal placé sa piste. ffmpeg écrivait l'image sans attendre la nouvelle piste, jusqu'à deux heures d'écart dans un film qui chargeait sans fin sur un Freebox Player Pop. Chaque piste audio d'origine est maintenant lue à part, et l'écart reste à 0,1 s ou moins. Exporter à nouveau un tel film remet aussi son ancienne piste à sa place. Le contenu des pistes ne change pas.
 
 ## [1.7.0] - 2026-12-25
