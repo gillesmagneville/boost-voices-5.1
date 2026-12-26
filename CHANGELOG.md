@@ -19,6 +19,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 - **“Format” is now called “Audio format”**, to tell it apart from the format of the file. The default name of the new track follows its number of channels.
 
+### Fixed
+
+- **New track placed far behind the picture in two more cases**: when an original audio track ends early or starts late (a commentary, for example), and when the film was already exported by a version before 1.5.0 that had misplaced its track. ffmpeg wrote the picture without waiting for the new track, up to two hours apart in a film that loaded forever on a Freebox Player Pop. Each original audio track is now read separately, and the gap stays at 0.1 s or less. Exporting such a film again also puts its earlier track back in place. The content of the tracks does not change.
+
 ## [1.7.0] - 2026-12-25
 
 ### Added
