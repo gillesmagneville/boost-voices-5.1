@@ -100,8 +100,8 @@ public sealed partial class MainWindow
         {
             RequestedTheme = CurrentTheme,
             XamlRoot = Content.XamlRoot,
-            Title = _t.T("Save the log of the film “{film}”?", ("film", film)),
-            Content = Ui.Text(_t.T("It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.")),
+            Title = _t.T("Save the log of “{film}”?", ("film", film)),
+            Content = Ui.Text(_t.T("It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another file is processed or when the program closes.")),
             PrimaryButtonText = _t.T("Save"),
             CloseButtonText = _t.T("Do not save"),
             DefaultButton = ContentDialogButton.Primary,
@@ -209,9 +209,9 @@ public sealed partial class MainWindow
         }
         var (list, boxes) = FilmList(films);
         var panel = new StackPanel { Spacing = 12 };
-        panel.Children.Add(Ui.Text(_t.T("The work folder still holds the files of these films. Tick those to clean up before quitting.")));
+        panel.Children.Add(Ui.Text(_t.T("The work folder still holds data for these files. Tick those to clean up before quitting.")));
         panel.Children.Add(list);
-        panel.Children.Add(Ui.Text(_t.T("After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.")));
+        panel.Children.Add(Ui.Text(_t.T("After a clean-up, processing the file again starts from the beginning, voice separation included. The exported files are not deleted.")));
         var dialog = new ContentDialog
         {
             RequestedTheme = CurrentTheme,
@@ -290,9 +290,9 @@ public sealed partial class MainWindow
         }
         var (list, boxes) = FilmList(files.Films);
         var panel = new StackPanel { Spacing = 12 };
-        panel.Children.Add(Ui.Text(_t.T("The work files take {size} in all. Tick the films whose files you no longer need.", ("size", files.Total))));
+        panel.Children.Add(Ui.Text(_t.T("The work files take {size} in all. Tick the files whose data you no longer need.", ("size", files.Total))));
         panel.Children.Add(list);
-        panel.Children.Add(Ui.Text(_t.T("After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.")));
+        panel.Children.Add(Ui.Text(_t.T("After a clean-up, processing the file again starts from the beginning, voice separation included. The exported files are not deleted.")));
         var cleanable = files.Films.Where(film => !film.InUse).Select(film => film.Folder).ToList();
         var dialog = new ContentDialog
         {
@@ -300,7 +300,7 @@ public sealed partial class MainWindow
             XamlRoot = Content.XamlRoot,
             Title = _t.T("Work files"),
             Content = panel,
-            PrimaryButtonText = _t.T("Clean up the ticked films"),
+            PrimaryButtonText = _t.T("Clean up the ticked files"),
             SecondaryButtonText = _t.T("Clean up all"),
             IsSecondaryButtonEnabled = cleanable.Count > 0,
             CloseButtonText = _t.T("Close"),
@@ -406,7 +406,7 @@ public sealed partial class MainWindow
         }
 
         var restore = new Button { Content = _t.T("Restore the original names"), IsEnabled = found.Editable };
-        ToolTipService.SetToolTip(restore, _t.T("Puts back the names and languages of the film and, for the new track, the name of the advanced settings."));
+        ToolTipService.SetToolTip(restore, _t.T("Puts back the names and languages of the original file and, for the new track, the name of the advanced settings."));
         restore.Click += (_, _) =>
         {
             foreach (var (track, name, language) in fields)
@@ -420,7 +420,7 @@ public sealed partial class MainWindow
         {
             panel.RowDefinitions.Add(new RowDefinition { Height = height });
         }
-        Ui.Place(panel, Ui.Text(_t.T("The names and languages that players show for each track of the output file. The original film is not changed, and neither is the sound.")), row: 0);
+        Ui.Place(panel, Ui.Text(_t.T("The names and languages that players show for each track of the output file. The original file is not changed, and neither is the sound.")), row: 0);
         if (found.Note.Length > 0)
         {
             Ui.Place(panel, Ui.Text("⚠ " + found.Note), row: 1);
@@ -652,7 +652,7 @@ public sealed partial class MainWindow
 
         // Chosen in a dialog, never typed: the field only shows the folder.
         var work = new TextBox { Text = _settings.Text("work_dir"), IsReadOnly = true, IsTabStop = !locked };
-        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.");
+        var workTip = _t.T("Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours). Choose a disk with enough free space. After a change, the files already separated must be separated again.");
         var choose = new Button { Content = _t.T("Choose…"), IsEnabled = !locked };
         Tip(_t.T("Opens a window to choose the work folder."), choose);
         AutomationProperties.SetName(choose, _t.T("Choose the work folder"));

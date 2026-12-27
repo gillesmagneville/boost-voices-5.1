@@ -327,7 +327,7 @@ fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result
     fs::create_dir_all(&dir)
         .with_context(|| tf("cannot create {dir}", &[("dir", &dir.display())]))?;
     progress.log(&tf(
-        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole film.",
+        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole file.",
         &[("start", &crate::hms(a)), ("end", &crate::hms(b))],
     ));
     if job.stream.is_upmix() {
@@ -403,7 +403,7 @@ fn sample_film_level(
         .with_context(|| tf("cannot create {dir}", &[("dir", &dir.display())]))?;
     let files = SepFiles::in_dir(&dir);
     progress.log(t(
-        "Measuring the usual level of the voices on short samples of the film (once per film).",
+        "Measuring the usual level of the voices on short samples of the file (once per file).",
     ));
     progress.begin_step(t("Measuring the usual level of the voices"));
     let block = separate::CHUNK as f64 / MODEL_SR as f64;
@@ -746,7 +746,7 @@ pub fn separate(job: &Job, progress: &Progress) -> Result<separate::Device> {
             "{}\n\n{reason}{}",
             t("The graphics card could not be used"),
             tf(
-                "The voice separation will run on the processor, much more slowly: about {total} for this film ({per} s per 6-second block).\n\nContinue on the processor?",
+                "The voice separation will run on the processor, much more slowly: about {total} for this file ({per} s per 6-second block).\n\nContinue on the processor?",
                 &[("total", &crate::hms(total)), ("per", &format!("{per:.1}"))]
             )
         );
@@ -1014,11 +1014,11 @@ fn centre_gains(
     if src.excerpt {
         progress.log(if level.whole_film {
             t(
-                "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
+                "Quick listen: the voice level is estimated on samples of the file; the export measures it on the whole file.",
             )
         } else {
             t(
-                "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
+                "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole file.",
             )
         });
     }
@@ -1112,7 +1112,7 @@ fn duck_regions(job: &Job, control: &Path, frames: u64, progress: &Progress) -> 
     progress.end_step();
     let spoken: i64 = regions.iter().map(|(a, b)| b - a).sum();
     progress.log(&tf(
-        "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
+        "{n} spoken passages, {pc} % of the duration: ambiance lowered by {db} dB during them.",
         &[
             ("n", &regions.len()),
             (
@@ -1459,7 +1459,7 @@ fn mix(
     }
     if pos == 0 {
         bail!(tf(
-            "no sound read from the film: {err}",
+            "no sound read from the file: {err}",
             &[("err", &de.lines().last().unwrap_or(""))]
         ));
     }
@@ -1723,7 +1723,7 @@ pub fn check_format(job: &Job) -> Result<()> {
         return Ok(());
     };
     if job.output == job.input {
-        bail!(t("the output file must differ from the original film"));
+        bail!(t("the output file must differ from the original file"));
     }
     // Silent: the export says itself where it writes.
     let trial = partial_name(&writable_output(job, &Progress::default())?);
@@ -1755,7 +1755,7 @@ pub fn check_format(job: &Job) -> Result<()> {
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         bail!(tf(
-            "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
+            "This file cannot be written in {format}: choose {other}, which holds everything. ({err})",
             &[
                 ("format", &format.short()),
                 ("other", &if job.info.has_video { "MKV" } else { "MKA" }),
@@ -1769,7 +1769,7 @@ pub fn check_format(job: &Job) -> Result<()> {
 /// Steps 3 to 5 for the whole film. Returns the file really written.
 pub fn export(job: &Job, progress: &Progress) -> Result<PathBuf> {
     if job.output == job.input {
-        bail!(t("the output file must differ from the original film"));
+        bail!(t("the output file must differ from the original file"));
     }
     let output = writable_output(job, progress)?;
     let centre = job.work_dir().join("centre_traite.f32");

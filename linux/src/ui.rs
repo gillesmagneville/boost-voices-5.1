@@ -176,7 +176,7 @@ fn lock_note() -> String {
     format!(
         "🔒 {}",
         t(
-            "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+            "Settings locked: this file keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
         )
     )
 }
@@ -506,7 +506,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[format_label.upcast_ref(), file_format.upcast_ref()],
         t(
-            "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
+            "Format of the output file. For a video, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
         ),
     );
     let format_note = label("");
@@ -577,7 +577,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         t("Raise the quiet voices:"),
         &raise_quiet,
         t(
-            "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+            "Compares each line of dialogue with the usual level of the voices of the file and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
         ),
     );
     let lower_loud = db_scale(0.0, 100.0, 5.0, s.lower_loud as f64, "%");
@@ -744,12 +744,12 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     // forced subtitles in the language of the interface (see `refresh`).
     let keep = gtk::CheckButton::with_label(t("Keep the original audio tracks"));
     keep.set_active(s.keep_original_audio);
-    keep.set_tooltip_text(Some(t("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one).")));
+    keep.set_tooltip_text(Some(t("Also copies the original audio tracks into the output file, after the new track (which stays the default one).")));
     let kept = gtk::Box::new(gtk::Orientation::Vertical, 6);
     kept.append(&keep);
     let forced_subs = gtk::CheckButton::with_label(t("Forced subtitles shown by default"));
     forced_subs.set_active(s.forced_subtitles);
-    forced_subs.set_tooltip_text(Some(t("If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.")));
+    forced_subs.set_tooltip_text(Some(t("If the video has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.")));
     kept.append(&forced_subs);
     let keep_subs = gtk::CheckButton::with_label(t("Keep the other subtitles"));
     keep_subs.set_active(s.keep_other_subtitles);
@@ -785,7 +785,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[pos_label.upcast_ref(), preview_pos.upcast_ref()],
         t(
-            "Moment of the film where the excerpt starts. With a picture, it can start a few seconds earlier: a film can only be cut on certain pictures.",
+            "Moment where the excerpt starts. With a picture, it can start a few seconds earlier: a video can only be cut on certain pictures.",
         ),
     );
     prev.append(&preview_pos);
@@ -805,7 +805,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let prev = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let preview_btn = gtk::Button::with_label(t("Listen to the excerpt"));
     preview_btn.set_tooltip_text(Some(t(
-        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole file (about a minute for 30 seconds).",
     )));
     let play_orig = gtk::Button::with_label(t("▶ Original"));
     let play_proc = gtk::Button::with_label(t("▶ Processed"));
@@ -815,7 +815,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     stop_play.set_tooltip_text(Some(t("Stops playback.")));
     let export_excerpt = gtk::Button::with_label(t("Export the excerpt"));
     export_excerpt.set_tooltip_text(Some(t(
-        "Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
+        "Writes the excerpt to a file, with the current settings, as the export would write the whole file: to try it on your television or your amplifier. The file is named “<name>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
     )));
     for b in [
         &preview_btn,
@@ -832,7 +832,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
-    start.set_tooltip_text(Some(t("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.")));
+    start.set_tooltip_text(Some(t("Processes the whole file and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per file. It locks the settings until “Clean up”: judge them first on an excerpt.")));
     let stop = gtk::Button::with_label(t("Stop"));
     stop.set_tooltip_text(Some(t("Stops the running processing. An interrupted voice separation resumes where it stopped the next time.")));
     let advanced = gtk::Button::with_label(t("Advanced settings…"));
@@ -843,7 +843,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     )));
     let clean = gtk::Button::with_label(t("Clean up"));
     clean.set_tooltip_text(Some(t(
-        "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
+        "Deletes the work files made for this file (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
     )));
     let quit = gtk::Button::with_label(t("Quit"));
     for b in [&start, &stop, &advanced, &results, &clean] {
@@ -2117,11 +2117,11 @@ fn offer_to_save_log(a: &App, then: impl FnOnce(&App) + 'static) {
     let dlg = gtk::AlertDialog::builder()
         .modal(true)
         .message(tf(
-            "Save the log of the film “{film}”?",
+            "Save the log of “{film}”?",
             &[("film", &film.to_string_lossy())],
         ))
         .detail(t(
-            "It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.",
+            "It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another file is processed or when the program closes.",
         ))
         .buttons([t("Do not save"), t("Save")])
         .cancel_button(0)
@@ -2336,7 +2336,7 @@ fn logs_window(a: &App) {
                     t("Delete the ticked logs?")
                 })
                 .detail(t(
-                    "They cannot be brought back. The films and their work files are not touched.",
+                    "They cannot be brought back. Your files and their work files are not touched.",
                 ))
                 .buttons([t("Cancel"), t("Delete")])
                 .cancel_button(0)
@@ -2964,7 +2964,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
                     Ok(()) => {
                         let film = j.input.file_stem().unwrap_or_default().to_string_lossy();
                         let text = tf(
-                            "The work files of the film “{film}” have been cleaned up.",
+                            "The work files of “{film}” have been cleaned up.",
                             &[("film", &film)],
                         );
                         set_status(&a, &text, false);
@@ -3090,12 +3090,12 @@ fn offer_clean_up_and_quit(a: &App) {
     content.set_margin_start(16);
     content.set_margin_end(16);
     content.append(&paragraph(t(
-        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
+        "The work folder still holds data for these files. Tick those to clean up before quitting.",
     )));
     let (list, checks) = film_list(&films);
     content.append(&list);
     content.append(&paragraph(t(
-        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+        "After a clean-up, processing the file again starts from the beginning, voice separation included. The exported files are not deleted.",
     )));
     let cancel = gtk::Button::with_label(t("Cancel"));
     let leave = gtk::Button::with_label(t("Quit without cleaning up"));
@@ -3242,15 +3242,15 @@ fn work_files_window(a: &App) {
     content.set_margin_start(16);
     content.set_margin_end(16);
     content.append(&paragraph(&tf(
-        "The work files take {size} in all. Tick the films whose files you no longer need.",
+        "The work files take {size} in all. Tick the files whose data you no longer need.",
         &[("size", &work::total(&films))],
     )));
     let (list, checks) = film_list(&films);
     content.append(&list);
     content.append(&paragraph(t(
-        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
+        "After a clean-up, processing the file again starts from the beginning, voice separation included. The exported files are not deleted.",
     )));
-    let some = gtk::Button::with_label(t("Clean up the ticked films"));
+    let some = gtk::Button::with_label(t("Clean up the ticked files"));
     let all = gtk::Button::with_label(t("Clean up all"));
     let close = gtk::Button::with_label(t("Close"));
     needs_a_tick(&some, &checks);
@@ -3287,10 +3287,10 @@ fn work_files_window(a: &App) {
                 .message(if every {
                     t("Clean up all the work files?")
                 } else {
-                    t("Clean up the ticked films?")
+                    t("Clean up the ticked files?")
                 })
                 .detail(t(
-                    "The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched.",
+                    "The work files cannot be brought back: processing these files again starts from the beginning, voice separation included. Your files and the saved logs are not touched.",
                 ))
                 .buttons([t("Cancel"), t("Clean up")])
                 .cancel_button(0)
@@ -3510,7 +3510,7 @@ fn advanced_dialog(a: &App) {
         t("Work folder:"),
         work_row.upcast_ref(),
         t(
-            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
+            "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours). Choose a disk with enough free space. After a change, the files already separated must be separated again.",
         ),
     );
     work_btn.set_tooltip_text(Some(t("Opens a window to choose the work folder.")));

@@ -127,7 +127,7 @@ impl FilmFiles {
             Progress::Excerpts => t("excerpts only"),
         };
         let state = if self.missing {
-            tf("{state}, film not found", &[("state", &state)])
+            tf("{state}, file not found", &[("state", &state)])
         } else {
             state.to_string()
         };
@@ -241,7 +241,7 @@ pub fn total(films: &[FilmFiles]) -> String {
 pub fn clean_film(dir: &Path) -> Result<()> {
     if in_use(dir) {
         bail!(t(
-            "This film is being processed: its work files cannot be cleaned up now."
+            "This file is being processed: its work files cannot be cleaned up now."
         ));
     }
     if dir.exists() {

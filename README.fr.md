@@ -146,7 +146,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 - **Journal clair** : date et heure de chaque ligne, durée de chaque étape, tous les réglages utilisés, bouton pour le copier. Après chaque traitement, le programme propose de l'enregistrer ; les journaux enregistrés peuvent être relus et effacés.
 - **Quatre langues** : anglais, français, allemand et espagnol (*☰ → Préférences*).
 - **Manuel complet** dans les quatre langues (onglet *Aide*).
-- **Ligne de commande** sous Linux, pour les scripts : `boost-voices --cli FILM`.
+- **Ligne de commande** sous Linux, pour les scripts : `boost-voices --cli FICHIER`.
 - Ni Python ni Audacity : Rust pour le traitement, une fenêtre native sur chaque système (GTK 4 sous Linux, WinUI 3 sous Windows).
 
 ## Formats et canaux
@@ -189,7 +189,7 @@ Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les carte
 ## Utilisation
 
 1. **Choisissez le fichier à traiter** (film, vidéo ou enregistrement sonore), puis la piste son à traiter (7.1, 5.1, stéréo ou mono), le format du nouveau fichier et son nombre de canaux.
-2. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<film>-test-voix-<durée>`.
+2. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<nom>-test-voix-<durée>`.
 3. **Lancer l'export** : l'IA sépare d'abord les voix, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-). Le nouveau fichier est ensuite créé à côté de l'original. Les réglages sont verrouillés dès le début, pour que tout le film reçoive les mêmes. Un export arrêté reprend la séparation là où elle en était.
 
 Les fichiers de travail (environ 5 Go pour un film de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*, qui déverrouille aussi les réglages, ou que vous acceptiez le nettoyage proposé à la fermeture. ☰ › *Fichiers de travail…* les supprime tous à tout moment, même les anciens. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).

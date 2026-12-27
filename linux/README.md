@@ -34,7 +34,7 @@ The model is shipped in fp32 and in fp16. In automatic mode (the default, *â˜° â
 ## Command line
 
 ```
-boost-voices --cli FILM [--out OUTPUT] [--track N] [--ambiance -12] [--raise-quiet 50] [--overlap 4]
+boost-voices --cli FILE [--out OUTPUT] [--track N] [--ambiance -12] [--raise-quiet 50] [--overlap 4]
              [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1]
              [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
              [--track-name TRACK=NAME] [--track-language TRACK=CODE]

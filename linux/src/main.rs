@@ -224,7 +224,7 @@ fn cli(args: Vec<String>) -> Result<()> {
             _ => bail!(tf("unknown argument: {arg}", &[("arg", &a)])),
         }
     }
-    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]")))?;
+    let input = input.ok_or_else(|| anyhow!(t("usage: boost-voices --cli FILE [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     for a in &info.audio {

@@ -162,7 +162,7 @@ public sealed class LogsWindow : Window
         var confirm = new Button { Content = _t.T("Delete") };
         var panel = new StackPanel { Spacing = 12, MaxWidth = 320 };
         panel.Children.Add(Ui.Title(question));
-        panel.Children.Add(Ui.Text(_t.T("They cannot be brought back. The films and their work files are not touched.")));
+        panel.Children.Add(Ui.Text(_t.T("They cannot be brought back. Your files and their work files are not touched.")));
         panel.Children.Add(confirm);
         var flyout = new Flyout { Content = panel };
         confirm.Click += (_, _) =>

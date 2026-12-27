@@ -15,7 +15,7 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Modifié
 
-- **« Fichier à traiter » au lieu de « Film »** dans la fenêtre principale : le programme traite aussi d'autres vidéos et des enregistrements sonores sans image. Le texte affiché dans le champ vide, le sélecteur de fichiers et le journal le disent aussi.
+- **« Fichier à traiter » au lieu de « Film »** dans la fenêtre principale : le programme traite aussi d'autres vidéos et des enregistrements sonores sans image. Le texte du champ vide, les autres fenêtres, les bulles d'aide, les messages et le journal parlent eux aussi de fichier, ou de vidéo quand il s'agit de l'image.
 - **Extraits plus fidèles** : avant la séparation du film entier, le niveau des voix d'un extrait n'est plus mesuré sur cet extrait seul, mais sur de courts échantillons de tout le film. Une scène chuchotée ou criée s'entend donc à peu près au niveau qu'elle aura dans le film exporté. Le premier extrait de chaque film prend plus de temps, une seule fois.
 
 ### Corrigé
