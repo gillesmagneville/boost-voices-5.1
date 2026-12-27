@@ -35,6 +35,91 @@ pub fn take_ort_warnings() -> Vec<String> {
     std::mem::take(&mut *ORT_WARNINGS.lock().unwrap())
 }
 
+/// Same, after the error `reported` was written in the log: ONNX Runtime
+/// also sends its errors as warnings, and they are not repeated.
+pub fn take_ort_warnings_besides(reported: &str) -> Vec<String> {
+    let mut warnings = take_ort_warnings();
+    warnings.retain(|w| w != unreadable_message() && !w.contains(reported));
+    warnings
+}
+
+/// Shown for a message whose text is lost: `ort` gives "<decode error>" when
+/// a message is not in UTF-8, which happens on Windows with the texts of the
+/// system that have accents.
+fn unreadable_message() -> &'static str {
+    t("ONNX Runtime sent a message in an unreadable encoding.")
+}
+
+/// The line of the log for a message of ONNX Runtime.
+fn ort_warning(msg: &str) -> String {
+    if msg == "<decode error>" {
+        return unreadable_message().to_string();
+    }
+    let msg = readable_ort_error(msg);
+    format!("ONNX Runtime : {msg}")
+}
+
+/// An error of ONNX Runtime, as an error to show.
+fn ort_error(e: impl std::fmt::Display) -> anyhow::Error {
+    anyhow!(readable_ort_error(&e.to_string()))
+}
+
+/// Makes the DirectML errors readable. They look like
+/// "...\\DmlGraphFusionHelper.cpp(588)\\onnxruntime.dll!00007FFB8D13FA2F:
+/// (caller: 00007FFB8D117C07) Exception(1) tid(2be4) 80070057 The parameter
+/// is incorrect.", where the accents of the text of Windows are lost. The
+/// text is asked again from Windows with the code, and the code and the
+/// source line are kept to look the error up:
+/// "The parameter is incorrect (0x80070057, DmlGraphFusionHelper.cpp:588)".
+/// Any other message is returned as it is.
+fn readable_ort_error(msg: &str) -> String {
+    describe_hresult(msg, system_text).unwrap_or_else(|| msg.trim().to_string())
+}
+
+fn describe_hresult(msg: &str, text_of: impl Fn(u32) -> Option<String>) -> Option<String> {
+    let (before, after) = msg.split_once(" tid(")?;
+    let (_, after) = after.split_once(") ")?;
+    let digits = after.get(..8)?;
+    let code = u32::from_str_radix(digits, 16).ok()?;
+    let mut details = format!("0x{code:08X}");
+    // "E:\\...\\File.cpp(588)\\module.dll!address": the file and its line.
+    if let Some((path, rest)) = before.split_once(".cpp(")
+        && let Some((line, _)) = rest.split_once(')')
+    {
+        let file = path.rsplit(['\\', '/']).next().unwrap_or(path);
+        details = format!("{details}, {file}.cpp:{line}");
+    }
+    let text = text_of(code).unwrap_or_else(|| after[8..].trim().to_string());
+    let text = text.trim().trim_end_matches('.');
+    Some(if text.is_empty() {
+        details
+    } else {
+        format!("{text} ({details})")
+    })
+}
+
+/// The text of Windows for an error code, in Unicode.
+#[cfg(windows)]
+fn system_text(code: u32) -> Option<String> {
+    let text = std::io::Error::from_raw_os_error(code as i32).to_string();
+    // The standard library adds " (os error N)", and gives "OS Error N
+    // (FormatMessageW() returned error ...)" for a code without a text.
+    let (text, _) = text.rsplit_once(" (os error ")?;
+    (!text.contains("FormatMessageW()")).then(|| text.to_string())
+}
+
+#[cfg(not(windows))]
+fn system_text(_code: u32) -> Option<String> {
+    None
+}
+
+/// Whether the graphics card or its driver refused the model itself:
+/// invalid parameter (E_INVALIDARG) or unsupported operation
+/// (DXGI_ERROR_UNSUPPORTED), and not, for example, a lack of memory.
+pub fn is_incompatible(err: &str) -> bool {
+    ["0x80070057", "0x887A0004"].iter().any(|c| err.contains(c))
+}
+
 pub fn ort_init(dylib: &Path) -> Result<()> {
     let env = ort::init_from(dylib)
         .map_err(|e| {
@@ -55,10 +140,7 @@ pub fn ort_init(dylib: &Path) -> Result<()> {
                         | ort::logging::LogLevel::Error
                         | ort::logging::LogLevel::Fatal
                 ) {
-                    ORT_WARNINGS
-                        .lock()
-                        .unwrap()
-                        .push(format!("ONNX Runtime : {msg}"));
+                    ORT_WARNINGS.lock().unwrap().push(ort_warning(msg));
                 }
             },
         ))
@@ -154,11 +236,11 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
             #[cfg(windows)]
             let b = builder()?
                 .with_memory_pattern(false)
-                .map_err(|e| anyhow!("{e}"))?
+                .map_err(ort_error)?
                 .with_parallel_execution(false)
-                .map_err(|e| anyhow!("{e}"))?
+                .map_err(ort_error)?
                 .with_execution_providers([ort::ep::DirectML::default().build().error_on_failure()])
-                .map_err(|e| anyhow!("{e}"))?;
+                .map_err(ort_error)?;
             #[cfg(not(windows))]
             {
                 let missing = preload_cuda();
@@ -175,16 +257,16 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
             #[cfg(not(windows))]
             let b = builder()?
                 .with_intra_threads(2)
-                .map_err(|e| anyhow!("{e}"))?
+                .map_err(ort_error)?
                 .with_intra_op_spinning(false)
-                .map_err(|e| anyhow!("{e}"))?
+                .map_err(ort_error)?
                 .with_execution_providers([ort::ep::CUDA::default()
                     .with_conv_max_workspace(true)
                     .build()
                     .error_on_failure()])
-                .map_err(|e| anyhow!("{e}"))?;
+                .map_err(ort_error)?;
             let mut b = b;
-            b.commit_from_file(model).map_err(|e| anyhow!("{e}"))
+            b.commit_from_file(model).map_err(ort_error)
         })();
         match attempt {
             Ok(s) => {
@@ -208,10 +290,8 @@ pub fn open_model(model: &Path, use_gpu: bool) -> Result<(Session, Device)> {
     let threads = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4);
-    let mut b = builder()?
-        .with_intra_threads(threads)
-        .map_err(|e| anyhow!("{e}"))?;
-    let s = b.commit_from_file(model).map_err(|e| anyhow!("{e}"))?;
+    let mut b = builder()?.with_intra_threads(threads).map_err(ort_error)?;
+    let s = b.commit_from_file(model).map_err(ort_error)?;
     let label = if gpu_err.is_empty() {
         t("processor (slow)").to_string()
     } else {
@@ -253,7 +333,7 @@ pub fn time_one_chunk(session: &mut Session, runs: usize) -> Result<f64> {
         let t0 = std::time::Instant::now();
         session
             .run(ort::inputs!["spec" => TensorRef::from_array_view(([1usize, 1, N_FREQ, t, 2], &spec[..]))?])
-            .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
+            .map_err(|e| anyhow!(tf("model: {err}", &[("err", &ort_error(e))])))?;
         if k > 0 {
             best = best.min(t0.elapsed().as_secs_f64());
         }
@@ -541,10 +621,10 @@ pub fn separate(
                         TensorRef::from_array_view(([1usize, 1, N_FREQ, nt, 2], &spec[..]))?;
                     let outputs = session
                         .run(ort::inputs!["spec" => tensor])
-                        .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
+                        .map_err(|e| anyhow!(tf("model: {err}", &[("err", &ort_error(e))])))?;
                     let (_, y) = outputs["stems"]
                         .try_extract_tensor::<f32>()
-                        .map_err(|e| anyhow!(tf("model: {err}", &[("err", &e)])))?;
+                        .map_err(|e| anyhow!(tf("model: {err}", &[("err", &ort_error(e))])))?;
                     if y.len() != 3 * plane {
                         bail!(tf(
                             "unexpected model output ({n} values)",
@@ -659,4 +739,55 @@ pub fn separate(
     fs::write(&files.done, b"ok")?;
     let _ = fs::remove_file(&files.state);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// From the log of a Titan X Pascal on a French Windows (2.2.1).
+    const DML: &str = "Exception during initialization: E:\\_work\\1\\s\\onnxruntime\\core\\providers\\dml\\DmlExecutionProvider\\src\\DmlGraphFusionHelper.cpp(588)\\onnxruntime.dll!00007FFB8D13FA2F: (caller: 00007FFB8D117C07) Exception(1) tid(2be4) 80070057 Param\u{fffd}tre incorrect.\r\n";
+
+    #[test]
+    fn directml_errors_are_readable() {
+        let french = |code| (code == 0x8007_0057).then(|| "Paramètre incorrect.".to_string());
+        let text = describe_hresult(DML, french).unwrap();
+        assert_eq!(
+            text,
+            "Paramètre incorrect (0x80070057, DmlGraphFusionHelper.cpp:588)"
+        );
+        assert!(is_incompatible(&text));
+        // Without the text of the system, the one of the message is kept.
+        assert!(
+            describe_hresult(DML, |_| None)
+                .unwrap()
+                .ends_with("tre incorrect (0x80070057, DmlGraphFusionHelper.cpp:588)")
+        );
+    }
+
+    #[test]
+    fn other_errors_are_kept_as_they_are() {
+        for msg in ["Load model failed", "a tid(1) é", "x tid(1) 8007"] {
+            assert_eq!(readable_ort_error(msg), msg);
+        }
+        assert!(!is_incompatible("Not enough memory (0x8007000E)"));
+    }
+
+    #[test]
+    fn no_decode_error_in_the_log() {
+        assert_eq!(ort_warning("<decode error>"), unreadable_message());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_gives_the_text_of_an_error() {
+        let text = readable_ort_error(DML);
+        assert!(!text.contains('\u{fffd}'), "{text}");
+        assert!(!text.starts_with("0x"), "{text}");
+        assert!(
+            text.ends_with("(0x80070057, DmlGraphFusionHelper.cpp:588)"),
+            "{text}"
+        );
+        assert_eq!(system_text(0x8FFF_FFFF), None);
+    }
 }

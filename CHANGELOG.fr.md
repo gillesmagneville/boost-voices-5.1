@@ -8,6 +8,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Corrigé
+
+- **Messages d'erreur de la carte graphique sous Windows** : le journal affichait « ONNX Runtime : `<decode error>` » et des accents illisibles quand une variante du modèle était refusée pendant le test de vitesse. Il dit maintenant que cette variante n'est pas compatible avec la carte graphique et qu'elle est écartée, sans effet sur le résultat, avec le texte de Windows et ses accents.
+
 ## [2.2.1] - 2026-12-26
 
 ### Corrigé
