@@ -94,6 +94,11 @@ settings.Reset();
 Check("reset to the program's defaults", settings.Flag("eq_enabled") && settings.Text("theme") == "light");
 settings.Reset(mine: true);
 Check("reset to the user's defaults", !settings.Flag("eq_enabled") && settings.Text("theme") == "light" && settings.Text("language") == "fr");
+var analysis = EngineEvent.Parse("{\"event\":\"analysis\",\"text\":\"Found\",\"settings\":{\"ambiance_db\":-15.0,\"theme\":\"dark\",\"comp_ratio\":2.0}}") as AnalysisReady;
+settings.Use(analysis!.Settings!);
+Check("the settings of the analysis, without the Preferences", analysis.Text == "Found" && settings.Number("ambiance_db") == -15
+    && settings.Number("comp_ratio") == 2 && settings.Text("theme") == "light" && settings.Text("language") == "fr");
+Check("nothing suggested", EngineEvent.Parse("{\"event\":\"analysis\",\"text\":\"Found\",\"settings\":null}") is AnalysisReady { Settings: null });
 settings.SetNumber("ambiance_db", -9);
 settings.Lock(new JsonObject { ["ambiance_db"] = -20.0 });
 settings.Lock(new JsonObject { ["ambiance_db"] = -21.0 });

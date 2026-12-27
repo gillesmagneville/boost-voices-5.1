@@ -158,6 +158,7 @@
 <p>Les boutons :</p>
 <table>
 <tr><th>Bouton</th><th>Rôle</th></tr>
+<tr><td><strong>Analyser et régler</strong></td><td>Facultatif : analyse le fichier et propose des réglages (§3.9). Pratique pour commencer si vous ne connaissez pas ces réglages.</td></tr>
 <tr><td><strong>Lancer l'export</strong></td><td>Fait tout le traitement et écrit le fichier produit : d'abord la séparation des voix, l'étape la plus longue, puis le nouveau fichier. Les réglages sont verrouillés dès le début (§3.7) : jugez-les avant, sur un extrait (§3.4). Si la séparation a déjà été faite pour ce fichier, même par une version plus ancienne du programme, elle est réutilisée ; commencée, elle reprend. À la fin, le journal indique le chemin du fichier écrit (« ✔ Fichier écrit : … »). Si le dossier choisi n'accepte pas l'écriture, le fichier est écrit dans le dossier Vidéos (sinon le dossier personnel), et le journal le signale.</td></tr>
 <tr><td><strong>Arrêter</strong></td><td>Arrête le travail en cours. Une séparation arrêtée <strong>reprend là où elle s'était arrêtée</strong> au prochain lancement.</td></tr>
 <tr><td><strong>Réglages avancés…</strong></td><td>Voir §3.3.</td></tr>
@@ -248,6 +249,24 @@
 <tr><td><strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong>, <strong>MP3</strong></td><td>Pas de nom de piste : la fenêtre ne permet pas de les changer.</td><td>Celle de la piste traitée, si le format le permet.</td></tr>
 </table>
 
+<h3>3.9 Laisser le programme proposer les réglages</h3>
+<p>Vous ne savez pas quels réglages choisir ? Cliquez sur <strong>Analyser et régler</strong>. Le programme écoute jusqu'à 60 échantillons de 6 secondes répartis dans tout le fichier, y repère les passages parlés, puis mesure :</p>
+<ul>
+    <li>de combien les voix dépassent l'ambiance (musique et effets) ;</li>
+    <li>l'écart entre les répliques faibles, habituelles et fortes ;</li>
+    <li>le niveau des scènes sans dialogue par rapport aux voix ;</li>
+    <li>si les voix sont plutôt sourdes ou plutôt claires.</li>
+</ul>
+<p>Une fenêtre explique ce qui a été trouvé et montre chaque réglage qui changerait, avec sa valeur actuelle et la valeur proposée. <strong>Utiliser ces réglages</strong> les met en place ; <strong>Garder mes réglages</strong> ne change rien. Tout reste ensuite modifiable : écoutez un extrait (§3.4), puis ajustez à votre goût.</p>
+<p>L'analyse tient compte de la piste d'origine (mono, stéréo, 5.1 ou 7.1). Elle ne touche pas à ce qui dépend de votre installation ou de vos préférences : nombre de canaux, formats, débit, pistes gardées, qualité de séparation.</p>
+<ul>
+    <li><strong>Durée :</strong> quelques minutes, surtout selon la carte graphique, une seule fois par fichier. L'export dure ensuite aussi longtemps que sans analyse.</li>
+    <li><strong>Ce que visent ces réglages :</strong> des dialogues clairs dans une pièce ordinaire et calme. Le programme mesure des niveaux, il ne juge pas à l'oreille et ne connaît ni vos enceintes ni votre pièce : c'est un point de départ.</li>
+    <li><strong>Un autre fichier ?</strong> Les réglages restent en place, mais ont été choisis pour le précédent : relancez l'analyse, ou cliquez sur <strong>Réinitialiser</strong>.</li>
+    <li><strong>Trop peu de dialogues</strong> (moins de 8 secondes trouvées) : rien n'est proposé.</li>
+    <li><strong>Réglages verrouillés</strong> (§3.7) : le bouton est grisé jusqu'au nettoyage.</li>
+</ul>
+
 <h2>4. Le traitement en détail</h2>
 <table>
 <tr><th>Étape</th><th>Ce qui est fait</th></tr>
@@ -308,6 +327,7 @@
 
 <h2>8. Recommandations</h2>
 <ul>
+    <li>Pour débuter, cliquez sur <strong>Analyser et régler</strong> (§3.9) : vous partez de réglages choisis pour votre fichier.</li>
     <li>Commencez par écouter 2 ou 3 extraits (une scène calme, une scène d'action avec musique) et réglez à votre goût ; lancez ensuite l'export : les réglages ne changent plus après (§3.7).</li>
     <li>Si les voix sonnent « aquatiques » ou si des syllabes semblent coupées, gardez plus d'ambiance dans le Centre (−8 dB par exemple).</li>
     <li>Si le Centre reste trop fort par rapport au reste, baissez son <strong>niveau final</strong> plutôt que la sonie de la voix : les autres réglages restent cohérents.</li>

@@ -161,6 +161,7 @@
 <p>Die Schaltflächen:</p>
 <table>
 <tr><th>Schaltfläche</th><th>Aufgabe</th></tr>
+<tr><td><strong>Analysieren und einstellen</strong></td><td>Optional: analysiert die Datei und schlägt Einstellungen vor (§3.9). Praktisch für den Anfang, wenn Sie diese Einstellungen nicht kennen.</td></tr>
 <tr><td><strong>Export starten</strong></td><td>Führt die gesamte Bearbeitung aus und schreibt die Ausgabedatei: zuerst die Stimmtrennung, den längsten Schritt, dann die neue Datei. Die Einstellungen sind von Anfang an gesperrt (§3.7): Prüfen Sie sie vorher an einem Ausschnitt (§3.4). Wurde die Trennung für diese Datei bereits durchgeführt, auch mit einer älteren Version des Programms, wird sie wiederverwendet; wurde sie begonnen, wird sie fortgesetzt. Am Ende nennt das Protokoll den Pfad der geschriebenen Datei („✔ Datei geschrieben: …“). Kann im gewählten Ordner nicht geschrieben werden, wird die Datei im Ordner Videos (sonst im persönlichen Ordner) gespeichert, und das Protokoll meldet es.</td></tr>
 <tr><td><strong>Stoppen</strong></td><td>Hält die laufende Arbeit an. Eine angehaltene Trennung <strong>wird beim nächsten Start dort fortgesetzt, wo sie aufgehört hat</strong>.</td></tr>
 <tr><td><strong>Erweiterte Einstellungen…</strong></td><td>Siehe §3.3.</td></tr>
@@ -251,6 +252,24 @@
 <tr><td><strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong>, <strong>MP3</strong></td><td>Kein Spurname: Im Fenster lassen sie sich nicht ändern.</td><td>Die der bearbeiteten Spur, sofern das Format es zulässt.</td></tr>
 </table>
 
+<h3>3.9 Einstellungen vom Programm vorschlagen lassen</h3>
+<p>Sie wissen nicht, welche Einstellungen Sie wählen sollen? Klicken Sie auf <strong>Analysieren und einstellen</strong>. Das Programm hört bis zu 60 Stichproben von 6 Sekunden an, die über die ganze Datei verteilt sind, findet darin die gesprochenen Stellen und misst dann:</p>
+<ul>
+    <li>wie weit die Stimmen über der Atmosphäre (Musik und Effekte) liegen;</li>
+    <li>den Unterschied zwischen leisen, üblichen und lauten Dialogzeilen;</li>
+    <li>den Pegel der Szenen ohne Dialog im Vergleich zu den Stimmen;</li>
+    <li>ob die Stimmen eher dumpf oder eher hell klingen.</li>
+</ul>
+<p>Ein Fenster erklärt, was gefunden wurde, und zeigt jede Einstellung, die sich ändern würde, mit dem aktuellen und dem vorgeschlagenen Wert. <strong>Diese Einstellungen verwenden</strong> übernimmt sie; <strong>Meine Einstellungen behalten</strong> ändert nichts. Danach bleibt alles änderbar: Hören Sie einen Ausschnitt an (§3.4) und passen Sie ihn nach Ihrem Geschmack an.</p>
+<p>Die Analyse berücksichtigt die Originalspur (Mono, Stereo, 5.1 oder 7.1). Was von Ihrer Anlage oder Ihren Vorlieben abhängt, bleibt unverändert: Anzahl der Kanäle, Formate, Bitrate, behaltene Spuren, Trennqualität.</p>
+<ul>
+    <li><strong>Dauer:</strong> einige Minuten, vor allem je nach Grafikkarte, einmal pro Datei. Der Export dauert danach so lange wie ohne Analyse.</li>
+    <li><strong>Ziel dieser Einstellungen:</strong> klare Dialoge in einem gewöhnlichen, ruhigen Raum. Das Programm misst Pegel; es urteilt nicht nach Gehör und kennt weder Ihre Lautsprecher noch Ihren Raum: Es ist ein Ausgangspunkt.</li>
+    <li><strong>Eine andere Datei?</strong> Die Einstellungen bleiben bestehen, wurden aber für die vorherige gewählt: Starten Sie die Analyse erneut oder klicken Sie auf <strong>Zurücksetzen</strong>.</li>
+    <li><strong>Zu wenig Dialog</strong> (weniger als 8 Sekunden gefunden): Es wird nichts vorgeschlagen.</li>
+    <li><strong>Gesperrte Einstellungen</strong> (§3.7): Die Schaltfläche ist bis zur Bereinigung ausgegraut.</li>
+</ul>
+
 <h2>4. Die Bearbeitung im Einzelnen</h2>
 <table>
 <tr><th>Schritt</th><th>Was geschieht</th></tr>
@@ -293,7 +312,7 @@
 <p>„Getestet“: Das Programm lief auf dieser Karte. „Erwartet“: Die verwendeten Komponenten unterstützen diese Karten, das Programm wurde darauf aber noch nicht getestet; der Gewinn ist aus ihrer Architektur abgeleitet, nicht gemessen.</p>
 
 <h2>6. Kommandozeile (CLI)</h2>
-<pre><code>boost-voices --cli DATEI [--out AUSGABE] [--track N] [--ambiance dB]
+<pre><code>boost-voices --cli DATEI [--out AUSGABE] [--track N] [--auto] [--ambiance dB]
              [--raise-quiet PROZENT] [--lower-loud PROZENT]
              [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1]
              [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
@@ -308,6 +327,7 @@
 <tr><td><code>--track N</code></td><td>Nummer der Tonspur (1 = erste Tonspur). Standard: die erste 5.1-Spur.</td></tr>
 <tr><td><code>--format</code></td><td>mkv, mp4 oder mov für ein Video; mka, flac, wav, m4a, ogg oder mp3 für Ton (Standard: mkv oder mka).</td></tr>
 <tr><td><code>--channels</code></td><td>5.1 (Standard), source (so viele wie die bearbeitete Spur), stereo oder 7.1 (§3.2).</td></tr>
+<tr><td><code>--auto</code></td><td>Analysiert zuerst die Datei und verwendet die vorgeschlagenen Einstellungen (§3.9). Sie ersetzen die mit <code>--ambiance</code>, <code>--raise-quiet</code> und <code>--lower-loud</code> angegebenen.</td></tr>
 <tr><td><code>--ambiance</code></td><td>Im Center behaltene Atmosphäre in dB (Standard −12).</td></tr>
 <tr><td><code>--raise-quiet</code></td><td>Leise Stimmen anheben, von 0 bis 100 % (Standard 0).</td></tr>
 <tr><td><code>--lower-loud</code></td><td>Laute Stimmen absenken, von 0 bis 100 % (Standard 0).</td></tr>
@@ -343,6 +363,7 @@ boost-voices --cli "Video.mkv" --track-name "audio:1=Originalton" --track-langua
 
 <h2>8. Empfehlungen</h2>
 <ul>
+    <li>Klicken Sie für den Anfang auf <strong>Analysieren und einstellen</strong> (§3.9): So beginnen Sie mit Einstellungen, die für Ihre Datei gewählt wurden.</li>
     <li>Hören Sie zuerst 2 oder 3 Ausschnitte an (eine ruhige Szene, eine Actionszene mit Musik) und stellen Sie alles nach Ihrem Geschmack ein; starten Sie dann den Export: Danach ändern sich die Einstellungen nicht mehr (§3.7).</li>
     <li>Klingen Stimmen „wässrig“ oder wirken Silben abgeschnitten, behalten Sie mehr Atmosphäre im Center (zum Beispiel −8 dB).</li>
     <li>Bleibt der Center im Vergleich zum Rest zu laut, senken Sie seinen <strong>Endpegel</strong> statt der Lautheit der Stimme: Die übrigen Einstellungen bleiben stimmig.</li>

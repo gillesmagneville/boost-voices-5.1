@@ -136,6 +136,7 @@ Le traitement audio est le même code sous Linux et sous Windows : les mêmes r�
 
 ## Fonctionnalités
 
+- **Pas besoin d'être expert** : *Analyser et régler* mesure les voix et l'ambiance de votre fichier (mono, stéréo, 5.1 ou 7.1) et propose les réglages de départ.
 - **Tout se règle** dans la fenêtre, et un **extrait de la durée de votre choix** se compare (*Original* / *Traité*), ou s'exporte pour l'essayer sur votre téléviseur, avant de traiter le fichier entier.
 - Sortie en **AC3** (lu partout), **E-AC3** ou **FLAC**, au débit de la piste d'origine par défaut, ou à 640 ou 448 kb/s.
 - **Format de fichier au choix** : MKV, MP4 ou MOV pour une vidéo ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image.
@@ -189,8 +190,9 @@ Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les carte
 ## Utilisation
 
 1. **Choisissez le fichier à traiter** (vidéo ou enregistrement sonore), puis la piste son à traiter (7.1, 5.1, stéréo ou mono), le format du nouveau fichier et son nombre de canaux.
-2. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<nom>-test-voix-<durée>`.
-3. **Lancer l'export** : l'IA sépare d'abord les voix, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-). Le nouveau fichier est ensuite créé à côté de l'original. Les réglages sont verrouillés dès le début, pour que tout le fichier reçoive les mêmes. Un export arrêté reprend la séparation là où elle en était.
+2. **Analyser et régler** (facultatif) : le programme repère les dialogues dans des échantillons du fichier et propose les réglages qui lui conviennent, avec une explication. Vous les acceptez ou gardez les vôtres, et pouvez les modifier ensuite.
+3. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<nom>-test-voix-<durée>`.
+4. **Lancer l'export** : l'IA sépare d'abord les voix, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-). Le nouveau fichier est ensuite créé à côté de l'original. Les réglages sont verrouillés dès le début, pour que tout le fichier reçoive les mêmes. Un export arrêté reprend la séparation là où elle en était.
 
 Les fichiers de travail (environ 5 Go pour une vidéo de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*, qui déverrouille aussi les réglages, ou que vous acceptiez le nettoyage proposé à la fermeture. ☰ › *Fichiers de travail…* les supprime tous à tout moment, même les anciens. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).
 

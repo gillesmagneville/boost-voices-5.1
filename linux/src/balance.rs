@@ -15,7 +15,7 @@ use std::path::Path;
 
 /// The level is measured on steps of 50 ms.
 const STEP: usize = MODEL_SR as usize / 20;
-const STEP_S: f64 = 0.05;
+pub const STEP_S: f64 = 0.05;
 /// Rate of the gain file: a whole fraction of MODEL_SR, to stay aligned.
 pub const GAIN_SR: u32 = MODEL_SR / 100;
 
@@ -53,8 +53,12 @@ pub struct Line {
 }
 
 impl Line {
-    fn length(&self) -> f64 {
+    pub fn length(&self) -> f64 {
         self.end - self.start
+    }
+    /// Its steps in what `measure` gives.
+    pub fn steps(&self) -> std::ops::Range<usize> {
+        (self.start / STEP_S).round() as usize..(self.end / STEP_S).round() as usize
     }
 }
 
@@ -101,11 +105,48 @@ fn k_weighting(sr: f64) -> [Biquad; 2] {
     [shelf, high_pass]
 }
 
-fn lufs(power: f64) -> f32 {
+/// Measures sound given piece by piece: the K-weighted power of each step.
+pub struct Meter {
+    filters: [Biquad; 2],
+    sum: f64,
+    count: usize,
+    pub steps: Vec<f64>,
+}
+
+impl Default for Meter {
+    fn default() -> Self {
+        Meter {
+            filters: k_weighting(MODEL_SR as f64),
+            sum: 0.0,
+            count: 0,
+            steps: Vec::new(),
+        }
+    }
+}
+
+impl Meter {
+    pub fn push(&mut self, x: f32) {
+        let [shelf, high_pass] = &mut self.filters;
+        self.sum += high_pass.run(shelf.run(x as f64)).powi(2);
+        self.count += 1;
+        if self.count == STEP {
+            self.end();
+        }
+    }
+    /// Ends the current step, even incomplete.
+    fn end(&mut self) {
+        if self.count > 0 {
+            self.steps.push(self.sum / self.count as f64);
+        }
+        (self.sum, self.count) = (0.0, 0);
+    }
+}
+
+pub fn lufs(power: f64) -> f32 {
     (-0.691 + 10.0 * power.max(1e-12).log10()) as f32
 }
 
-fn mean(values: impl Iterator<Item = f64>) -> f64 {
+pub fn mean(values: impl Iterator<Item = f64>) -> f64 {
     let (n, sum) = values.fold((0usize, 0.0), |(n, s), v| (n + 1, s + v));
     if n == 0 { 0.0 } else { sum / n as f64 }
 }
@@ -113,22 +154,21 @@ fn mean(values: impl Iterator<Item = f64>) -> f64 {
 /// Power of each step of a voice file (raw f32 mono at MODEL_SR).
 pub fn measure(voice: &Path, progress: &Progress) -> Result<Vec<f64>> {
     let mut file = BufReader::with_capacity(1 << 20, File::open(voice)?);
-    let [mut shelf, mut high_pass] = k_weighting(MODEL_SR as f64);
-    let mut steps = Vec::new();
+    let mut meter = Meter::default();
     let mut bytes = Vec::with_capacity(STEP * 4);
     loop {
         bytes.clear();
         (&mut file).take(STEP as u64 * 4).read_to_end(&mut bytes)?;
         if bytes.len() < 4 {
-            return Ok(steps);
+            meter.end();
+            return Ok(meter.steps);
         }
         if progress.cancelled() {
             bail!(t("stopped by the user"));
         }
-        steps.push(mean(bytes.chunks_exact(4).map(|c| {
-            let x = f32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f64;
-            high_pass.run(shelf.run(x)).powi(2)
-        })));
+        for c in bytes.chunks_exact(4) {
+            meter.push(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+        }
     }
 }
 

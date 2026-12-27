@@ -332,8 +332,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "códec desconocido: {c}"),
     ("unknown argument: {arg}", "argumento desconocido: {arg}"),
     (
-        "usage: boost-voices --cli FILE [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
-        "uso: boost-voices --cli ARCHIVO [--out SALIDA] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PORCENTAJE] [--lower-loud PORCENTAJE] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name PISTA=NOMBRE] [--track-language PISTA=CÓDIGO] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--export-excerpt SEGUNDOS] [--excerpt-length SEGUNDOS] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILE [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--auto] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "uso: boost-voices --cli ARCHIVO [--out SALIDA] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--auto] [--ambiance dB] [--raise-quiet PORCENTAJE] [--lower-loud PORCENTAJE] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name PISTA=NOMBRE] [--track-language PISTA=CÓDIGO] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--export-excerpt SEGUNDOS] [--excerpt-length SEGUNDOS] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la pista {n} no existe"),
     ("Work folder: {dir}", "Carpeta de trabajo: {dir}"),
@@ -780,7 +780,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "voces separadas, aún sin exportar",
     ),
     ("processing unfinished", "procesamiento sin terminar"),
-    ("excerpts only", "solo fragmentos"),
+    ("excerpts or analysis only", "solo fragmentos o análisis"),
     ("{film}: {size}, {state}", "{film}: {size}, {state}"),
     ("{n} MB", "{n} MB"),
     ("{n} GB", "{n} GB"),
@@ -1107,5 +1107,70 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "This file is being processed: its work files cannot be cleaned up now.",
         "Este archivo se está procesando: sus archivos de trabajo no se pueden limpiar ahora.",
+    ),
+    ("Analyse and adjust", "Analizar y ajustar"),
+    (
+        "Optional: finds the dialogue in samples of the file, measures the voices and the ambiance, and suggests the settings that suit them. You choose whether to use them, and can then change them. Takes a few minutes, once per file; the export takes as long as before.",
+        "Opcional: localiza los diálogos en muestras del archivo, mide las voces y el ambiente, y propone los ajustes adecuados. Usted decide si los utiliza y después puede modificarlos. Tarda unos minutos, una sola vez por archivo; la exportación dura lo mismo que antes.",
+    ),
+    ("Analysis of the file", "Análisis del archivo"),
+    ("Analysis finished.", "Análisis terminado."),
+    ("Keep my settings", "Conservar mis ajustes"),
+    ("Use these settings", "Usar estos ajustes"),
+    (
+        "Suggested settings in place: listen to an excerpt, then change what you like.",
+        "Ajustes propuestos aplicados: escuche un fragmento y luego cambie lo que desee.",
+    ),
+    (
+        "File already analysed: measurements reused.",
+        "Archivo ya analizado: se reutilizan las mediciones.",
+    ),
+    (
+        "Reading samples of the file",
+        "Lectura de muestras del archivo",
+    ),
+    (
+        "Analysis: {n} samples of 6 seconds, spread over the file.",
+        "Análisis: {n} muestras de 6 segundos, repartidas por el archivo.",
+    ),
+    (
+        "{speech} of dialogue found in {listened} of samples spread over the file.",
+        "{speech} de diálogos en {listened} de muestras repartidas por el archivo.",
+    ),
+    (
+        "This is too little to choose settings: yours have not been changed.",
+        "Es demasiado poco para elegir ajustes: los suyos no se han modificado.",
+    ),
+    (
+        "• The voices already stand out well: {n} dB above the ambiance.",
+        "• Las voces ya destacan bien: {n} dB por encima del ambiente.",
+    ),
+    (
+        "• The ambiance is rather loud: the voices are only {n} dB above it.",
+        "• El ambiente es bastante fuerte: las voces solo lo superan en {n} dB.",
+    ),
+    (
+        "• The ambiance partly covers the voices, which are only {n} dB above it.",
+        "• El ambiente tapa en parte las voces, que solo lo superan en {n} dB.",
+    ),
+    (
+        "• The ambiance covers the voices: it is as loud as they are, or louder.",
+        "• El ambiente tapa las voces: es tan fuerte como ellas, o más.",
+    ),
+    (
+        "• The quiet lines are {below} dB below the usual level of the voices, the loud ones {above} dB above it.",
+        "• Las frases débiles están {below} dB por debajo del nivel habitual de las voces; las fuertes, {above} dB por encima.",
+    ),
+    (
+        "Your settings already suit this file.",
+        "Sus ajustes ya son adecuados para este archivo.",
+    ),
+    (
+        "Suggested settings (current value → suggested value):",
+        "Ajustes propuestos (valor actual → valor propuesto):",
+    ),
+    (
+        "They aim at clear dialogue in an ordinary, quiet room. It is a starting point: listen to an excerpt, then change what you like. They suit this file only: analyse each file.",
+        "Buscan diálogos claros en una habitación normal y tranquila. Es un punto de partida: escuche un fragmento y luego cambie lo que desee. Solo son adecuados para este archivo: analice cada archivo.",
     ),
 ];

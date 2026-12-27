@@ -1,5 +1,6 @@
 //! The whole processing chain, from the film to the new 5.1 track.
 
+use crate::analysis::{self, Measures};
 use crate::balance::{self, Line};
 use crate::dsp::{DuckDetector, Ducker, Limiter, db};
 use crate::ffmpeg::{self, AudioStream, Cut, MediaInfo, s};
@@ -406,10 +407,32 @@ fn sample_film_level(
         "Measuring the usual level of the voices on short samples of the file (once per file).",
     ));
     progress.begin_step(t("Measuring the usual level of the voices"));
+    write_samples(job, &files.input, LEVEL_SAMPLES, progress, |_| {})?;
+    separate::separate(session, &files, 1, progress)?;
+    let lines = balance::lines(&balance::measure(&files.speech, progress)?);
+    fs::write(film_level_file(job), serde_json::to_vec(&lines)?)?;
+    fs::remove_dir_all(&dir)?;
+    progress.end_step();
+    Ok(())
+}
+
+/// Writes to `centre` the channel given to the model, for up to `most` samples
+/// spread over the film: one block of the model each, so that no block holds
+/// two samples. `each` receives every sample with all its channels. Returns
+/// the number of samples.
+fn write_samples(
+    job: &Job,
+    centre: &Path,
+    most: usize,
+    progress: &Progress,
+    mut each: impl FnMut(&[f32]),
+) -> Result<usize> {
+    let channels = job.stream.channels as usize;
     let block = separate::CHUNK as f64 / MODEL_SR as f64;
-    let count = ((job.info.duration / block).ceil() as usize).clamp(1, LEVEL_SAMPLES);
+    let count = ((job.info.duration / block).ceil() as usize).clamp(1, most);
     let part = job.info.duration / count as f64;
-    let mut input = BufWriter::new(File::create(&files.input)?);
+    let mut output = BufWriter::new(File::create(centre)?);
+    let mut sound = vec![0f32; separate::CHUNK * channels];
     for i in 0..count {
         if progress.cancelled() {
             bail!(t("stopped by the user"));
@@ -425,31 +448,87 @@ fn sample_film_level(
             s("-map"),
             format!("0:a:{}", job.stream.audio_index),
             s("-af"),
-            format!("{},aresample={MODEL_SR}", centre_pan(job)),
+            format!("aresample={MODEL_SR}"),
             s("-c:a"),
             s("pcm_f32le"),
             s("-f"),
             s("f32le"),
             s("pipe:1"),
         ])?;
-        // Exactly one block each, so that no block holds two samples.
-        let mut sound = Vec::new();
-        let limit = separate::CHUNK * 4;
         let mut out = child.stdout.take().unwrap();
-        (&mut out).take(limit as u64).read_to_end(&mut sound)?;
+        let got = read_f32(&mut out, &mut sound)?;
+        sound[got..].fill(0.0);
         std::io::copy(&mut out, &mut std::io::sink())?;
         child.wait()?;
-        sound.resize(limit, 0);
-        input.write_all(&sound)?;
+        for frame in sound.chunks_exact(channels) {
+            // As `centre_pan`.
+            let x = match channels {
+                1 => frame[0],
+                2 => 0.5 * (frame[0] + frame[1]),
+                _ => frame[2],
+            };
+            output.write_all(&x.to_le_bytes())?;
+        }
+        each(&sound);
     }
-    input.flush()?;
-    drop(input);
-    separate::separate(session, &files, 1, progress)?;
-    let lines = balance::lines(&balance::measure(&files.speech, progress)?);
+    output.flush()?;
+    Ok(count)
+}
+
+/// Listens to samples of the film, separated as for the export, and measures
+/// what the choice of the settings depends on (see `analysis`). Done once per
+/// film; changes no setting.
+pub fn analyse(job: &Job, progress: &Progress) -> Result<Measures> {
+    if !job.stream.usable() {
+        bail!(tf(
+            "the chosen track has {n} channels: a 7.1, 5.1, stereo or mono track is needed",
+            &[("n", &job.stream.channels)]
+        ));
+    }
+    let kept = job.work_dir().join(crate::work::ANALYSIS);
+    if let Some(m) = fs::read(&kept).ok().and_then(|b| Measures::read(&b)) {
+        progress.log(t("File already analysed: measurements reused."));
+        return Ok(m);
+    }
+    let dir = job.work_dir().join("analyse");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir)
+        .with_context(|| tf("cannot create {dir}", &[("dir", &dir.display())]))?;
+    let files = SepFiles::in_dir(&dir);
+    progress.set(0.0, t("Reading samples of the file"));
+    let mut around = analysis::Around::new(job.stream.channels as usize);
+    let count = write_samples(job, &files.input, analysis::SAMPLES, progress, |sound| {
+        around.push(sound)
+    })?;
+    let (mut session, device, precision) = open_separation_model(job, progress)?;
+    progress.log(&tf(
+        "Voice separation on: {device}",
+        &[("device", &device.label)],
+    ));
+    progress.log(&tf(
+        "Model precision: {precision}",
+        &[("precision", &precision.short())],
+    ));
+    progress.log(&tf(
+        "Analysis: {n} samples of 6 seconds, spread over the file.",
+        &[("n", &count)],
+    ));
+    progress.begin_step(t("Analysis of the file"));
+    separate::separate(&mut session, &files, 1, progress)?;
+    let voice = balance::measure(&files.speech, progress)?;
+    let ambiance = balance::measure(&files.rest, progress)?;
+    let lines = balance::lines(&voice);
+    let tone = analysis::tone(&files.speech, &lines)?;
+    let measures = Measures::new(&voice, &ambiance, &around, &lines, tone);
+    progress.end_step();
+    for w in separate::take_ort_warnings() {
+        progress.log(&w);
+    }
+    fs::write(&kept, serde_json::to_vec(&measures)?)?;
+    // More samples than an excerpt takes by itself: it uses these.
     fs::write(film_level_file(job), serde_json::to_vec(&lines)?)?;
     fs::remove_dir_all(&dir)?;
-    progress.end_step();
-    Ok(())
+    Ok(measures)
 }
 
 /// The lines of dialogue of the samples of the film.

@@ -78,6 +78,7 @@ public sealed partial class MainWindow : Window
 
     // The window is closing: it asks itself about the log.
     private bool _closing;
+    private AnalysisReady? _analysis;
     private readonly DispatcherQueueTimer _filmTimer;
 
     // ---------------------------------------------------------- controls
@@ -144,6 +145,7 @@ public sealed partial class MainWindow : Window
     private readonly Button _playProcessed = new() { IsEnabled = false };
     private readonly Button _stopPlaying = new() { Content = "■" };
 
+    private readonly Button _analyse = new();
     private readonly Button _export;
     private readonly Button _stop = new() { IsEnabled = false };
     private readonly Button _showResult = new() { IsEnabled = false };
@@ -684,6 +686,9 @@ public sealed partial class MainWindow : Window
         // Buttons.
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        _analyse.Content = _t.T("Analyse and adjust");
+        _analyse.Click += async (_, _) => await StartTaskAsync("analyse");
+        Tip(_t.T("Optional: finds the dialogue in samples of the file, measures the voices and the ambiance, and suggests the settings that suit them. You choose whether to use them, and can then change them. Takes a few minutes, once per file; the export takes as long as before."), _analyse);
         _export.Click += async (_, _) => await StartExportAsync("export");
         Tip(_t.T("Processes the whole file and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per file. It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _stop.Content = _t.T("Stop");
@@ -699,7 +704,7 @@ public sealed partial class MainWindow : Window
         _clean.Content = _t.T("Clean up");
         ToolTipService.SetToolTip(_clean, _t.T("Deletes the work files made for this file (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
         _clean.Click += async (_, _) => await StartTaskAsync("clean");
-        foreach (var element in new FrameworkElement[] { _export, _stop, advanced, _showResult, _clean })
+        foreach (var element in new FrameworkElement[] { _analyse, _export, _stop, advanced, _showResult, _clean })
         {
             leftButtons.Children.Add(WithTip(element));
         }
@@ -1293,6 +1298,8 @@ public sealed partial class MainWindow : Window
         _lockNote.Visibility = Ui.ShownIf(Busy || _settings.Locked);
         var ready = _probe is { FirstUsable: >= 0 } && idle;
         _export.IsEnabled = ready;
+        // Its settings could not be used once those of the film are locked.
+        _analyse.IsEnabled = ready && Tunable;
         _listen.IsEnabled = ready;
         _exportExcerpt.IsEnabled = ready;
         _trackNames.IsEnabled = ready;
@@ -1376,7 +1383,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Starts the engine for <paramref name="command"/> (preview,
+    /// Starts the engine for <paramref name="command"/> (analyse, preview,
     /// export-excerpt, export, clean) on the film and track of the form, with the current
     /// settings.
     /// </summary>
@@ -1454,6 +1461,12 @@ public sealed partial class MainWindow : Window
                 SetStatus(_t.T("Excerpt ready: playing the processed result."));
                 await PlayAsync(preview.Processed);
                 break;
+            case AnalysisReady analysis:
+                SetStatus(_t.T("Analysis finished."));
+                _progress.Value = 100;
+                // Shown once the engine has ended: the settings are then free.
+                _analysis = analysis;
+                break;
             case Done done:
                 if (_runCommand == "export" && !string.IsNullOrEmpty(done.Output))
                 {
@@ -1495,6 +1508,28 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Shows what the analysis found; the user decides whether to use the
+    /// settings it suggests.
+    /// </summary>
+    private async Task ShowAnalysisAsync(AnalysisReady analysis)
+    {
+        var title = _t.T("Analysis of the file");
+        if (analysis.Settings is not { } suggested)
+        {
+            await ShowMessageAsync(title, analysis.Text);
+            return;
+        }
+        if (await ConfirmAsync(title, analysis.Text, _t.T("Use these settings"), _t.T("Keep my settings")) && Tunable)
+        {
+            _settings.Use(suggested);
+            LoadControls();
+            _settings.Save();
+            UpdateButtons();
+            SetStatus(_t.T("Suggested settings in place: listen to an excerpt, then change what you like."));
+        }
+    }
+
     /// <summary>Confirms the clean-up, naming the film of the form.</summary>
     private string CleanedText() => _t.T("The work files of “{film}” have been cleaned up.",
         ("film", Path.GetFileNameWithoutExtension(_film.Text.Trim())));
@@ -1516,6 +1551,14 @@ public sealed partial class MainWindow : Window
         var wholeFilm = _runCommand is "export";
         await CheckLockAsync();
         UpdateButtons();
+        if (_analysis is { } analysis)
+        {
+            _analysis = null;
+            if (!_closing)
+            {
+                await ShowAnalysisAsync(analysis);
+            }
+        }
         // Finished, failed or stopped. Not after each excerpt: the question
         // then comes before their log is lost.
         if (wholeFilm && !_closing)

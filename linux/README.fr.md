@@ -34,7 +34,7 @@ Le modèle est fourni en fp32 et en fp16. En mode automatique (par défaut, *☰
 ## Ligne de commande
 
 ```
-boost-voices --cli FICHIER [--out SORTIE] [--track N] [--ambiance -12] [--raise-quiet 50] [--overlap 4]
+boost-voices --cli FICHIER [--out SORTIE] [--track N] [--auto] [--ambiance -12] [--raise-quiet 50] [--overlap 4]
              [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1]
              [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged]
              [--track-name PISTE=NOM] [--track-language PISTE=CODE]

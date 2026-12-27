@@ -332,8 +332,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "unbekannter Codec: {c}"),
     ("unknown argument: {arg}", "unbekanntes Argument: {arg}"),
     (
-        "usage: boost-voices --cli FILE [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
-        "Verwendung: boost-voices --cli DATEI [--out AUSGABE] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PROZENT] [--lower-loud PROZENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name SPUR=NAME] [--track-language SPUR=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--export-excerpt SEKUNDEN] [--excerpt-length SEKUNDEN] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILE [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--auto] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "Verwendung: boost-voices --cli DATEI [--out AUSGABE] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--auto] [--ambiance dB] [--raise-quiet PROZENT] [--lower-loud PROZENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name SPUR=NAME] [--track-language SPUR=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--export-excerpt SEKUNDEN] [--excerpt-length SEKUNDEN] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "Spur {n} existiert nicht"),
     ("Work folder: {dir}", "Arbeitsordner: {dir}"),
@@ -774,7 +774,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Stimmen getrennt, noch nicht exportiert",
     ),
     ("processing unfinished", "Bearbeitung nicht abgeschlossen"),
-    ("excerpts only", "nur Ausschnitte"),
+    ("excerpts or analysis only", "nur Ausschnitte oder Analyse"),
     ("{film}: {size}, {state}", "{film}: {size}, {state}"),
     ("{n} MB", "{n} MB"),
     ("{n} GB", "{n} GB"),
@@ -1101,5 +1101,70 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "This file is being processed: its work files cannot be cleaned up now.",
         "Diese Datei wird gerade bearbeitet: Ihre Arbeitsdateien können jetzt nicht aufgeräumt werden.",
+    ),
+    ("Analyse and adjust", "Analysieren und einstellen"),
+    (
+        "Optional: finds the dialogue in samples of the file, measures the voices and the ambiance, and suggests the settings that suit them. You choose whether to use them, and can then change them. Takes a few minutes, once per file; the export takes as long as before.",
+        "Optional: findet die Dialoge in Stichproben der Datei, misst Stimmen und Atmosphäre und schlägt passende Einstellungen vor. Sie entscheiden, ob Sie sie übernehmen, und können sie danach ändern. Dauert einige Minuten, einmal pro Datei; der Export dauert so lange wie zuvor.",
+    ),
+    ("Analysis of the file", "Analyse der Datei"),
+    ("Analysis finished.", "Analyse abgeschlossen."),
+    ("Keep my settings", "Meine Einstellungen behalten"),
+    ("Use these settings", "Diese Einstellungen verwenden"),
+    (
+        "Suggested settings in place: listen to an excerpt, then change what you like.",
+        "Vorgeschlagene Einstellungen übernommen: Hören Sie einen Ausschnitt an und ändern Sie dann, was Sie möchten.",
+    ),
+    (
+        "File already analysed: measurements reused.",
+        "Datei bereits analysiert: Messwerte werden wiederverwendet.",
+    ),
+    (
+        "Reading samples of the file",
+        "Stichproben der Datei werden gelesen",
+    ),
+    (
+        "Analysis: {n} samples of 6 seconds, spread over the file.",
+        "Analyse: {n} Stichproben von 6 Sekunden, über die Datei verteilt.",
+    ),
+    (
+        "{speech} of dialogue found in {listened} of samples spread over the file.",
+        "{speech} Dialog in {listened} an Stichproben gefunden, die über die Datei verteilt sind.",
+    ),
+    (
+        "This is too little to choose settings: yours have not been changed.",
+        "Das ist zu wenig, um Einstellungen auszuwählen: Ihre wurden nicht geändert.",
+    ),
+    (
+        "• The voices already stand out well: {n} dB above the ambiance.",
+        "• Die Stimmen heben sich bereits gut ab: {n} dB über der Atmosphäre.",
+    ),
+    (
+        "• The ambiance is rather loud: the voices are only {n} dB above it.",
+        "• Die Atmosphäre ist recht laut: Die Stimmen liegen nur {n} dB darüber.",
+    ),
+    (
+        "• The ambiance partly covers the voices, which are only {n} dB above it.",
+        "• Die Atmosphäre verdeckt die Stimmen teilweise; sie liegen nur {n} dB darüber.",
+    ),
+    (
+        "• The ambiance covers the voices: it is as loud as they are, or louder.",
+        "• Die Atmosphäre verdeckt die Stimmen: Sie ist genauso laut wie sie oder lauter.",
+    ),
+    (
+        "• The quiet lines are {below} dB below the usual level of the voices, the loud ones {above} dB above it.",
+        "• Die leisen Dialogzeilen liegen {below} dB unter dem üblichen Pegel der Stimmen, die lauten {above} dB darüber.",
+    ),
+    (
+        "Your settings already suit this file.",
+        "Ihre Einstellungen passen bereits zu dieser Datei.",
+    ),
+    (
+        "Suggested settings (current value → suggested value):",
+        "Vorgeschlagene Einstellungen (aktueller Wert → vorgeschlagener Wert):",
+    ),
+    (
+        "They aim at clear dialogue in an ordinary, quiet room. It is a starting point: listen to an excerpt, then change what you like. They suit this file only: analyse each file.",
+        "Sie zielen auf klare Dialoge in einem gewöhnlichen, ruhigen Raum ab. Es ist ein Ausgangspunkt: Hören Sie einen Ausschnitt an und ändern Sie dann, was Sie möchten. Sie passen nur zu dieser Datei: Analysieren Sie jede Datei.",
     ),
 ];

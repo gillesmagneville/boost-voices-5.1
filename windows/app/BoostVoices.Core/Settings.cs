@@ -80,10 +80,16 @@ public sealed class Settings(JsonObject values, JsonObject defaults, string? fil
     /// <paramref name="mine"/>, those saved by the user. The Preferences and
     /// the folders are kept (as with_preferences_of in settings.rs).
     /// </summary>
-    public void Reset(bool mine = false)
+    public void Reset(bool mine = false) => Use(mine && UserDefaults is not null ? UserDefaults : Defaults);
+
+    /// <summary>
+    /// Takes <paramref name="values"/> (defaults, or those the analysis
+    /// suggests); the Preferences and the folders are kept.
+    /// </summary>
+    public void Use(JsonObject values)
     {
         var keep = new[] { "language", "theme", "precision", "work_dir", "excerpt_seconds" };
-        var fresh = (JsonObject)(mine && UserDefaults is not null ? UserDefaults : Defaults).DeepClone();
+        var fresh = (JsonObject)values.DeepClone();
         foreach (var name in keep)
         {
             if (Values[name] is { } value)

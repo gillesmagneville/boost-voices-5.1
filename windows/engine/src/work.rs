@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 /// Settings of the last run, in the subfolder of the film.
 const RUN: &str = "run.json";
 const EXPORTED: &str = "export.ok";
+/// What the analysis of the film measured.
+pub const ANALYSIS: &str = "analyse.json";
 /// Locked by the system as long as the film is being processed.
 const IN_USE: &str = "in-use.lock";
 
@@ -95,7 +97,7 @@ pub enum Progress {
     /// Separated by a version up to 1.6, which did not note the export.
     Earlier,
     Unfinished,
-    /// Only excerpts were listened to.
+    /// Only excerpts were listened to, or the film only analysed.
     Excerpts,
 }
 
@@ -124,7 +126,7 @@ impl FilmFiles {
             Progress::Separated => t("voices separated, not exported yet"),
             Progress::Earlier => t("voices separated by an earlier version of the program"),
             Progress::Unfinished => t("processing unfinished"),
-            Progress::Excerpts => t("excerpts only"),
+            Progress::Excerpts => t("excerpts or analysis only"),
         };
         let state = if self.missing {
             tf("{state}, file not found", &[("state", &state)])
@@ -192,7 +194,7 @@ fn film_files(dir: PathBuf) -> Option<FilmFiles> {
         }
     } else if has(RUN) || has("centre_44k.f32") {
         Progress::Unfinished
-    } else if has("extrait") || has("apercu_original.wav") || has(IN_USE) {
+    } else if has("extrait") || has("apercu_original.wav") || has(ANALYSIS) || has(IN_USE) {
         Progress::Excerpts
     } else {
         return None;

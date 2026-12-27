@@ -51,6 +51,16 @@ fn settings_lines(s: &Settings) -> Vec<String> {
         .collect()
 }
 
+/// "Setting: before → after" for each setting that differs.
+pub fn changes(before: &Settings, after: &Settings) -> Vec<String> {
+    rows(before)
+        .into_iter()
+        .zip(rows(after))
+        .filter(|((_, a), (_, b))| a != b)
+        .map(|((name, a), (_, b))| format!("{name} {a} → {b}"))
+        .collect()
+}
+
 /// The name and the value of every setting that touches the result. No `..`
 /// in the pattern: a new setting does not compile until it is dealt with here.
 fn rows(s: &Settings) -> Vec<(&'static str, String)> {
