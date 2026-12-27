@@ -1595,12 +1595,20 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Walisisch",
     ),
     (
-        "Voice levelling:",
-        "Stimmen angleichen:",
+        "Raise the quiet voices:",
+        "Leise Stimmen anheben:",
     ),
     (
-        "Compares each line of dialogue with the usual level of the voices of the film, raises the quiet ones and lowers the loud ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = lines left as they are.",
-        "Vergleicht jede Dialogzeile mit dem üblichen Pegel der Stimmen des Films, hebt die leisen an und senkt die lauten ab. 50 % = die Hälfte des Unterschieds wird ausgeglichen: Ein Flüstern bleibt ein Flüstern, aber Sie verstehen es. 0 % = Dialogzeilen unverändert.",
+        "Lower the loud voices:",
+        "Laute Stimmen absenken:",
+    ),
+    (
+        "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        "Vergleicht jede Dialogzeile mit dem üblichen Pegel der Stimmen des Films und hebt die leisen und geflüsterten an. 50 % = die Hälfte des Unterschieds wird ausgeglichen: Ein Flüstern bleibt ein Flüstern, aber Sie verstehen es. 0 % = leise Zeilen unverändert.",
+    ),
+    (
+        "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
+        "Macht dasselbe mit lauten Zeilen und Schreien: 50 % = die Hälfte des Unterschieds wird ausgeglichen. Der Kompressor („Gleichmäßiger Stimmpegel“) hält sie bereits zurück: Lassen Sie 0 %, wenn Schreie kräftig bleiben sollen.",
     ),
     (
         "Measuring the usual level of the voices on short samples of the film (once per film).",

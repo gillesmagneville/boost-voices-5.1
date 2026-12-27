@@ -323,8 +323,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "codec inconnu : {c}"),
     ("unknown argument: {arg}", "argument inconnu : {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--voice-balance PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
-        "usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--voice-balance POURCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name PISTE=NOM] [--track-language PISTE=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--export-excerpt SECONDES] [--excerpt-length SECONDES] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "usage : boost-voices --cli FILM [--out SORTIE] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet POURCENT] [--lower-loud POURCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name PISTE=NOM] [--track-language PISTE=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDES] [--export-excerpt SECONDES] [--excerpt-length SECONDES] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la piste {n} n'existe pas"),
     ("Work folder: {dir}", "Dossier de travail : {dir}"),
@@ -1024,10 +1024,15 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Ukrainian", "Ukrainien"),
     ("Vietnamese", "Vietnamien"),
     ("Welsh", "Gallois"),
-    ("Voice levelling:", "Équilibre des voix :"),
+    ("Raise the quiet voices:", "Remonter les voix faibles :"),
+    ("Lower the loud voices:", "Baisser les voix fortes :"),
     (
-        "Compares each line of dialogue with the usual level of the voices of the film, raises the quiet ones and lowers the loud ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = lines left as they are.",
-        "Compare chaque réplique au niveau habituel des voix du film, remonte les plus faibles et baisse les plus fortes. 50 % = la moitié de l'écart est retirée : un chuchotement reste un chuchotement, mais vous le comprenez. 0 % = répliques laissées telles quelles.",
+        "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        "Compare chaque réplique au niveau habituel des voix du film et remonte celles qui sont faibles ou chuchotées. 50 % = la moitié de l'écart est retirée : un chuchotement reste un chuchotement, mais vous le comprenez. 0 % = répliques faibles laissées telles quelles.",
+    ),
+    (
+        "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
+        "Fait de même pour les répliques fortes et les cris : 50 % = la moitié de l'écart est retirée. Le compresseur (« Niveau de voix régulier ») les retient déjà : laissez 0 % si vous voulez que les cris restent forts.",
     ),
     (
         "Measuring the usual level of the voices on short samples of the film (once per film).",

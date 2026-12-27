@@ -1595,12 +1595,20 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Galés",
     ),
     (
-        "Voice levelling:",
-        "Equilibrio de las voces:",
+        "Raise the quiet voices:",
+        "Subir las voces débiles:",
     ),
     (
-        "Compares each line of dialogue with the usual level of the voices of the film, raises the quiet ones and lowers the loud ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = lines left as they are.",
-        "Compara cada frase con el nivel habitual de las voces de la película, sube las más débiles y baja las más fuertes. 50 % = se quita la mitad de la diferencia: un susurro sigue siendo un susurro, pero usted lo entiende. 0 % = frases sin cambios.",
+        "Lower the loud voices:",
+        "Bajar las voces fuertes:",
+    ),
+    (
+        "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        "Compara cada frase con el nivel habitual de las voces de la película y sube las débiles o susurradas. 50 % = se quita la mitad de la diferencia: un susurro sigue siendo un susurro, pero usted lo entiende. 0 % = frases débiles sin cambios.",
+    ),
+    (
+        "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
+        "Hace lo mismo con las frases fuertes y los gritos: 50 % = se quita la mitad de la diferencia. El compresor («Nivel de voz uniforme») ya los retiene: deje 0 % si quiere que los gritos sigan siendo fuertes.",
     ),
     (
         "Measuring the usual level of the voices on short samples of the film (once per film).",

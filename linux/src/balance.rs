@@ -1,5 +1,5 @@
 //! Voice levelling: measures each line of dialogue on the separated voice,
-//! raises the quiet ones and lowers the loud ones by a share of their distance
+//! raises the quiet ones and lowers the loud ones by shares of their distance
 //! to the usual level of the dialogue. The gain is constant during a line and
 //! glides between two lines, unlike that of a compressor, which follows every
 //! syllable.
@@ -198,14 +198,34 @@ pub fn usual_level(lines: &[Line]) -> Option<f32> {
         .map(|l| l.level)
 }
 
-/// Gain (dB) of a line, for `share` % of its distance to the usual level.
-pub fn gain(line: &Line, usual: f32, share: f32) -> f32 {
-    ((usual - line.level) * share.clamp(0.0, 100.0) / 100.0).clamp(-MAX_LOWER, MAX_RAISE)
+/// Shares (%) of the distance to the usual level that are taken away. Two of
+/// them, because the compressor that follows already holds the shouts back.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shares {
+    pub raise_quiet: f32,
+    pub lower_loud: f32,
+}
+
+impl Shares {
+    pub fn any(self) -> bool {
+        self.raise_quiet > 0.0 || self.lower_loud > 0.0
+    }
+}
+
+/// Gain (dB) of a line.
+pub fn gain(line: &Line, usual: f32, shares: Shares) -> f32 {
+    let below = usual - line.level;
+    let share = if below > 0.0 {
+        shares.raise_quiet
+    } else {
+        shares.lower_loud
+    };
+    (below * share.clamp(0.0, 100.0) / 100.0).clamp(-MAX_LOWER, MAX_RAISE)
 }
 
 /// Loudness of all the lines together, once levelled. None without a line.
-pub fn loudness(lines: &[Line], usual: f32, share: f32) -> Option<f32> {
-    let level = |l: &Line| l.level + gain(l, usual, share);
+pub fn loudness(lines: &[Line], usual: f32, shares: Shares) -> Option<f32> {
+    let level = |l: &Line| l.level + gain(l, usual, shares);
     let over = |limit: f32| {
         let (mut time, mut power) = (0.0, 0.0);
         for l in lines.iter().filter(|l| level(l) > limit) {
@@ -218,11 +238,11 @@ pub fn loudness(lines: &[Line], usual: f32, share: f32) -> Option<f32> {
 }
 
 /// The gain over `duration` seconds: raw f32 factors at GAIN_SR.
-pub fn curve(lines: &[Line], usual: f32, share: f32, duration: f64) -> Vec<f32> {
+pub fn curve(lines: &[Line], usual: f32, shares: Shares, duration: f64) -> Vec<f32> {
     // (time, dB) points, joined by straight lines.
     let mut points: Vec<(f64, f32)> = Vec::new();
     for (i, l) in lines.iter().enumerate() {
-        let g = gain(l, usual, share);
+        let g = gain(l, usual, shares);
         let from = match i.checked_sub(1).map(|p| lines[p].end) {
             Some(end) if l.start - end < LONG_SILENCE => {
                 // From one line to the next, over the pause between them.
@@ -273,6 +293,13 @@ pub fn curve(lines: &[Line], usual: f32, share: f32, duration: f64) -> Vec<f32> 
 mod tests {
     use super::*;
 
+    fn both(share: f32) -> Shares {
+        Shares {
+            raise_quiet: share,
+            lower_loud: share,
+        }
+    }
+
     /// Steps of speech or silence: (seconds, level in LUFS).
     fn steps(parts: &[(f64, f32)]) -> Vec<f64> {
         let power = |l: f32| 10f64.powf((l as f64 + 0.691) / 10.0);
@@ -304,13 +331,24 @@ mod tests {
         assert_eq!(lines.len(), 5, "{lines:?}");
         let usual = usual_level(&lines).unwrap();
         assert!((usual + 25.0).abs() < 0.1);
-        let c = curve(&lines, usual, 50.0, 18.4);
+        let c = curve(&lines, usual, both(50.0), 18.4);
         assert!(gain_at(&c, 2.0).abs() < 0.1);
         assert!((gain_at(&c, 5.6) - 7.5).abs() < 0.1);
         assert!((gain_at(&c, 12.8) + 5.0).abs() < 0.1);
+        // The quiet lines alone: the shout keeps its level.
+        let quiet = Shares {
+            raise_quiet: 50.0,
+            lower_loud: 0.0,
+        };
+        assert!((gain(&lines[1], usual, quiet) - 7.5).abs() < 0.1);
+        assert_eq!(gain(&lines[3], usual, quiet), 0.0);
         // Never more than the limit, and nothing at 0 %.
-        assert_eq!(gain(&lines[1], usual, 100.0), MAX_RAISE);
-        assert!(curve(&lines, usual, 0.0, 18.4).iter().all(|&g| g == 1.0));
+        assert_eq!(gain(&lines[1], usual, both(100.0)), MAX_RAISE);
+        assert!(
+            curve(&lines, usual, both(0.0), 18.4)
+                .iter()
+                .all(|&g| g == 1.0)
+        );
         // The gain glides: no jump from one point to the next.
         assert!(
             c.windows(2)
@@ -333,7 +371,7 @@ mod tests {
             (3.0, -90.0),
         ]));
         assert_eq!(lines.len(), 2, "{lines:?}");
-        let c = curve(&lines, -25.0, 50.0, 16.9);
+        let c = curve(&lines, -25.0, both(50.0), 16.9);
         // Back to the original level in the long silence, then up again
         // before the first word of the whisper.
         assert_eq!(gain_at(&c, 9.0), 0.0);
@@ -351,8 +389,8 @@ mod tests {
     #[test]
     fn too_little_speech_gives_no_level() {
         assert_eq!(usual_level(&lines(&steps(&[(3.0, -25.0)]))), None);
-        assert_eq!(loudness(&[], -25.0, 50.0), None);
-        assert!(curve(&[], -25.0, 50.0, 1.0).iter().all(|&g| g == 1.0));
+        assert_eq!(loudness(&[], -25.0, both(50.0)), None);
+        assert!(curve(&[], -25.0, both(50.0), 1.0).iter().all(|&g| g == 1.0));
     }
 
     #[test]

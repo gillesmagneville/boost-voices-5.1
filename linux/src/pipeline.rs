@@ -473,8 +473,8 @@ struct VoiceLevel {
 
 /// Finds the lines of dialogue of `src` and writes the gain that levels them.
 fn level_voices(job: &Job, src: &Source, progress: &Progress) -> Result<VoiceLevel> {
-    let share = job.settings.balance;
-    if !src.excerpt && share <= 0.0 {
+    let shares = job.settings.shares();
+    if !src.excerpt && !shares.any() {
         return Ok(VoiceLevel {
             usual: None,
             above_film: 0.0,
@@ -493,22 +493,22 @@ fn level_voices(job: &Job, src: &Source, progress: &Progress) -> Result<VoiceLev
     let usual = film_usual.or_else(|| balance::usual_level(&lines));
     let above_film = film_usual
         .and_then(|u| {
-            let here = balance::loudness(&lines, u, share)?;
-            Some((here - balance::loudness(&film, u, share)?) as f64)
+            let here = balance::loudness(&lines, u, shares)?;
+            Some((here - balance::loudness(&film, u, shares)?) as f64)
         })
         .unwrap_or(0.0);
-    if share > 0.0 {
+    if shares.any() {
         // Without a usual level, a gain of 1 everywhere.
         let (used, level) = match usual {
             Some(u) => (&lines[..], u),
             None => (&[][..], 0.0),
         };
-        let curve = balance::curve(used, level, share, src.duration);
+        let curve = balance::curve(used, level, shares, src.duration);
         let bytes: Vec<u8> = curve.iter().flat_map(|g| g.to_le_bytes()).collect();
         fs::write(src.gain_file(), bytes)?;
         let gains: Vec<f32> = used
             .iter()
-            .map(|l| balance::gain(l, level, share))
+            .map(|l| balance::gain(l, level, shares))
             .collect();
         let max = gains.iter().copied().fold(0.0, f32::max);
         let min = gains.iter().copied().fold(0.0, f32::min);
@@ -860,7 +860,7 @@ fn centre_inputs(set: &Settings, sr: u32, control: bool) -> String {
     let split = if control { ",asplit=2[v][vc]" } else { "[v]" };
     // The gain that levels the lines, on the voice alone: the ambiance put
     // back into the Centre must not rise and fall with it.
-    let level = if set.balance > 0.0 {
+    let level = if set.shares().any() {
         format!("[raw];[2:a]aresample={sr},{fmt}[gain];[raw][gain]amultiply,{fmt}")
     } else {
         String::new()
@@ -950,8 +950,8 @@ fn centre_gains(
         set.comp_release_ms,
         set.loudness2_lufs
     );
-    if set.balance > 0.0 {
-        key += &format!("|{}|{:?}", set.balance, level.usual);
+    if set.shares().any() {
+        key += &format!("|{:?}|{:?}", set.shares(), level.usual);
     }
     if src.excerpt {
         key += &format!("|{:.2}", level.above_film);
@@ -970,7 +970,7 @@ fn centre_gains(
     }
     let dur = src.duration;
     let measure = |stage: u8, gains: (f64, f64), label: &str| -> Result<f64> {
-        let mut args = raw_inputs(src, set.balance > 0.0, None);
+        let mut args = raw_inputs(src, set.shares().any(), None);
         args.extend([
             s("-filter_complex"),
             format!(
@@ -1043,7 +1043,7 @@ fn render_centre(
 ) -> Result<()> {
     let level = level_voices(job, src, progress)?;
     let gains = centre_gains(job, src, &level, progress)?;
-    let mut args = raw_inputs(src, job.settings.balance > 0.0, src.local(range));
+    let mut args = raw_inputs(src, job.settings.shares().any(), src.local(range));
     args.extend([
         s("-filter_complex"),
         centre_graph_with_control(&centre_settings(job), job.sr(), gains),

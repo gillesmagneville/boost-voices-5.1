@@ -123,7 +123,8 @@ struct W {
     ambiance: gtk::Scale,
     eq: gtk::CheckButton,
     eq_strength: gtk::Scale,
-    balance: gtk::Scale,
+    raise_quiet: gtk::Scale,
+    lower_loud: gtk::Scale,
     voice: gtk::CheckButton,
     duck: gtk::CheckButton,
     duck_db: gtk::Scale,
@@ -568,39 +569,50 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     eq_strength.set_format_value_func(|_, v| format!("{v:.0} %"));
     eq_strength.set_tooltip_text(Some(eq_tip));
     left.attach(&eq_strength, 1, 2, 1, 1);
-    let balance = db_scale(0.0, 100.0, 5.0, s.balance as f64, "%");
-    balance.set_format_value_func(|_, v| format!("{v:.0} %"));
+    let raise_quiet = db_scale(0.0, 100.0, 5.0, s.raise_quiet as f64, "%");
+    raise_quiet.set_format_value_func(|_, v| format!("{v:.0} %"));
     row(
         &left,
         3,
-        t("Voice levelling:"),
-        &balance,
+        t("Raise the quiet voices:"),
+        &raise_quiet,
         t(
-            "Compares each line of dialogue with the usual level of the voices of the film, raises the quiet ones and lowers the loud ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = lines left as they are.",
+            "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        ),
+    );
+    let lower_loud = db_scale(0.0, 100.0, 5.0, s.lower_loud as f64, "%");
+    lower_loud.set_format_value_func(|_, v| format!("{v:.0} %"));
+    row(
+        &left,
+        4,
+        t("Lower the loud voices:"),
+        &lower_loud,
+        t(
+            "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
         ),
     );
     let voice =
         gtk::CheckButton::with_label(t("Even voice level (normalisation, compressor, limiter)"));
     voice.set_active(s.voice_processing);
     voice.set_tooltip_text(Some(t("Brings the voice to an even loudness (normalisation, compressor, limiter): quiet lines are raised, loud ones held back.")));
-    left.attach(&voice, 0, 4, 2, 1);
+    left.attach(&voice, 0, 5, 2, 1);
     left.attach(
         &title(t(
             "Lower the ambiance while people speak (fronts and rears)",
         )),
         0,
-        5,
+        6,
         2,
         1,
     );
     let duck = gtk::CheckButton::with_label(t("Enable ducking"));
     duck.set_active(s.duck_enabled);
     duck.set_tooltip_text(Some(t("Lowers the music and effects of the other channels (fronts and rears) while someone speaks, so that the voice stands out.")));
-    left.attach(&duck, 0, 6, 2, 1);
+    left.attach(&duck, 0, 7, 2, 1);
     let duck_db = db_scale(-30.0, 0.0, 0.5, s.duck_db as f64, "dB");
     row(
         &left,
-        7,
+        8,
         t("Reduction during dialogue:"),
         &duck_db,
         t("How much the fronts and rears are lowered during the dialogue. 0 dB = no lowering."),
@@ -608,7 +620,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let duck_thr = db_scale(-60.0, -10.0, 1.0, s.duck_threshold_db as f64, "dB");
     row(
         &left,
-        8,
+        9,
         t("Voice detection threshold:"),
         &duck_thr,
         t(
@@ -623,7 +635,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     let defaults_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
     defaults_row.append(&save_defaults);
     defaults_row.append(&reset);
-    left.attach(&defaults_row, 0, 9, 2, 1);
+    left.attach(&defaults_row, 0, 10, 2, 1);
     // column 2: final levels
     let right = gtk::Grid::builder()
         .row_spacing(6)
@@ -994,7 +1006,8 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         ambiance.clone().upcast(),
         eq.clone().upcast(),
         eq_strength.clone().upcast(),
-        balance.clone().upcast(),
+        raise_quiet.clone().upcast(),
+        lower_loud.clone().upcast(),
         voice.clone().upcast(),
         duck.clone().upcast(),
         duck_db.clone().upcast(),
@@ -1020,7 +1033,8 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         ambiance,
         eq,
         eq_strength,
-        balance,
+        raise_quiet,
+        lower_loud,
         voice,
         duck,
         duck_db,
@@ -1652,7 +1666,8 @@ fn read_settings(a: &App) {
     s.ambiance_db = w.ambiance.value() as f32;
     s.eq_enabled = w.eq.is_active();
     s.eq_strength = w.eq_strength.value() as f32;
-    s.balance = w.balance.value() as f32;
+    s.raise_quiet = w.raise_quiet.value() as f32;
+    s.lower_loud = w.lower_loud.value() as f32;
     s.voice_processing = w.voice.is_active();
     s.duck_enabled = w.duck.is_active();
     s.duck_db = w.duck_db.value() as f32;
@@ -1716,7 +1731,8 @@ fn load_settings_into_widgets(a: &App, s: &Settings) {
     w.ambiance.set_value(s.ambiance_db as f64);
     w.eq.set_active(s.eq_enabled);
     w.eq_strength.set_value(s.eq_strength as f64);
-    w.balance.set_value(s.balance as f64);
+    w.raise_quiet.set_value(s.raise_quiet as f64);
+    w.lower_loud.set_value(s.lower_loud as f64);
     w.voice.set_active(s.voice_processing);
     w.duck.set_active(s.duck_enabled);
     w.duck_db.set_value(s.duck_db as f64);

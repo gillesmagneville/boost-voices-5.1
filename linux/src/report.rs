@@ -61,7 +61,8 @@ fn rows(s: &Settings) -> Vec<(&'static str, String)> {
         eq_enabled,
         eq_points,
         eq_strength,
-        balance,
+        raise_quiet,
+        lower_loud,
         voice_processing,
         loudness1_lufs,
         comp_threshold_db,
@@ -123,7 +124,8 @@ fn rows(s: &Settings) -> Vec<(&'static str, String)> {
                 yes(eq_enabled)
             }
         }),
-        (t("Voice levelling:"), format!("{balance} %")),
+        (t("Raise the quiet voices:"), format!("{raise_quiet} %")),
+        (t("Lower the loud voices:"), format!("{lower_loud} %")),
         (t("Even voice level:"), yes(voice_processing)),
         (
             t("Voice loudness before compression:"),

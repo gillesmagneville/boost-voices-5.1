@@ -10,7 +10,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Added
 
-- **Voice levelling**: a new setting raises the quiet or whispered lines and lowers the loud ones, line by line, by the share you choose (0 to 100 %, at most 10 dB). Some difference is left between them, so that the dialogue does not become uniform. It is at 0 % by default: the sound of your films does not change until you choose otherwise. On the Linux command line: `--voice-balance`.
+- **Quiet and loud voices**: two new settings work line by line. “Raise the quiet voices” brings the quiet or whispered lines closer to the others, “Lower the loud voices” does the same for shouts, each by the share you choose (0 to 100 %, at most 10 dB). Some difference is left between the lines, so that the dialogue does not become uniform. Both are at 0 % by default: the levels of your films do not change until you choose otherwise. On the Linux command line: `--raise-quiet` and `--lower-loud`.
 - **All the work files can be cleaned up at any time**: ☰ › “Work files…” lists every film that still has some, including those of earlier versions and of films moved or deleted, and cleans up the ticked films or all of them, after a confirmation. A film being processed cannot be cleaned up. When the work folder has been changed, the original one is listed too, also when closing.
 
 ### Changed
