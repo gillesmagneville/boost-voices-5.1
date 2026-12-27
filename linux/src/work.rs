@@ -5,9 +5,9 @@
 
 use crate::i18n::{language, t, tf};
 use crate::pipeline::Job;
-use crate::settings::Settings;
+use crate::settings::{Settings, default_work_dir};
 use crate::tracks::Edit;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 /// Settings of the last run, in the subfolder of the film.
 const RUN: &str = "run.json";
 const EXPORTED: &str = "export.ok";
+/// Locked by the system as long as the film is being processed.
+const IN_USE: &str = "in-use.lock";
 
 #[derive(Serialize, Deserialize)]
 struct Run {
@@ -36,6 +38,22 @@ pub fn remember(job: &Job) -> Result<()> {
     };
     fs::write(dir.join(RUN), serde_json::to_vec_pretty(&run)?)
         .with_context(|| tf("cannot create {dir}", &[("dir", &dir.join(RUN).display())]))
+}
+
+/// Marks the film as being processed until the result is dropped (or the
+/// program stops, whatever the reason): its files are not cleaned up, not even
+/// by another window of the program.
+pub fn hold(job: &Job) -> Option<fs::File> {
+    let dir = job.work_dir();
+    fs::create_dir_all(&dir).ok()?;
+    let file = fs::File::create(dir.join(IN_USE)).ok()?;
+    file.try_lock().ok()?;
+    Some(file)
+}
+
+pub fn in_use(dir: &Path) -> bool {
+    fs::File::open(dir.join(IN_USE))
+        .is_ok_and(|f| matches!(f.try_lock(), Err(fs::TryLockError::WouldBlock)))
 }
 
 fn run(dir: &Path) -> Option<Run> {
@@ -74,6 +92,8 @@ pub fn exported(job: &Job) {
 pub enum Progress {
     Exported,
     Separated,
+    /// Separated by a version up to 1.6, which did not note the export.
+    Earlier,
     Unfinished,
     /// Only excerpts were listened to.
     Excerpts,
@@ -86,20 +106,30 @@ pub struct FilmFiles {
     pub name: String,
     pub bytes: u64,
     pub progress: Progress,
+    pub in_use: bool,
+    /// The film was moved or deleted, or its disk is not there.
+    pub missing: bool,
 }
 
 impl FilmFiles {
     /// Nothing is left to do with these files: offered for the clean-up.
     pub fn finished(&self) -> bool {
-        matches!(self.progress, Progress::Exported | Progress::Excerpts)
+        !self.in_use && matches!(self.progress, Progress::Exported | Progress::Excerpts)
     }
     /// "Film: 4.8 GB, exported"
     pub fn describe(&self) -> String {
         let state = match self.progress {
             Progress::Exported => t("exported"),
+            _ if self.in_use => t("being processed: cannot be cleaned up now"),
             Progress::Separated => t("voices separated, not exported yet"),
+            Progress::Earlier => t("voices separated by an earlier version of the program"),
             Progress::Unfinished => t("processing unfinished"),
             Progress::Excerpts => t("excerpts only"),
+        };
+        let state = if self.missing {
+            tf("{state}, film not found", &[("state", &state)])
+        } else {
+            state.to_string()
         };
         tf(
             "{film}: {size}, {state}",
@@ -151,51 +181,85 @@ fn film_files(dir: PathBuf) -> Option<FilmFiles> {
         return None;
     }
     let has = |f: &str| dir.join(f).exists();
+    let run = run(&dir);
     let progress = if has(EXPORTED) {
         Progress::Exported
     } else if has("separation.ok") {
-        Progress::Separated
+        if run.is_some() {
+            Progress::Separated
+        } else {
+            Progress::Earlier
+        }
     } else if has(RUN) || has("centre_44k.f32") {
         Progress::Unfinished
-    } else if has("extrait") || has("apercu_original.wav") {
+    } else if has("extrait") || has("apercu_original.wav") || has(IN_USE) {
         Progress::Excerpts
     } else {
         return None;
     };
-    let name = run(&dir)
+    let name = run
+        .as_ref()
         .and_then(|r| Some(r.film.file_stem()?.to_string_lossy().to_string()))
         .unwrap_or_else(|| stem.to_string());
     Some(FilmFiles {
         bytes: size(&dir),
+        in_use: in_use(&dir),
+        missing: run.is_some_and(|r| !r.film.exists()),
         name,
         progress,
         dir,
     })
 }
 
-/// The films that still have files in the work folder `root`.
-pub fn list(root: &Path) -> Vec<FilmFiles> {
-    let mut films: Vec<FilmFiles> = fs::read_dir(root)
-        .map(|entries| {
-            entries
-                .flatten()
-                .filter_map(|e| film_files(e.path()))
-                .collect()
-        })
-        .unwrap_or_default();
+/// Where work files may be: the folder in use, and the original one, which
+/// may still hold some once another is chosen.
+pub fn folders(settings: &Settings) -> Vec<PathBuf> {
+    let mut v = vec![settings.work_dir.clone(), default_work_dir()];
+    // The same one can be written in two ways.
+    v.dedup_by_key(|d| d.canonicalize().unwrap_or_else(|_| d.clone()));
+    v
+}
+
+/// The films that still have files in the work folders `roots`.
+pub fn list(roots: &[PathBuf]) -> Vec<FilmFiles> {
+    let mut films: Vec<FilmFiles> = roots
+        .iter()
+        .filter_map(|root| fs::read_dir(root).ok())
+        .flat_map(|entries| entries.flatten())
+        .filter_map(|e| film_files(e.path()))
+        .collect();
     films.sort_by(|a, b| a.name.cmp(&b.name));
     films
 }
 
-/// Deletes the work files of the films of `root` whose folder is in `dirs`.
-pub fn clean(root: &Path, dirs: &[PathBuf]) -> Result<()> {
-    for film in list(root) {
-        if dirs.contains(&film.dir) {
-            fs::remove_dir_all(&film.dir)
-                .with_context(|| film.dir.to_string_lossy().to_string())?;
-        }
+/// The space taken by the files of all these films.
+pub fn total(films: &[FilmFiles]) -> String {
+    size_text(films.iter().map(|f| f.bytes).sum())
+}
+
+/// Deletes the work files of one film, unless it is being processed.
+pub fn clean_film(dir: &Path) -> Result<()> {
+    if in_use(dir) {
+        bail!(t(
+            "This film is being processed: its work files cannot be cleaned up now."
+        ));
+    }
+    if dir.exists() {
+        fs::remove_dir_all(dir).with_context(|| dir.to_string_lossy().to_string())?;
     }
     Ok(())
+}
+
+/// Deletes the work files of the films of `roots` whose folder is in `dirs`.
+/// One that cannot be deleted does not keep the others.
+pub fn clean(roots: &[PathBuf], dirs: &[PathBuf]) -> Result<()> {
+    let mut result = Ok(());
+    for film in list(roots) {
+        if dirs.contains(&film.dir) {
+            result = result.and(clean_film(&film.dir));
+        }
+    }
+    result
 }
 
 #[cfg(test)]
@@ -236,7 +300,8 @@ mod tests {
         };
         fs::write(c.join(RUN), serde_json::to_vec(&run).unwrap()).unwrap();
 
-        let films = list(&root);
+        let roots = [root.clone(), root.join("not there")];
+        let films = list(&roots);
         let states: Vec<_> = films
             .iter()
             .map(|f| (f.name.as_str(), f.progress, f.finished()))
@@ -245,11 +310,12 @@ mod tests {
             states,
             [
                 ("Alpha", Progress::Exported, true),
-                ("Beta", Progress::Separated, false),
+                ("Beta", Progress::Earlier, false),
                 ("Gamma, the film", Progress::Unfinished, false),
             ]
         );
         assert_eq!(films[0].bytes, 20);
+        assert!(films[2].missing && !films[0].missing);
         let current = Settings {
             duck_db: -1.0,
             theme: "dark".into(),
@@ -265,7 +331,17 @@ mod tests {
         assert!(track_edits(&a).is_empty());
         assert!(remembered(&a, &current).is_none() && separated(&a) && !separated(&c));
 
-        clean(&root, &[a.clone(), photos.clone(), other.clone()]).unwrap();
+        // A film being processed is kept, and does not keep the others.
+        let held = fs::File::create(a.join(IN_USE)).unwrap();
+        held.lock().unwrap();
+        let films = list(&roots);
+        assert!(films[0].in_use && !films[0].finished());
+        assert!(clean(&roots, &[a.clone(), b.clone()]).is_err());
+        assert!(a.exists() && !b.exists());
+        drop(held);
+        make("Beta 1123456789abcdef", &["separation.ok"]);
+
+        clean(&roots, &[a.clone(), photos.clone(), other.clone()]).unwrap();
         assert!(!a.exists() && b.exists() && c.exists() && photos.exists() && other.exists());
         fs::remove_dir_all(&root).unwrap();
     }

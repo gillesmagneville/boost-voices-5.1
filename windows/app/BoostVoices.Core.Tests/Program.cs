@@ -50,8 +50,8 @@ Check("forced subtitles", subtitles is { ForcedSubtitles: true, SubtitlesNote: "
 
 var locked = EngineEvent.Parse("{\"event\":\"probe\",\"tracks\":[{\"index\":0,\"locked_settings\":{\"duck_db\":-7.0}},{\"index\":1,\"locked_settings\":null}]}") as Probed;
 Check("locked settings", locked?.Tracks[0].LockedSettings?["duck_db"]?.GetValue<double>() == -7 && locked.Tracks[1].LockedSettings is null);
-var left = EngineEvent.Parse("{\"event\":\"work_files\",\"films\":[{\"dir\":\"d\",\"description\":\"Film: 5 GB\",\"finished\":true}]}") as WorkFiles;
-Check("work files", left?.Films is [{ Folder: "d", Description: "Film: 5 GB", Finished: true }]);
+var left = EngineEvent.Parse("{\"event\":\"work_files\",\"films\":[{\"dir\":\"d\",\"description\":\"Film: 5 GB\",\"finished\":true},{\"dir\":\"e\",\"in_use\":true}],\"total\":\"5 GB\"}") as WorkFiles;
+Check("work files", left is { Total: "5 GB", Films: [{ Folder: "d", Description: "Film: 5 GB", Finished: true, InUse: false }, { Folder: "e", Finished: false, InUse: true }] });
 
 var named = EngineEvent.Parse("{\"event\":\"tracks\",\"editable\":true,\"note\":\"\",\"languages\":[{\"code\":\"und\",\"label\":\"Not specified\"}],\"tracks\":[{\"kind\":\"audio\",\"index\":1,\"label\":\"Track\",\"name\":\"VO\",\"language\":\"eng\",\"original_name\":\"\",\"original_language\":\"eng\",\"kept\":true}]}") as TrackNames;
 Check("tracks", named is { Editable: true, Note: "", Languages: [("und", "Not specified")], Tracks: [{ Kind: "audio", Index: 1, Name: "VO", OriginalName: "", Kept: true }] });

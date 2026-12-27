@@ -207,16 +207,10 @@ public sealed partial class MainWindow
         {
             return [];
         }
-        var list = new StackPanel { Spacing = 4, Padding = new Thickness(0, 0, 16, 0) };
-        var boxes = films.Select(film => new CheckBox
-        {
-            Content = new TextBlock { Text = film.Description, TextWrapping = TextWrapping.Wrap },
-            IsChecked = film.Finished,
-            Tag = film.Folder,
-        }).ToList();
+        var (list, boxes) = FilmList(films);
         var panel = new StackPanel { Spacing = 12 };
         panel.Children.Add(Ui.Text(_t.T("The work folder still holds the files of these films. Tick those to clean up before quitting.")));
-        panel.Children.Add(new ScrollViewer { Content = list, MaxHeight = 260 });
+        panel.Children.Add(list);
         panel.Children.Add(Ui.Text(_t.T("After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.")));
         var dialog = new ContentDialog
         {
@@ -231,22 +225,96 @@ public sealed partial class MainWindow
         };
         // Room for the three buttons in every language.
         dialog.Resources["ContentDialogMaxWidth"] = 760.0;
-        void Update() => dialog.IsPrimaryButtonEnabled = boxes.Any(box => box.IsChecked == true);
-        foreach (var box in boxes)
-        {
-            AutomationProperties.SetName(box, ((TextBlock)box.Content).Text);
-            box.Checked += (_, _) => Update();
-            box.Unchecked += (_, _) => Update();
-            list.Children.Add(box);
-        }
-        Update();
+        NeedsATick(dialog, boxes);
         _dialogOpen = true;
         try
         {
             return await dialog.ShowAsync() switch
             {
-                ContentDialogResult.Primary => boxes.Where(box => box.IsChecked == true).Select(box => (string)box.Tag).ToList(),
+                ContentDialogResult.Primary => Ticked(boxes),
                 ContentDialogResult.Secondary => [],
+                _ => null,
+            };
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    /// <summary>
+    /// A box to tick for each film that has work files, already ticked for
+    /// those that need them no more, and greyed out for one being processed.
+    /// </summary>
+    private static (ScrollViewer List, List<CheckBox> Boxes) FilmList(IReadOnlyList<FilmFiles> films)
+    {
+        var list = new StackPanel { Spacing = 4, Padding = new Thickness(0, 0, 16, 0) };
+        var boxes = new List<CheckBox>();
+        foreach (var film in films)
+        {
+            var box = new CheckBox
+            {
+                Content = new TextBlock { Text = film.Description, TextWrapping = TextWrapping.Wrap },
+                IsChecked = film.Finished,
+                IsEnabled = !film.InUse,
+                Tag = film.Folder,
+            };
+            AutomationProperties.SetName(box, film.Description);
+            boxes.Add(box);
+            list.Children.Add(box);
+        }
+        return (new ScrollViewer { Content = list, MaxHeight = 260 }, boxes);
+    }
+
+    private static List<string> Ticked(IEnumerable<CheckBox> boxes) =>
+        boxes.Where(box => box.IsChecked == true).Select(box => (string)box.Tag).ToList();
+
+    /// <summary>The first button of the dialog can be used while at least one box is ticked.</summary>
+    private static void NeedsATick(ContentDialog dialog, List<CheckBox> boxes)
+    {
+        void Update() => dialog.IsPrimaryButtonEnabled = Ticked(boxes).Count > 0;
+        foreach (var box in boxes)
+        {
+            box.Checked += (_, _) => Update();
+            box.Unchecked += (_, _) => Update();
+        }
+        Update();
+    }
+
+    /// <summary>The folders of the work files to clean up, all of them or those of the ticked films; null when closed.</summary>
+    private async Task<(bool All, IReadOnlyList<string> Folders)?> ChooseWorkFilesAsync(WorkFiles files)
+    {
+        if (_dialogOpen || Content?.XamlRoot is null)
+        {
+            return null;
+        }
+        var (list, boxes) = FilmList(files.Films);
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(Ui.Text(_t.T("The work files take {size} in all. Tick the films whose files you no longer need.", ("size", files.Total))));
+        panel.Children.Add(list);
+        panel.Children.Add(Ui.Text(_t.T("After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.")));
+        var cleanable = files.Films.Where(film => !film.InUse).Select(film => film.Folder).ToList();
+        var dialog = new ContentDialog
+        {
+            RequestedTheme = CurrentTheme,
+            XamlRoot = Content.XamlRoot,
+            Title = _t.T("Work files"),
+            Content = panel,
+            PrimaryButtonText = _t.T("Clean up the ticked films"),
+            SecondaryButtonText = _t.T("Clean up all"),
+            IsSecondaryButtonEnabled = cleanable.Count > 0,
+            CloseButtonText = _t.T("Close"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        dialog.Resources["ContentDialogMaxWidth"] = 760.0;
+        NeedsATick(dialog, boxes);
+        _dialogOpen = true;
+        try
+        {
+            return await dialog.ShowAsync() switch
+            {
+                ContentDialogResult.Primary => (false, Ticked(boxes)),
+                ContentDialogResult.Secondary => (true, cleanable),
                 _ => null,
             };
         }

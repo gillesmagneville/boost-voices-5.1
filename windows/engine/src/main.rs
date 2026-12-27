@@ -428,6 +428,7 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
         // A quick listen separates only its excerpt when the whole film is
         // not separated yet (see `pipeline::preview`).
         let full = command == "export";
+        let _in_use = work::hold(&job);
         let action = match command.as_str() {
             "preview" => t("Listen to the excerpt"),
             "export-excerpt" => t("Export the excerpt"),
@@ -482,22 +483,24 @@ fn clean(o: &Options) -> Result<()> {
 }
 
 /// The films that still have files in the work folder, for the window to
-/// offer their clean-up when it closes.
+/// offer their clean-up, when it closes or at any time.
 fn work_files() -> Result<()> {
-    let films = work::list(&load_settings(None)?.work_dir);
+    let films = work::list(&work::folders(&load_settings(None)?));
     events::emit(json!({
         "event": "work_files",
+        "total": work::total(&films),
         "films": films.iter().map(|f| json!({
             "dir": f.dir,
             "description": f.describe(),
             "finished": f.finished(),
+            "in_use": f.in_use,
         })).collect::<Vec<_>>(),
     }));
     Ok(())
 }
 
 fn clean_work_files(o: &Options) -> Result<()> {
-    work::clean(&load_settings(None)?.work_dir, &o.dirs)?;
+    work::clean(&work::folders(&load_settings(None)?), &o.dirs)?;
     events::emit(json!({"event": "done"}));
     Ok(())
 }
