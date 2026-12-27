@@ -35,7 +35,8 @@ la main dans Audacity (macros `Voix-1-export-centre`,
 1. le canal **Centre** est extrait et rééchantillonné à 44,1 kHz ;
 2. le modèle **Bandit Plus** (séparation de sources pour le cinéma : voix /
    musique / effets) isole la voix ; musique + effets forment « l'ambiance » ;
-3. la **voix** passe par l'égaliseur de clarté (intensité réglable), une
+3. la **voix** passe par l'égaliseur de clarté (intensité réglable),
+   l'équilibre de ses répliques faibles et fortes (`balance.rs`, désactivé par défaut), une
    première normalisation de sonie, un compresseur, une seconde
    normalisation et un limiteur ; l'ambiance est remélangée à −12 dB
    (réglable) ;
@@ -173,6 +174,10 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | **Précision du modèle choisie par un test de vitesse** sur chaque carte graphique (fp32, fp16, fp16 avec GRU en fp32), mémorisée dans `speed-test.txt` | Le fp16 est bien plus rapide sur les cartes récentes, mais son calcul est très lent sur les cartes Pascal (GTX 10xx) ; seule une mesure sur la machine le dit. Même son (écart inférieur à −60 dB) |
 | **Le modèle fourni avec le programme est toujours utilisé** ; son chemin n'est pas enregistré dans les réglages | Jusqu'à la 1.6, un chemin enregistré pouvait désigner une ancienne copie sans les variantes fp16, et le test de vitesse était sauté sans rien dire. Seules la ligne de commande (`--model`) et `BOOST_VOICES_MODEL` en choisissent un autre |
 | Si la séparation devait tourner sur le processeur, demander d'abord (dialogue avec la raison et une estimation) | Demandé par l'utilisateur : le processeur est environ 10 fois plus lent ; la ligne de commande répond oui |
+| **Chaque bloc est monté à +6 dBFS (RMS) avant le modèle**, puis divisé par le même gain (`model_gain`, 2.3.0) | Constaté avec des voix de synthèse : au-dessous d'environ −33 dBFS, le modèle ne rendait aucune voix ; le même son, 18 dB plus fort, la donnait entière. Sans doute la constante ajoutée dans ses couches de normalisation, qui l'emporte sur un spectre faible. Les blocs forts donnent le même résultat ; pas plus haut, sinon le fp16 déborderait |
+| **Équilibre des voix réplique par réplique** (`balance.rs`, 2.3.0), avant le compresseur et sur la voix séparée seulement ; part de l'écart en %, ±10 dB au plus ; **0 % par défaut** | Demande de l'utilisateur (2026-12-25) : comprendre les chuchotements et adoucir les cris, mais garder une dynamique. Un compresseur suit les syllabes, pas les répliques. Sur la voix seule, sinon l'ambiance du Centre monterait et descendrait avec elle. Désactivé par défaut, pour que le son des films ne change pas sans que l'utilisateur en ait jugé sur un extrait |
+| Le niveau habituel des voix est la **médiane** sur la durée de parole, pas une moyenne | Une moyenne suivrait les cris, et toutes les répliques ordinaires seraient alors remontées |
+| Avant la séparation du film entier, un extrait prend le niveau de ses voix sur **24 échantillons de 6 s répartis dans le film** (`sample_film_level`, `niveau-film.json`, une fois par film) | Mesurée sur elle-même, une scène chuchotée était amenée au niveau d'un dialogue ordinaire : ni l'équilibre ni le niveau réel de la scène ne pouvaient se juger sur un extrait |
 | **L'égaliseur de clarté ne s'applique qu'à la voix séparée**, avec un réglage d'intensité (50 % par défaut) | Appliqué à tout le Centre (comme dans les macros), il retirait aussi les graves de l'ambiance ; avec le ducking des autres pistes riches en graves, le résultat paraissait « plus aigu ». Des sons de test ont montré qu'aucune hauteur ne change |
 | Égaliseur = `firequalizer` avec un point tous les 1/6 d'octave, paliers plats réduits à leurs extrémités | `scale=loglog` ne donnait pas la courbe voulue ; ffmpeg 8 refuse les expressions de plus d'une centaine d'entrées |
 | `aformat` sur les deux branches avant `amerge` | Sans lui, ffmpeg échouait avec « Error reinitializing filters » une fois l'égaliseur sur une seule branche |

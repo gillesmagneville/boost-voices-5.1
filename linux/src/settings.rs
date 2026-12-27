@@ -29,6 +29,9 @@ pub struct Settings {
     pub eq_points: Vec<(f32, f32)>,
     /// Strength of the EQ curve in % (100 = the curve as given).
     pub eq_strength: f32,
+    /// Share (%) of the distance between a line and the usual level of the
+    /// dialogue that is taken away (see `balance`). 0 = lines left as they are.
+    pub balance: f32,
     pub voice_processing: bool,
     pub loudness1_lufs: f32,
     pub comp_threshold_db: f32,
@@ -337,6 +340,7 @@ impl Default for Settings {
             use_gpu: true,
             eq_enabled: true,
             eq_strength: 50.0,
+            balance: 0.0,
             eq_points: vec![
                 (20.0, -40.0),
                 (80.0, -12.0),

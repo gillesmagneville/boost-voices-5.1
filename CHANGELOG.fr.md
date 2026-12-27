@@ -8,6 +8,18 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Équilibre des voix** : un nouveau réglage remonte les répliques faibles ou chuchotées et baisse les plus fortes, réplique par réplique, dans la proportion que vous choisissez (0 à 100 %, 10 dB au plus). Une différence reste entre elles, pour que les dialogues ne deviennent pas uniformes. Il est à 0 % par défaut : le son de vos films ne change pas tant que vous n'en décidez pas autrement. En ligne de commande sous Linux : `--voice-balance`.
+
+### Modifié
+
+- **Extraits plus fidèles** : avant la séparation du film entier, le niveau des voix d'un extrait n'est plus mesuré sur cet extrait seul, mais sur de courts échantillons de tout le film. Une scène chuchotée ou criée s'entend donc à peu près au niveau qu'elle aura dans le film exporté. Le premier extrait de chaque film prend plus de temps, une seule fois.
+
+### Corrigé
+
+- **Voix faibles oubliées par la séparation** : au-dessous d'un certain niveau, le modèle ne trouvait plus aucune voix, et les chuchotements, ou même les dialogues ordinaires d'un film au son peu élevé, partaient entièrement dans l'ambiance, qui est baissée. Chaque bloc est maintenant monté avant le modèle, puis ramené à son niveau. Un film déjà séparé garde sa séparation ; pour en profiter, cliquez sur « Nettoyer » et traitez-le de nouveau. Une séparation commencée avec une version précédente et non terminée reprend du début.
+
 ## [2.2.1] - 2026-12-26
 
 ### Corrigé

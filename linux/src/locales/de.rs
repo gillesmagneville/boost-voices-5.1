@@ -329,8 +329,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "unbekannter Codec: {c}"),
     ("unknown argument: {arg}", "unbekanntes Argument: {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
-        "Verwendung: boost-voices --cli FILM [--out AUSGABE] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name SPUR=NAME] [--track-language SPUR=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--export-excerpt SEKUNDEN] [--excerpt-length SEKUNDEN] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--voice-balance PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "Verwendung: boost-voices --cli FILM [--out AUSGABE] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--voice-balance PROZENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name SPUR=NAME] [--track-language SPUR=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEKUNDEN] [--export-excerpt SEKUNDEN] [--excerpt-length SEKUNDEN] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "Spur {n} existiert nicht"),
     ("Work folder: {dir}", "Arbeitsordner: {dir}"),
@@ -1019,4 +1019,33 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Ukrainian", "Ukrainisch"),
     ("Vietnamese", "Vietnamesisch"),
     ("Welsh", "Walisisch"),
+    ("Voice levelling:", "Stimmen angleichen:"),
+    (
+        "Compares each line of dialogue with the usual level of the voices of the film, raises the quiet ones and lowers the loud ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = lines left as they are.",
+        "Vergleicht jede Dialogzeile mit dem üblichen Pegel der Stimmen des Films, hebt die leisen an und senkt die lauten ab. 50 % = die Hälfte des Unterschieds wird ausgeglichen: Ein Flüstern bleibt ein Flüstern, aber Sie verstehen es. 0 % = Dialogzeilen unverändert.",
+    ),
+    (
+        "Measuring the usual level of the voices on short samples of the film (once per film).",
+        "Der übliche Pegel der Stimmen wird an kurzen Proben des Films gemessen (einmal pro Film).",
+    ),
+    (
+        "Measuring the usual level of the voices",
+        "Üblicher Pegel der Stimmen wird gemessen",
+    ),
+    (
+        "Measuring the lines of dialogue",
+        "Dialogzeilen werden gemessen",
+    ),
+    (
+        "Quiet and loud voices: {n} lines of dialogue, {up} raised (by {max} dB at most), {down} lowered (by {min} dB at most).",
+        "Stimmen angleichen: {n} Dialogzeilen, {up} angehoben (um höchstens {max} dB), {down} abgesenkt (um höchstens {min} dB).",
+    ),
+    (
+        "Quiet and loud voices: too little dialogue to compare the lines, nothing changed.",
+        "Stimmen angleichen: zu wenig Dialog, um die Zeilen zu vergleichen, nichts geändert.",
+    ),
+    (
+        "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
+        "Schnelles Anhören: Der Stimmpegel wird an Proben des Films geschätzt; der Export misst ihn im ganzen Film.",
+    ),
 ];

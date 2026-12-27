@@ -45,6 +45,7 @@
 //! processor): the window answers with a line `yes` or `no` on the standard
 //! input of the engine.
 
+mod balance;
 mod dsp;
 mod events;
 mod ffmpeg;

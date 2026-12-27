@@ -106,7 +106,7 @@ Film.mkv (7.1, 5.1, stereo or mono soundtrack)
 ## What it does
 
 1. **The Centre channel is cleaned by AI.** The [Bandit Plus](https://github.com/ZFTurbo/Music-Source-Separation-Training) model separates speech from music and effects; the ambiance is put back at a lower level (−12 dB by default).
-2. **The voice is processed**: clarity EQ (low cut, 2–6 kHz presence, adjustable strength), loudness normalisation, compressor, limiter.
+2. **The voice is processed**: clarity EQ (low cut, 2–6 kHz presence, adjustable strength), levelling of the quiet and loud lines (optional), loudness normalisation, compressor, limiter.
 3. **Front and rear channels are lowered while someone speaks** (ducking, −12 dB by default, same algorithm as Audacity's *Auto Duck*).
 4. **Every channel gets a peak limiter and an adjustable final level**, applied after all the effects (by default −3 dB on fronts and rears, 0 dB on Centre and LFE).
 

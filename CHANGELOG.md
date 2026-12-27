@@ -8,6 +8,18 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- **Voice levelling**: a new setting raises the quiet or whispered lines and lowers the loud ones, line by line, by the share you choose (0 to 100 %, at most 10 dB). Some difference is left between them, so that the dialogue does not become uniform. It is at 0 % by default: the sound of your films does not change until you choose otherwise. On the Linux command line: `--voice-balance`.
+
+### Changed
+
+- **More faithful excerpts**: before the whole film is separated, the voice level of an excerpt is no longer measured on that excerpt alone but on short samples of the whole film. A whispered or shouted scene is therefore heard at about the level it will have in the exported film. The first excerpt of each film takes longer, only once.
+
+### Fixed
+
+- **Quiet voices missed by the separation**: below a certain level, the model found no voice at all, and whispers, or even the ordinary dialogue of a film with a low sound level, went whole into the ambiance, which is lowered. Each block is now raised before the model and brought back to its level afterwards. A film already separated keeps its separation; to benefit from this, click “Clean up” and process it again. A separation begun with an earlier version and not finished starts again from the beginning.
+
 ## [2.2.1] - 2026-12-26
 
 ### Fixed

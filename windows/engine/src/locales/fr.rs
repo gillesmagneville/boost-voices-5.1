@@ -1,26 +1,11 @@
 //! French texts (key: the English text used in the sources).
 
 pub const STRINGS: &[(&str, &str)] = &[
-    (
-        "Choose…",
-        "Choisir…",
-    ),
-    (
-        "Film:",
-        "Film :",
-    ),
-    (
-        "Audio track:",
-        "Piste son :",
-    ),
-    (
-        "Output file:",
-        "Fichier produit :",
-    ),
-    (
-        "Voice (Centre channel)",
-        "Voix (canal Centre)",
-    ),
+    ("Choose…", "Choisir…"),
+    ("Film:", "Film :"),
+    ("Audio track:", "Piste son :"),
+    ("Output file:", "Fichier produit :"),
+    ("Voice (Centre channel)", "Voix (canal Centre)"),
     (
         "Ambiance kept in the Centre:",
         "Ambiance gardée dans le Centre :",
@@ -33,10 +18,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Lower the ambiance while people speak (fronts and rears)",
         "Baisse de l'ambiance quand on parle (avant et arrière)",
     ),
-    (
-        "Enable ducking",
-        "Activer le ducking",
-    ),
+    ("Enable ducking", "Activer le ducking"),
     (
         "Reduction during dialogue:",
         "Baisse pendant les dialogues :",
@@ -49,158 +31,62 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Final level of each channel (after every effect)",
         "Niveau final de chaque piste (après tous les effets)",
     ),
-    (
-        "Anti-clipping ceiling:",
-        "Plafond anti-saturation :",
-    ),
-    (
-        "best",
-        "maximale",
-    ),
-    (
-        "fast (2× shorter)",
-        "rapide (2× plus court)",
-    ),
-    (
-        "Separation quality:",
-        "Qualité de séparation :",
-    ),
-    (
-        "Graphics card",
-        "Carte graphique",
-    ),
+    ("Anti-clipping ceiling:", "Plafond anti-saturation :"),
+    ("best", "maximale"),
+    ("fast (2× shorter)", "rapide (2× plus court)"),
+    ("Separation quality:", "Qualité de séparation :"),
+    ("Graphics card", "Carte graphique"),
     (
         "Keep the original audio tracks",
         "Garder les pistes son d'origine",
     ),
-    (
-        "Excerpt from:",
-        "Extrait à partir de :",
-    ),
-    (
-        "Listen to the excerpt",
-        "Écouter l'extrait",
-    ),
-    (
-        "Length (s):",
-        "Durée (s) :",
-    ),
+    ("Excerpt from:", "Extrait à partir de :"),
+    ("Listen to the excerpt", "Écouter l'extrait"),
+    ("Length (s):", "Durée (s) :"),
     (
         "Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate.",
         "Durée de l'extrait, en secondes (5 à 600). Un extrait plus long est plus long à séparer.",
     ),
-    (
-        "Export the excerpt",
-        "Exporter l'extrait",
-    ),
+    ("Export the excerpt", "Exporter l'extrait"),
     (
         "Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
         "Écrit l'extrait dans un fichier, avec les réglages actuels, comme l'export le ferait pour le film entier : pour l'essayer sur votre téléviseur ou votre ampli. Le fichier s'appelle « <film>-test-voix-<durée> » et se place dans le dossier du fichier produit. Un extrait précédent n'est jamais remplacé.",
     ),
-    (
-        "voice-test",
-        "test-voix",
-    ),
+    ("voice-test", "test-voix"),
     (
         "Export of an excerpt: {start} to {end}.",
         "Export d'un extrait : {start} à {end}.",
     ),
-    (
-        "Excerpt written: {file}",
-        "Extrait écrit : {file}",
-    ),
-    (
-        "▶ Original",
-        "▶ Original",
-    ),
-    (
-        "▶ Processed",
-        "▶ Traité",
-    ),
-    (
-        "Start the export",
-        "Lancer l'export",
-    ),
-    (
-        "Stop",
-        "Arrêter",
-    ),
-    (
-        "Advanced settings…",
-        "Réglages avancés…",
-    ),
-    (
-        "Reset",
-        "Réinitialiser",
-    ),
-    (
-        "Show the result",
-        "Afficher le résultat",
-    ),
-    (
-        "Clean up",
-        "Nettoyer",
-    ),
+    ("Excerpt written: {file}", "Extrait écrit : {file}"),
+    ("▶ Original", "▶ Original"),
+    ("▶ Processed", "▶ Traité"),
+    ("Start the export", "Lancer l'export"),
+    ("Stop", "Arrêter"),
+    ("Advanced settings…", "Réglages avancés…"),
+    ("Reset", "Réinitialiser"),
+    ("Show the result", "Afficher le résultat"),
+    ("Clean up", "Nettoyer"),
     (
         "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
         "Supprime les fichiers de travail de ce film (environ 5 Go pour 2 h) et déverrouille les réglages. Le traiter de nouveau reprend alors depuis le début.",
     ),
-    (
-        "Quit",
-        "Quitter",
-    ),
-    (
-        "Log",
-        "Journal",
-    ),
-    (
-        "Copy the log",
-        "Copier le journal",
-    ),
-    (
-        "Processing",
-        "Traitement",
-    ),
-    (
-        "Help",
-        "Aide",
-    ),
-    (
-        "About",
-        "À propos",
-    ),
-    (
-        "Separation done ✔",
-        "Séparation faite ✔",
-    ),
-    (
-        "Cancel",
-        "Annuler",
-    ),
-    (
-        "Continue on the processor",
-        "Continuer sur le processeur",
-    ),
+    ("Quit", "Quitter"),
+    ("Log", "Journal"),
+    ("Copy the log", "Copier le journal"),
+    ("Processing", "Traitement"),
+    ("Help", "Aide"),
+    ("About", "À propos"),
+    ("Separation done ✔", "Séparation faite ✔"),
+    ("Cancel", "Annuler"),
+    ("Continue on the processor", "Continuer sur le processeur"),
     (
         "Excerpt ready: playing the processed result.",
         "Extrait prêt : écoute du résultat traité.",
     ),
-    (
-        "Films and audio",
-        "Films et sons",
-    ),
-    (
-        "Choose the film",
-        "Choisir le film",
-    ),
-    (
-        "Save the processed film",
-        "Enregistrer le film traité",
-    ),
-    (
-        "Stopping…",
-        "Arrêt en cours…",
-    ),
+    ("Films and audio", "Films et sons"),
+    ("Choose the film", "Choisir le film"),
+    ("Save the processed film", "Enregistrer le film traité"),
+    ("Stopping…", "Arrêt en cours…"),
     (
         "Default settings restored.",
         "Réglages par défaut rétablis.",
@@ -210,130 +96,52 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The work files of the film “{film}” have been cleaned up.",
         "Les fichiers de travail du film « {film} » ont bien été nettoyés.",
     ),
-    (
-        "Advanced settings",
-        "Réglages avancés",
-    ),
+    ("Advanced settings", "Réglages avancés"),
     (
         "Voice loudness before compression:",
         "Sonie de la voix avant compression :",
     ),
-    (
-        "Compressor threshold:",
-        "Seuil du compresseur :",
-    ),
-    (
-        "Compression ratio:",
-        "Taux de compression :",
-    ),
-    (
-        "Attack:",
-        "Attaque :",
-    ),
-    (
-        "Release:",
-        "Relâchement :",
-    ),
-    (
-        "Final voice loudness:",
-        "Sonie finale de la voix :",
-    ),
-    (
-        "Voice limiter threshold:",
-        "Seuil du limiteur de voix :",
-    ),
-    (
-        "Voice peak level:",
-        "Niveau maximal de la voix :",
-    ),
+    ("Compressor threshold:", "Seuil du compresseur :"),
+    ("Compression ratio:", "Taux de compression :"),
+    ("Attack:", "Attaque :"),
+    ("Release:", "Relâchement :"),
+    ("Final voice loudness:", "Sonie finale de la voix :"),
+    ("Voice limiter threshold:", "Seuil du limiteur de voix :"),
+    ("Voice peak level:", "Niveau maximal de la voix :"),
     (
         "Ducking: longest pause within dialogue:",
         "Ducking : pause maximale dans un dialogue :",
     ),
-    (
-        "Ducking: fade-down time:",
-        "Ducking : durée de la baisse :",
-    ),
-    (
-        "Ducking: fade-up time:",
-        "Ducking : durée de la remontée :",
-    ),
-    (
-        "Name of the new track:",
-        "Nom de la nouvelle piste :",
-    ),
-    (
-        "Work folder:",
-        "Dossier de travail :",
-    ),
-    (
-        "OK",
-        "Valider",
-    ),
-    (
-        "Front left",
-        "Avant gauche",
-    ),
-    (
-        "Front right",
-        "Avant droite",
-    ),
-    (
-        "Centre",
-        "Centre",
-    ),
-    (
-        "LFE (bass)",
-        "LFE (basses)",
-    ),
-    (
-        "Rear left",
-        "Arrière gauche",
-    ),
-    (
-        "Rear right",
-        "Arrière droite",
-    ),
-    (
-        "AC3 (plays everywhere)",
-        "AC3 (lu partout)",
-    ),
-    (
-        "E-AC3 (better quality)",
-        "E-AC3 (meilleure qualité)",
-    ),
+    ("Ducking: fade-down time:", "Ducking : durée de la baisse :"),
+    ("Ducking: fade-up time:", "Ducking : durée de la remontée :"),
+    ("Name of the new track:", "Nom de la nouvelle piste :"),
+    ("Work folder:", "Dossier de travail :"),
+    ("OK", "Valider"),
+    ("Front left", "Avant gauche"),
+    ("Front right", "Avant droite"),
+    ("Centre", "Centre"),
+    ("LFE (bass)", "LFE (basses)"),
+    ("Rear left", "Arrière gauche"),
+    ("Rear right", "Arrière droite"),
+    ("AC3 (plays everywhere)", "AC3 (lu partout)"),
+    ("E-AC3 (better quality)", "E-AC3 (meilleure qualité)"),
     (
         "FLAC (lossless, large file)",
         "FLAC (sans perte, gros fichier)",
     ),
-    (
-        "5.1 boosted voices",
-        "5.1 voix renforcées",
-    ),
+    ("5.1 boosted voices", "5.1 voix renforcées"),
     (
         "Voice separation: Bandit Plus model (K. N. Watcharasupat et al.),\nweights published by Music-Source-Separation-Training (ZFTurbo).",
         "Séparation des voix : modèle Bandit Plus (K. N. Watcharasupat et al.),\npoids publiés par Music-Source-Separation-Training (ZFTurbo).",
     ),
-    (
-        "Duration {d}",
-        "Durée {d}",
-    ),
+    ("Duration {d}", "Durée {d}"),
     (
         "Finished successfully: {file}",
         "Terminé avec succès : {file}",
     ),
-    (
-        "elapsed {t}",
-        "écoulé {t}",
-    ),
-    (
-        "[voices+]",
-        "[voix+]",
-    ),
-    (
-        "cannot create {dir}",
-        "impossible de créer {dir}",
-    ),
+    ("elapsed {t}", "écoulé {t}"),
+    ("[voices+]", "[voix+]"),
+    ("cannot create {dir}", "impossible de créer {dir}"),
     (
         "Centre channel already extracted: reused.",
         "Canal Centre déjà extrait : réutilisé.",
@@ -354,10 +162,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Measuring the processor speed…",
         "Mesure de la vitesse du processeur…",
     ),
-    (
-        "Reason: {reason}",
-        "Raison : {reason}",
-    ),
+    ("Reason: {reason}", "Raison : {reason}"),
     (
         "The graphics card could not be used",
         "La carte graphique n'a pas pu être utilisée",
@@ -370,10 +175,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "separation cancelled: the graphics card is not available",
         "séparation annulée : la carte graphique n'est pas disponible",
     ),
-    (
-        "Voice separation",
-        "Séparation des voix",
-    ),
+    ("Voice separation", "Séparation des voix"),
     (
         "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
         "Voix : sonie {i1} LUFS puis {i2} LUFS après compression ; gains {g1} dB et {g2} dB.",
@@ -398,10 +200,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
         "{n} passages parlés, {pc} % du film : ambiance baissée de {db} dB pendant ces passages.",
     ),
-    (
-        "stopped by the user",
-        "arrêt demandé",
-    ),
+    ("stopped by the user", "arrêt demandé"),
     (
         "ffmpeg failed while writing: {err}",
         "ffmpeg a échoué à l'écriture : {err}",
@@ -418,10 +217,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Mixing and encoding ({codec})",
         "Mixage et encodage ({codec})",
     ),
-    (
-        "Mixing and encoding",
-        "Mixage et encodage",
-    ),
+    ("Mixing and encoding", "Mixage et encodage"),
     (
         "cannot rename the final file",
         "impossible de renommer le fichier final",
@@ -438,14 +234,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "the output file does not look right (channels or duration): check it before using it",
         "le fichier produit ne semble pas correct (canaux ou durée) : vérifiez-le avant de l'utiliser",
     ),
-    (
-        "Original excerpt",
-        "Extrait original",
-    ),
-    (
-        "Processed excerpt",
-        "Extrait traité",
-    ),
+    ("Original excerpt", "Extrait original"),
+    ("Processed excerpt", "Extrait traité"),
     (
         "ONNX Runtime missing or invalid ({file}): {err}",
         "ONNX Runtime introuvable ou invalide ({file}) : {err}",
@@ -454,26 +244,14 @@ pub const STRINGS: &[(&str, &str)] = &[
         "ONNX Runtime is not initialised",
         "ONNX Runtime n'est pas initialisé",
     ),
-    (
-        "model not found: {file}",
-        "modèle introuvable : {file}",
-    ),
+    ("model not found: {file}", "modèle introuvable : {file}"),
     (
         "CUDA 12 / cuDNN 9 libraries not found ({libs})",
         "bibliothèques CUDA 12 / cuDNN 9 introuvables ({libs})",
     ),
-    (
-        "graphics card (DirectML)",
-        "carte graphique (DirectML)",
-    ),
-    (
-        "graphics card (CUDA)",
-        "carte graphique (CUDA)",
-    ),
-    (
-        "processor (slow)",
-        "processeur (lent)",
-    ),
+    ("graphics card (DirectML)", "carte graphique (DirectML)"),
+    ("graphics card (CUDA)", "carte graphique (CUDA)"),
+    ("processor (slow)", "processeur (lent)"),
     (
         "processor (slow); graphics card unavailable: {err}",
         "processeur (lent) ; carte graphique indisponible : {err}",
@@ -522,22 +300,13 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Track {n}: {codec} {layout} ({ch} channels, {sr} Hz)",
         "Piste {n} : {codec} {layout} ({ch} canaux, {sr} Hz)",
     ),
-    (
-        "cannot start ffprobe",
-        "impossible de lancer ffprobe",
-    ),
+    ("cannot start ffprobe", "impossible de lancer ffprobe"),
     (
         "ffprobe cannot read this file: {err}",
         "ffprobe ne sait pas lire ce fichier : {err}",
     ),
-    (
-        "unreadable ffprobe answer",
-        "réponse de ffprobe illisible",
-    ),
-    (
-        "cannot start ffmpeg",
-        "impossible de lancer ffmpeg",
-    ),
+    ("unreadable ffprobe answer", "réponse de ffprobe illisible"),
+    ("cannot start ffmpeg", "impossible de lancer ffmpeg"),
     (
         "ffmpeg failed ({step}): {err}",
         "ffmpeg a échoué ({step}) : {err}",
@@ -550,58 +319,25 @@ pub const STRINGS: &[(&str, &str)] = &[
         "ONNX Runtime library not found next to the program",
         "bibliothèque ONNX Runtime introuvable à côté du programme",
     ),
-    (
-        "missing value after {arg}",
-        "valeur manquante après {arg}",
-    ),
-    (
-        "unknown argument: {arg}",
-        "argument inconnu : {arg}",
-    ),
-    (
-        "track {n} does not exist",
-        "la piste {n} n'existe pas",
-    ),
-    (
-        "Work folder: {dir}",
-        "Dossier de travail : {dir}",
-    ),
-    (
-        "ERROR:",
-        "ERREUR :",
-    ),
-    (
-        "Menu",
-        "Menu",
-    ),
-    (
-        "Preferences",
-        "Préférences",
-    ),
-    (
-        "Language not available",
-        "Langue non disponible",
-    ),
+    ("missing value after {arg}", "valeur manquante après {arg}"),
+    ("unknown argument: {arg}", "argument inconnu : {arg}"),
+    ("track {n} does not exist", "la piste {n} n'existe pas"),
+    ("Work folder: {dir}", "Dossier de travail : {dir}"),
+    ("ERROR:", "ERREUR :"),
+    ("Menu", "Menu"),
+    ("Preferences", "Préférences"),
+    ("Language not available", "Langue non disponible"),
     (
         "No translation is available for the language of your system ({code}). English is used instead.",
         "Aucune traduction n'est disponible pour la langue de votre système ({code}). L'anglais est utilisé à la place.",
     ),
-    (
-        "Language:",
-        "Langue :",
-    ),
-    (
-        "System language",
-        "Langue du système",
-    ),
+    ("Language:", "Langue :"),
+    ("System language", "Langue du système"),
     (
         "Restart the application to apply this change of language.",
         "Redémarrez l'application pour appliquer ce changement de langue.",
     ),
-    (
-        "Help - Boost Voices 5.1",
-        "Aide - Boost Voices 5.1",
-    ),
+    ("Help - Boost Voices 5.1", "Aide - Boost Voices 5.1"),
     (
         "Click the button below to open the full manual in your browser.",
         "Cliquez sur le bouton ci-dessous pour ouvrir le manuel complet dans votre navigateur.",
@@ -614,18 +350,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The detailed manual should be in {path}.",
         "Le manuel détaillé se trouve dans {path}.",
     ),
-    (
-        "Version {version}",
-        "Version {version}",
-    ),
+    ("Version {version}", "Version {version}"),
     (
         "Clearer dialogue in 5.1 film soundtracks",
         "Des dialogues plus clairs dans les bandes son 5.1 des films",
     ),
-    (
-        "Developed by {name}",
-        "Développé par {name}",
-    ),
+    ("Developed by {name}", "Développé par {name}"),
     (
         "Designed with the help of {link} (Anthropic)",
         "Conçu avec l'aide de {link} (Anthropic)",
@@ -634,14 +364,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Distributed under the GNU GPL v3 license",
         "Distribué sous licence GNU GPL v3",
     ),
-    (
-        "model: {err}",
-        "modèle : {err}",
-    ),
-    (
-        "{name}:",
-        "{name} :",
-    ),
+    ("model: {err}", "modèle : {err}"),
+    ("{name}:", "{name} :"),
     (
         "Clarity EQ on the voice:",
         "Égaliseur de clarté sur la voix :",
@@ -650,18 +374,9 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.",
         "Coupe les graves de la voix et renforce la zone de 2 à 6 kHz. 100 % = la courbe des macros Audacity ; baissez-la si le résultat sonne trop aigu.",
     ),
-    (
-        "Stopped.",
-        "Arrêté.",
-    ),
-    (
-        "cannot read {file}",
-        "impossible de lire {file}",
-    ),
-    (
-        "File written: {file}",
-        "Fichier écrit : {file}",
-    ),
+    ("Stopped.", "Arrêté."),
+    ("cannot read {file}", "impossible de lire {file}"),
+    ("File written: {file}", "Fichier écrit : {file}"),
     (
         "Cannot write in {dir} ({err}): the file is written to {file} instead.",
         "Impossible d'écrire dans {dir} ({err}) : le fichier est écrit dans {file} à la place.",
@@ -670,22 +385,13 @@ pub const STRINGS: &[(&str, &str)] = &[
         "cannot write the output file {file}: {err}",
         "impossible d'écrire le fichier produit {file} : {err}",
     ),
-    (
-        "internal error: {err}",
-        "erreur interne : {err}",
-    ),
+    ("internal error: {err}", "erreur interne : {err}"),
     (
         "Automatic (speed test on this computer)",
         "Automatique (test de vitesse sur cet ordinateur)",
     ),
-    (
-        "fp32 (most precise)",
-        "fp32 (la plus précise)",
-    ),
-    (
-        "fp16, GRU layers in fp32",
-        "fp16, couches GRU en fp32",
-    ),
+    ("fp32 (most precise)", "fp32 (la plus précise)"),
+    ("fp16, GRU layers in fp32", "fp16, couches GRU en fp32"),
     (
         "fp16 (fastest on recent graphics cards)",
         "fp16 (la plus rapide sur les cartes graphiques récentes)",
@@ -710,10 +416,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Speed test (model time per 6-second block): {list}. Kept: {precision} (remembered; can be changed in ☰ → Preferences).",
         "Test de vitesse (calcul du modèle par bloc de 6 secondes) : {list}. Retenu : {precision} (mémorisé ; modifiable dans ☰ → Préférences).",
     ),
-    (
-        "Calculation precision:",
-        "Précision du calcul :",
-    ),
+    ("Calculation precision:", "Précision du calcul :"),
     (
         "In automatic mode, the first separation on a graphics card starts with a speed test of each precision (about a minute), and the fastest one is remembered. fp16 gives the same sound (difference below −60 dB).",
         "En mode automatique, la première séparation sur une carte graphique commence par un test de vitesse de chaque précision (environ une minute), et la plus rapide est mémorisée. Le fp16 donne le même son (écart inférieur à −60 dB).",
@@ -722,50 +425,26 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Last speed test: {list}. Kept: {precision}.",
         "Dernier test de vitesse : {list}. Retenu : {precision}.",
     ),
-    (
-        "Test again",
-        "Refaire le test",
-    ),
+    ("Test again", "Refaire le test"),
     (
         "The speed test will be made again at the next separation.",
         "Le test de vitesse sera refait à la prochaine séparation.",
     ),
-    (
-        "Manual: {path}",
-        "Manuel : {path}",
-    ),
+    ("Manual: {path}", "Manuel : {path}"),
     (
         "The manual could not be opened ({err}). Open this file in your browser: {path}",
         "Le manuel n'a pas pu être ouvert ({err}). Ouvrez ce fichier dans votre navigateur : {path}",
     ),
-    (
-        "A processing is running",
-        "Un traitement est en cours",
-    ),
+    ("A processing is running", "Un traitement est en cours"),
     (
         "If you quit now, it stops. An interrupted voice separation resumes where it stopped the next time.",
         "Si vous quittez maintenant, il s'arrête. Une séparation des voix interrompue reprend là où elle s'est arrêtée la fois suivante.",
     ),
-    (
-        "Continue the processing",
-        "Continuer le traitement",
-    ),
-    (
-        "Theme:",
-        "Thème :",
-    ),
-    (
-        "System theme",
-        "Thème du système",
-    ),
-    (
-        "Dark",
-        "Foncé",
-    ),
-    (
-        "Light",
-        "Clair",
-    ),
+    ("Continue the processing", "Continuer le traitement"),
+    ("Theme:", "Thème :"),
+    ("System theme", "Thème du système"),
+    ("Dark", "Foncé"),
+    ("Light", "Clair"),
     (
         "This file has no 7.1, 5.1, stereo or mono track.",
         "Ce fichier n'a pas de piste 7.1, 5.1, stéréo ou mono.",
@@ -806,10 +485,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Excerpt already separated: reused.",
         "Extrait déjà séparé : réutilisé.",
     ),
-    (
-        "Extracting the excerpt",
-        "Extraction de l'extrait",
-    ),
+    ("Extracting the excerpt", "Extraction de l'extrait"),
     (
         "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
         "Écoute rapide : le niveau de la voix est mesuré sur cet extrait seulement ; l'export le mesure sur tout le film.",
@@ -886,14 +562,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Plays the original excerpt, to compare.",
         "Joue l'extrait original, pour comparer.",
     ),
-    (
-        "Plays the processed excerpt.",
-        "Joue l'extrait traité.",
-    ),
-    (
-        "Stops playback.",
-        "Arrête la lecture.",
-    ),
+    ("Plays the processed excerpt.", "Joue l'extrait traité."),
+    ("Stops playback.", "Arrête la lecture."),
     (
         "Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
         "Traite le film entier et écrit le fichier produit. La séparation des voix par l'IA, l'étape la plus longue, vient d'abord ; elle est faite une seule fois par film. Verrouille les réglages jusqu'au « Nettoyer » : jugez-les d'abord sur un extrait.",
@@ -990,10 +660,7 @@ pub const STRINGS: &[(&str, &str)] = &[
         "New track and output file",
         "Nouvelle piste et fichier produit",
     ),
-    (
-        "Bit rate:",
-        "Débit :",
-    ),
+    ("Bit rate:", "Débit :"),
     (
         "same as the original track",
         "identique à la piste d'origine",
@@ -1006,26 +673,11 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
         "Débit trop élevé pour le format {codec}\n\nLa piste à traiter ({track}) dépasse ce que permet le format {codec} ({max} kb/s). Choisissez le débit de la nouvelle piste pour ce film : 640 kb/s sonne un peu mieux, 448 kb/s est lu par davantage de lecteurs.",
     ),
-    (
-        "French",
-        "français",
-    ),
-    (
-        "German",
-        "allemand",
-    ),
-    (
-        "Spanish",
-        "espagnol",
-    ),
-    (
-        "English",
-        "anglais",
-    ),
-    (
-        "track {n} ({codec})",
-        "piste {n} ({codec})",
-    ),
+    ("French", "français"),
+    ("German", "allemand"),
+    ("Spanish", "espagnol"),
+    ("English", "anglais"),
+    ("track {n} ({codec})", "piste {n} ({codec})"),
     ("Found: track {n}", "Trouvés : piste {n}"),
     ("None in {language}", "Aucun en {language}"),
     ("Sound without picture", "Son sans image"),
@@ -1045,18 +697,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.",
         "Si le film a des sous-titres forcés (ceux qui ne traduisent que les passages en langue étrangère) dans la langue de l'interface, les place en premier et les marque « par défaut » et « forcés », pour que les lecteurs les affichent d'eux-mêmes.",
     ),
-    (
-        "Keep the other subtitles",
-        "Garder les autres sous-titres",
-    ),
+    ("Keep the other subtitles", "Garder les autres sous-titres"),
     (
         "Also copies the other subtitle tracks, after the forced ones. Unticked, only the forced subtitles are kept in the output file.",
         "Copie aussi les autres pistes de sous-titres, après les sous-titres forcés. Décoché, seuls les sous-titres forcés sont gardés dans le fichier produit.",
     ),
-    (
-        "Save as default",
-        "Enregistrer par défaut",
-    ),
+    ("Save as default", "Enregistrer par défaut"),
     (
         "Keeps the current settings, advanced ones included, as your default settings: the program starts with them, and “Reset” brings them back.",
         "Garde les réglages actuels, réglages avancés compris, comme vos réglages par défaut : le programme démarre avec eux, et « Réinitialiser » les rétablit.",
@@ -1069,39 +715,24 @@ pub const STRINGS: &[(&str, &str)] = &[
         "The default settings could not be saved: {err}",
         "Impossible d'enregistrer les réglages par défaut : {err}",
     ),
-    (
-        "Which default settings?",
-        "Quels réglages par défaut ?",
-    ),
+    ("Which default settings?", "Quels réglages par défaut ?"),
     (
         "You saved your own default settings. Bring them back, or go back to the original settings of the program? Your saved settings are not deleted.",
         "Vous avez enregistré vos propres réglages par défaut. Les rétablir, ou revenir aux réglages d'origine du programme ? Vos réglages enregistrés ne sont pas effacés.",
     ),
-    (
-        "Original settings",
-        "Réglages d'origine",
-    ),
-    (
-        "My settings",
-        "Mes réglages",
-    ),
+    ("Original settings", "Réglages d'origine"),
+    ("My settings", "Mes réglages"),
     ("Choose the work folder", "Choisir le dossier de travail"),
     (
         "Opens a window to choose the work folder.",
         "Ouvre une fenêtre pour choisir le dossier de travail.",
     ),
-    (
-        "Default folder",
-        "Dossier par défaut",
-    ),
+    ("Default folder", "Dossier par défaut"),
     (
         "Goes back to the work folder the program uses when none is chosen.",
         "Revient au dossier de travail que le programme utilise quand aucun n'est choisi.",
     ),
-    (
-        "Separation model:",
-        "Modèle de séparation :",
-    ),
+    ("Separation model:", "Modèle de séparation :"),
     (
         "The separation model used, supplied with the program. For information only: it cannot be changed. Its fp16 variants are in the same folder.",
         "Le modèle de séparation utilisé, fourni avec le programme. Pour information seulement : il ne peut pas être changé. Ses variantes fp16 sont dans le même dossier.",
@@ -1114,42 +745,21 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ducking (when “Enable ducking” is ticked)",
         "Ducking (si « Activer le ducking » est coché)",
     ),
-    (
-        "New track and folders",
-        "Nouvelle piste et dossiers",
-    ),
+    ("New track and folders", "Nouvelle piste et dossiers"),
     (
         "The folder window could not be opened ({err}).",
         "La fenêtre de choix du dossier n'a pas pu s'ouvrir ({err}).",
     ),
-    (
-        "exported",
-        "exporté",
-    ),
+    ("exported", "exporté"),
     (
         "voices separated, not exported yet",
         "voix séparées, pas encore exporté",
     ),
-    (
-        "processing unfinished",
-        "traitement inachevé",
-    ),
-    (
-        "excerpts only",
-        "extraits seulement",
-    ),
-    (
-        "{film}: {size}, {state}",
-        "{film} : {size}, {state}",
-    ),
-    (
-        "{n} MB",
-        "{n} Mo",
-    ),
-    (
-        "{n} GB",
-        "{n} Go",
-    ),
+    ("processing unfinished", "traitement inachevé"),
+    ("excerpts only", "extraits seulement"),
+    ("{film}: {size}, {state}", "{film} : {size}, {state}"),
+    ("{n} MB", "{n} Mo"),
+    ("{n} GB", "{n} Go"),
     (
         "Clean up the work files?",
         "Nettoyer les fichiers de travail ?",
@@ -1162,14 +772,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
         "Après un nettoyage, traiter de nouveau le film reprend tout depuis le début, séparation des voix comprise. Les films exportés ne sont pas supprimés.",
     ),
-    (
-        "Clean up and quit",
-        "Nettoyer et quitter",
-    ),
-    (
-        "Quit without cleaning up",
-        "Quitter sans nettoyer",
-    ),
+    ("Clean up and quit", "Nettoyer et quitter"),
+    ("Quit without cleaning up", "Quitter sans nettoyer"),
     (
         "The work files could not be deleted: {err}",
         "Les fichiers de travail n'ont pas pu être supprimés : {err}",
@@ -1183,25 +787,52 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Réglages verrouillés : ce film garde ceux du début de son traitement, pour que le son reste le même du début à la fin. Pour les modifier, cliquez sur « Nettoyer » : le traitement reprendra alors depuis le début.",
     ),
     ("Save the log", "Enregistrer le journal"),
-    ("Keeps this log, with the settings used, in the saved logs.", "Garde ce journal, avec les réglages utilisés, dans les journaux enregistrés."),
+    (
+        "Keeps this log, with the settings used, in the saved logs.",
+        "Garde ce journal, avec les réglages utilisés, dans les journaux enregistrés.",
+    ),
     ("Saved logs…", "Journaux enregistrés…"),
     ("Saved logs", "Journaux enregistrés"),
-    ("Opens the logs you saved, to read them again or delete them.", "Ouvre les journaux que vous avez enregistrés, pour les relire ou les effacer."),
-    ("Save the log of the film “{film}”?", "Enregistrer le journal du film « {film} » ?"),
-    ("It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.", "Il contient les réglages utilisés et chaque étape du traitement : utile pour comparer des réglages ou signaler un problème. Si vous ne l'enregistrez pas, il est perdu au traitement d'un autre film ou à la fermeture du programme."),
+    (
+        "Opens the logs you saved, to read them again or delete them.",
+        "Ouvre les journaux que vous avez enregistrés, pour les relire ou les effacer.",
+    ),
+    (
+        "Save the log of the film “{film}”?",
+        "Enregistrer le journal du film « {film} » ?",
+    ),
+    (
+        "It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.",
+        "Il contient les réglages utilisés et chaque étape du traitement : utile pour comparer des réglages ou signaler un problème. Si vous ne l'enregistrez pas, il est perdu au traitement d'un autre film ou à la fermeture du programme.",
+    ),
     ("Do not save", "Ne pas enregistrer"),
     ("Save", "Enregistrer"),
-    ("Log saved: see “Saved logs…”.", "Journal enregistré : voir « Journaux enregistrés… »."),
-    ("The log could not be saved: {err}", "Le journal n'a pas pu être enregistré : {err}"),
+    (
+        "Log saved: see “Saved logs…”.",
+        "Journal enregistré : voir « Journaux enregistrés… ».",
+    ),
+    (
+        "The log could not be saved: {err}",
+        "Le journal n'a pas pu être enregistré : {err}",
+    ),
     ("No saved log.", "Aucun journal enregistré."),
     ("Delete the ticked logs", "Effacer les journaux cochés"),
     ("Delete all", "Tout effacer"),
     ("Delete the ticked logs?", "Effacer les journaux cochés ?"),
-    ("Delete all the saved logs?", "Effacer tous les journaux enregistrés ?"),
-    ("They cannot be brought back. The films and their work files are not touched.", "Ils ne pourront pas être récupérés. Les films et leurs fichiers de travail ne sont pas touchés."),
+    (
+        "Delete all the saved logs?",
+        "Effacer tous les journaux enregistrés ?",
+    ),
+    (
+        "They cannot be brought back. The films and their work files are not touched.",
+        "Ils ne pourront pas être récupérés. Les films et leurs fichiers de travail ne sont pas touchés.",
+    ),
     ("Delete", "Effacer"),
     ("Close", "Fermer"),
-    ("The logs could not be deleted: {err}", "Les journaux n'ont pas pu être effacés : {err}"),
+    (
+        "The logs could not be deleted: {err}",
+        "Les journaux n'ont pas pu être effacés : {err}",
+    ),
     ("Settings used:", "Réglages utilisés :"),
     ("original value: {value}", "valeur d'origine : {value}"),
     ("yes", "oui"),
@@ -1211,21 +842,18 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Ducking:", "Ducking :"),
     ("Final levels:", "Niveaux finaux :"),
     ("Graphics card:", "Carte graphique :"),
-    ("Original audio tracks kept:", "Pistes son d'origine gardées :"),
-    ("Forced subtitles shown by default:", "Sous-titres forcés affichés par défaut :"),
+    (
+        "Original audio tracks kept:",
+        "Pistes son d'origine gardées :",
+    ),
+    (
+        "Forced subtitles shown by default:",
+        "Sous-titres forcés affichés par défaut :",
+    ),
     ("Other subtitles kept:", "Autres sous-titres gardés :"),
-    (
-        "File format:",
-        "Format du fichier :",
-    ),
-    (
-        "Channels:",
-        "Canaux :",
-    ),
-    (
-        "Audio format:",
-        "Format audio :",
-    ),
+    ("File format:", "Format du fichier :"),
+    ("Channels:", "Canaux :"),
+    ("Audio format:", "Format audio :"),
     (
         "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
         "Format du fichier produit. Pour un film, le MKV garde tout ; le MP4 et le MOV sont lus par davantage d'appareils, mais ne gardent ni les sous-titres faits d'images ni toutes les pistes son. Pour un son sans image, le MKA garde les pistes d'origine ; les autres formats contiennent la nouvelle piste seule. Ce que le format choisi ne garde pas est écrit à côté. Il ne touche pas au traitement : vous pouvez encore le changer quand les réglages sont verrouillés.",
@@ -1234,50 +862,17 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
         "Nombre de canaux de la nouvelle piste. 5.1 : pour un home cinéma. Comme l'original : autant que la piste que vous traitez. Stéréo : pour un téléviseur, un ordinateur ou un casque ; les voix vont des deux côtés, aussi fortes qu'en 5.1. 7.1 : à partir d'une piste qui a moins de canaux, les côtés et l'arrière se partagent les deux canaux arrière du 5.1, donc rien de plus ne s'entend ; le son est alors écrit en FLAC, que moins d'appareils lisent.",
     ),
-    (
-        "as in the original",
-        "comme l'original",
-    ),
-    (
-        "stereo",
-        "stéréo",
-    ),
-    (
-        "mono",
-        "mono",
-    ),
-    (
-        "Boosted voices, mono",
-        "Voix renforcées, mono",
-    ),
-    (
-        "Boosted voices, stereo",
-        "Voix renforcées, stéréo",
-    ),
-    (
-        "7.1 boosted voices",
-        "7.1 voix renforcées",
-    ),
-    (
-        "MKV (keeps everything)",
-        "MKV (garde tout)",
-    ),
-    (
-        "MKA (keeps every track)",
-        "MKA (garde toutes les pistes)",
-    ),
-    (
-        "FLAC (lossless)",
-        "FLAC (sans perte)",
-    ),
-    (
-        "WAV (uncompressed)",
-        "WAV (non compressé)",
-    ),
-    (
-        "MP3 (stereo)",
-        "MP3 (stéréo)",
-    ),
+    ("as in the original", "comme l'original"),
+    ("stereo", "stéréo"),
+    ("mono", "mono"),
+    ("Boosted voices, mono", "Voix renforcées, mono"),
+    ("Boosted voices, stereo", "Voix renforcées, stéréo"),
+    ("7.1 boosted voices", "7.1 voix renforcées"),
+    ("MKV (keeps everything)", "MKV (garde tout)"),
+    ("MKA (keeps every track)", "MKA (garde toutes les pistes)"),
+    ("FLAC (lossless)", "FLAC (sans perte)"),
+    ("WAV (uncompressed)", "WAV (non compressé)"),
+    ("MP3 (stereo)", "MP3 (stéréo)"),
     (
         "MP3 has two channels at most: the new track is written in stereo.",
         "Le MP3 a deux canaux au maximum : la nouvelle piste est écrite en stéréo.",
@@ -1310,66 +905,27 @@ pub const STRINGS: &[(&str, &str)] = &[
         "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
         "Ce film ne peut pas être écrit en {format} : choisissez {other}, qui accepte tout. ({err})",
     ),
-    (
-        "Track names…",
-        "Noms des pistes…",
-    ),
-    (
-        "Names of the tracks",
-        "Noms des pistes",
-    ),
-    (
-        "Name",
-        "Nom",
-    ),
-    (
-        "Language",
-        "Langue",
-    ),
-    (
-        "No name",
-        "Sans nom",
-    ),
-    (
-        "Not specified",
-        "Non précisée",
-    ),
-    (
-        "Picture",
-        "Image",
-    ),
-    (
-        "Sound",
-        "Son",
-    ),
-    (
-        "Subtitles",
-        "Sous-titres",
-    ),
-    (
-        "(not in the output file)",
-        "(absente du fichier produit)",
-    ),
-    (
-        "Picture {n}: {codec} {size}",
-        "Image {n} : {codec} {size}",
-    ),
+    ("Track names…", "Noms des pistes…"),
+    ("Names of the tracks", "Noms des pistes"),
+    ("Name", "Nom"),
+    ("Language", "Langue"),
+    ("No name", "Sans nom"),
+    ("Not specified", "Non précisée"),
+    ("Picture", "Image"),
+    ("Sound", "Son"),
+    ("Subtitles", "Sous-titres"),
+    ("(not in the output file)", "(absente du fichier produit)"),
+    ("Picture {n}: {codec} {size}", "Image {n} : {codec} {size}"),
     (
         "Original track {n}: {codec} {layout}",
         "Piste d'origine {n} : {codec} {layout}",
     ),
-    (
-        "Subtitles {n}: {codec}",
-        "Sous-titres {n} : {codec}",
-    ),
+    ("Subtitles {n}: {codec}", "Sous-titres {n} : {codec}"),
     (
         "New track, boosted voices: {format}",
         "Nouvelle piste, voix renforcées : {format}",
     ),
-    (
-        "Restore the original names",
-        "Rétablir les noms d'origine",
-    ),
+    ("Restore the original names", "Rétablir les noms d'origine"),
     (
         "Puts back the names and languages of the film and, for the new track, the name of the advanced settings.",
         "Remet les noms et les langues du film et, pour la nouvelle piste, le nom des réglages avancés.",
@@ -1410,180 +966,74 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Track changed: {track} → “{name}” [{language}]",
         "Piste modifiée : {track} → « {name} » [{language}]",
     ),
+    ("Several languages", "Plusieurs langues"),
+    ("No dialogue", "Sans dialogue"),
+    ("Arabic", "Arabe"),
+    ("Basque", "Basque"),
+    ("Bulgarian", "Bulgare"),
+    ("Catalan", "Catalan"),
+    ("Chinese", "Chinois"),
+    ("Croatian", "Croate"),
+    ("Czech", "Tchèque"),
+    ("Danish", "Danois"),
+    ("Dutch", "Néerlandais"),
+    ("Estonian", "Estonien"),
+    ("Finnish", "Finnois"),
+    ("Galician", "Galicien"),
+    ("Greek", "Grec"),
+    ("Hebrew", "Hébreu"),
+    ("Hindi", "Hindi"),
+    ("Hungarian", "Hongrois"),
+    ("Icelandic", "Islandais"),
+    ("Indonesian", "Indonésien"),
+    ("Irish", "Irlandais"),
+    ("Italian", "Italien"),
+    ("Japanese", "Japonais"),
+    ("Korean", "Coréen"),
+    ("Latvian", "Letton"),
+    ("Lithuanian", "Lituanien"),
+    ("Malay", "Malais"),
+    ("Norwegian", "Norvégien"),
+    ("Persian", "Persan"),
+    ("Polish", "Polonais"),
+    ("Portuguese", "Portugais"),
+    ("Romanian", "Roumain"),
+    ("Russian", "Russe"),
+    ("Serbian", "Serbe"),
+    ("Slovak", "Slovaque"),
+    ("Slovenian", "Slovène"),
+    ("Swedish", "Suédois"),
+    ("Tamil", "Tamoul"),
+    ("Telugu", "Télougou"),
+    ("Thai", "Thaï"),
+    ("Turkish", "Turc"),
+    ("Ukrainian", "Ukrainien"),
+    ("Vietnamese", "Vietnamien"),
+    ("Welsh", "Gallois"),
+    ("Voice levelling:", "Équilibre des voix :"),
     (
-        "Several languages",
-        "Plusieurs langues",
+        "Compares each line of dialogue with the usual level of the voices of the film, raises the quiet ones and lowers the loud ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = lines left as they are.",
+        "Compare chaque réplique au niveau habituel des voix du film, remonte les plus faibles et baisse les plus fortes. 50 % = la moitié de l'écart est retirée : un chuchotement reste un chuchotement, mais vous le comprenez. 0 % = répliques laissées telles quelles.",
     ),
     (
-        "No dialogue",
-        "Sans dialogue",
+        "Measuring the usual level of the voices on short samples of the film (once per film).",
+        "Mesure du niveau habituel des voix sur de courts échantillons du film (une seule fois par film).",
     ),
     (
-        "Arabic",
-        "Arabe",
+        "Measuring the usual level of the voices",
+        "Mesure du niveau habituel des voix",
+    ),
+    ("Measuring the lines of dialogue", "Mesure des répliques"),
+    (
+        "Quiet and loud voices: {n} lines of dialogue, {up} raised (by {max} dB at most), {down} lowered (by {min} dB at most).",
+        "Équilibre des voix : {n} répliques, {up} remontées (de {max} dB au plus), {down} baissées (de {min} dB au plus).",
     ),
     (
-        "Basque",
-        "Basque",
+        "Quiet and loud voices: too little dialogue to compare the lines, nothing changed.",
+        "Équilibre des voix : trop peu de dialogues pour comparer les répliques, rien n'est changé.",
     ),
     (
-        "Bulgarian",
-        "Bulgare",
-    ),
-    (
-        "Catalan",
-        "Catalan",
-    ),
-    (
-        "Chinese",
-        "Chinois",
-    ),
-    (
-        "Croatian",
-        "Croate",
-    ),
-    (
-        "Czech",
-        "Tchèque",
-    ),
-    (
-        "Danish",
-        "Danois",
-    ),
-    (
-        "Dutch",
-        "Néerlandais",
-    ),
-    (
-        "Estonian",
-        "Estonien",
-    ),
-    (
-        "Finnish",
-        "Finnois",
-    ),
-    (
-        "Galician",
-        "Galicien",
-    ),
-    (
-        "Greek",
-        "Grec",
-    ),
-    (
-        "Hebrew",
-        "Hébreu",
-    ),
-    (
-        "Hindi",
-        "Hindi",
-    ),
-    (
-        "Hungarian",
-        "Hongrois",
-    ),
-    (
-        "Icelandic",
-        "Islandais",
-    ),
-    (
-        "Indonesian",
-        "Indonésien",
-    ),
-    (
-        "Irish",
-        "Irlandais",
-    ),
-    (
-        "Italian",
-        "Italien",
-    ),
-    (
-        "Japanese",
-        "Japonais",
-    ),
-    (
-        "Korean",
-        "Coréen",
-    ),
-    (
-        "Latvian",
-        "Letton",
-    ),
-    (
-        "Lithuanian",
-        "Lituanien",
-    ),
-    (
-        "Malay",
-        "Malais",
-    ),
-    (
-        "Norwegian",
-        "Norvégien",
-    ),
-    (
-        "Persian",
-        "Persan",
-    ),
-    (
-        "Polish",
-        "Polonais",
-    ),
-    (
-        "Portuguese",
-        "Portugais",
-    ),
-    (
-        "Romanian",
-        "Roumain",
-    ),
-    (
-        "Russian",
-        "Russe",
-    ),
-    (
-        "Serbian",
-        "Serbe",
-    ),
-    (
-        "Slovak",
-        "Slovaque",
-    ),
-    (
-        "Slovenian",
-        "Slovène",
-    ),
-    (
-        "Swedish",
-        "Suédois",
-    ),
-    (
-        "Tamil",
-        "Tamoul",
-    ),
-    (
-        "Telugu",
-        "Télougou",
-    ),
-    (
-        "Thai",
-        "Thaï",
-    ),
-    (
-        "Turkish",
-        "Turc",
-    ),
-    (
-        "Ukrainian",
-        "Ukrainien",
-    ),
-    (
-        "Vietnamese",
-        "Vietnamien",
-    ),
-    (
-        "Welsh",
-        "Gallois",
+        "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
+        "Écoute rapide : le niveau de la voix est estimé sur des échantillons du film ; l'export le mesure sur tout le film.",
     ),
 ];
