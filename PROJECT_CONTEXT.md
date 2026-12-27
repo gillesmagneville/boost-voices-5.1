@@ -14,8 +14,8 @@ and [windows/README.md](windows/README.md).
 ## 1. Purpose of the software
 
 **Boost voices 5.1** makes dialogue easier to understand in the 5.1
-soundtracks of films. It takes a film (MKV, MP4…) and writes a new file
-next to it, `Film [voix+].mkv`, with an extra track (first, default; 5.1
+soundtracks of videos and sound recordings. It takes a file (MKV, MP4…) and writes a new file
+next to it, `Video [voix+].mkv`, with an extra track (first, default; 5.1
 unless the user asks for stereo or 7.1) and the original video, audio tracks,
 subtitles and chapters untouched. The user can choose another file format
 (MP4, MOV; FLAC, WAV, M4A, OGG, MP3 for sound), which may keep less: the
@@ -49,11 +49,11 @@ in Audacity (macros `Voix-1-export-centre`, `Voix-2-import-et-traitement`,
 
 Stereo and mono tracks get a **pseudo 5.1** (see §6). An excerpt
 (5 to 600 s, `excerpt_seconds`) can be rendered with the current settings
-and played (*Original* / *Processed*), or exported as the whole film would
-be, to `<film>-voice-test-<length>` (translated: `-test-voix-` in French).
+and played (*Original* / *Processed*), or exported as the whole file would
+be, to `<name>-voice-test-<length>` (translated: `-test-voix-` in French).
 Listening to or exporting an excerpt never locks the settings: it is how
 they are judged before the full processing. The separation (the slow step) is done once
-per film and cached; everything after it is fast.
+per file and cached; everything after it is fast.
 
 The program exists for **Linux** (one Rust executable with a GTK 4 window
 and a command line, `.deb` and AppImage) and **Windows** (a Rust engine
@@ -159,7 +159,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | The audio modules are the same files on both systems, checked by the CI | Same sound on both systems; a fix is made once, in one pull request |
 | Interface in the style of Planche-Contact (tabs *Processing* / *Help* / *About*, ☰ menu) | Requested by the user, to match the other programs of the author. The egui interface of 0.1.0 was judged too austere |
 | The language is chosen in **☰ → Preferences**, never in *About* | The user insisted: "it is not its place at all" |
-| The model is exported with **fixed sizes** and simplified with `onnxsim` | With dynamic sizes, CUDA spent most of its time in thousands of small shape operations: a film took more than 3 hours on a GTX 1050 Ti, about 3× slower than the PyTorch script. Fixed sizes: 3,350 nodes instead of 11,715 |
+| The model is exported with **fixed sizes** and simplified with `onnxsim` | With dynamic sizes, CUDA spent most of its time in thousands of small shape operations: a file took more than 3 hours on a GTX 1050 Ti, about 3× slower than the PyTorch script. Fixed sizes: 3,350 nodes instead of 11,715 |
 | The model runs on its own thread, with channels of capacity 1 | The next block (STFT) is prepared while the graphics card computes; both channels are dropped on early exit to avoid a deadlock |
 | **Model precision chosen by a speed test** on each graphics card (fp32, fp16, fp16 with GRU in fp32), remembered in `speed-test.txt` | fp16 is much faster on recent cards but its arithmetic is very slow on Pascal cards (GTX 10xx); only a measurement on the machine tells. Same sound (difference below −60 dB). DirectML may refuse a variant (fp16 with the GRU in fp32 on the Titan X Pascal: `0x80070057`): it is set aside. `separate.rs` asks Windows again for the text of these errors, because `ort` loses the accents ("\<decode error>") |
 | **The model supplied with the program is always used**; its path is not saved in the settings | Up to 1.6, a saved path could keep pointing to an old copy without the fp16 variants, and the speed test was skipped without a word. Only the command line (`--model`) and `BOOST_VOICES_MODEL` choose another one |
@@ -167,30 +167,30 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | **The clarity EQ applies to the separated voice only**, with a strength slider (50 % by default) | Applied to the whole Centre (as in the macros), it removed the bass of the ambiance as well; with the ducking of the bass-rich other channels, the result sounded "higher-pitched". Tone tests showed no pitch change |
 | EQ = `firequalizer` with points every 1/6 octave, flat stretches reduced to their ends | `scale=loglog` did not give the intended curve; ffmpeg 8 refuses expressions of more than about a hundred entries |
 | **Each block is raised to +6 dBFS (RMS) before the model** and divided by the same gain afterwards (`model_gain`, 2.3.0) | Found with synthetic voices: below about −33 dBFS the model returned no voice at all, the same sound 18 dB louder gave it whole. Probably the constant added in its normalisation layers, which outweighs a weak spectrum. Loud blocks give the same result; not higher, or fp16 would overflow |
-| **Voice levelling line by line** (`balance.rs`, 2.3.0), before the compressor and on the separated voice only; share of the difference in %, at most ±10 dB; **0 % by default** | Asked by the user (2026-12-25): understand whispers and soften shouts, but keep some dynamics. A compressor follows syllables, not lines. On the voice only, or the ambiance of the Centre would rise and fall with it. Off by default, so that the sound of the films does not change without the user having judged it on an excerpt |
-| Two shares, `raise_quiet` and `lower_loud`, instead of one | Feedback of the user (2026-12-27, on 2.2.1): loud voices should stay a little louder, quiet ones be higher. The compressor already takes most of the shouts away (11 dB above ordinary dialogue in the test film, 4 after it) |
+| **Voice levelling line by line** (`balance.rs`, 2.3.0), before the compressor and on the separated voice only; share of the difference in %, at most ±10 dB; **0 % by default** | Asked by the user (2026-12-25): understand whispers and soften shouts, but keep some dynamics. A compressor follows syllables, not lines. On the voice only, or the ambiance of the Centre would rise and fall with it. Off by default, so that the sound of the files does not change without the user having judged it on an excerpt |
+| Two shares, `raise_quiet` and `lower_loud`, instead of one | Feedback of the user (2026-12-27, on 2.2.1): loud voices should stay a little louder, quiet ones be higher. The compressor already takes most of the shouts away (11 dB above ordinary dialogue in the test file, 4 after it) |
 | “Pumping” comes mostly from the compressor: at 3:1 and 250 ms its gain moves by about 8 dB inside a line; at 2:1 and 500 ms, 6 dB and 40 % more slowly. The release alone changes little | Measured on synthetic voices (2026-12-27) |
 | The usual level of the voices is the **median** over the speech, not a mean | A mean would follow the shouts, and every ordinary line would then be raised |
-| Before the whole film is separated, an excerpt takes its voice level from **24 samples of 6 s spread over the film** (`sample_film_level`, `niveau-film.json`, once per film) | Measured on itself alone, a whispered scene was brought to the level of ordinary dialogue: neither the levelling nor the real level of the scene could be judged on an excerpt |
+| Before the whole file is separated, an excerpt takes its voice level from **24 samples of 6 s spread over the file** (`sample_film_level`, `niveau-film.json`, once per file) | Measured on itself alone, a whispered scene was brought to the level of ordinary dialogue: neither the levelling nor the real level of the scene could be judged on an excerpt |
 | `aformat` on both branches before `amerge` | Without it, ffmpeg failed with "Error reinitializing filters" once the EQ was on one branch only |
-| Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
+| Loudness gains measured once on the whole file and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |
-| **One film, one set of settings**: from *Start the export* on, every setting is locked until the work files are cleaned up, and restored when the film is opened again (`work.rs`, `run.json`) | Requested by the user (2026-12-25): a film processed in several sessions must sound the same from beginning to end. Changing one level therefore means starting again, separation included: the settings are judged on an excerpt, which locks nothing. The program is not a sound editor |
+| **One file, one set of settings**: from *Start the export* on, every setting is locked until the work files are cleaned up, and restored when the file is opened again (`work.rs`, `run.json`) | Requested by the user (2026-12-25): a file processed in several sessions must sound the same from beginning to end. Changing one level therefore means starting again, separation included: the settings are judged on an excerpt, which locks nothing. The program is not a sound editor |
 | No *Prepare* button: the export separates the voices itself, and resumes a separation already begun | Decided by the user (2026-12-25) for 2.1.0: with the settings locked, separating without exporting served almost no purpose and was confusing. Work files left by an earlier *Prepare* are used by the export |
-| **Clean-up offered when closing**, film by film; exported films ticked in advance, unfinished ones not | Requested by the user (2026-12-25): several GB per film were easily forgotten. Only folders made by the program are deleted |
-| **☰ › *Work files…***: the same list at any time, with *Clean up all* after a confirmation; a film being processed is locked by the system (`in-use.lock`) and refused | Requested by the user (2026-12-25), old work files included. The lock also protects a film processed by another window, and disappears by itself if the program crashes. The original work folder is listed next to the chosen one |
+| **Clean-up offered when closing**, file by file; exported files ticked in advance, unfinished ones not | Requested by the user (2026-12-25): several GB per file were easily forgotten. Only folders made by the program are deleted |
+| **☰ › *Work files…***: the same list at any time, with *Clean up all* after a confirmation; a file being processed is locked by the system (`in-use.lock`) and refused | Requested by the user (2026-12-25), old work files included. The lock also protects a file processed by another window, and disappears by itself if the program crashes. The original work folder is listed next to the chosen one |
 | Work folder chosen in a dialog, never typed; path of the model shown read-only | Requested by the user (2026-12-25) |
-| **Stereo and mono films: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for films without 5.1. Subtracting the voice keeps it from being heard twice |
+| **Stereo and mono files: pseudo 5.1** (`upmix_graph`): fronts = original minus separated voice, rears = side + some ambiance delayed 15–30 ms, LFE = bass < 120 Hz; Centre = voice only | Asked by the user (1.1.0) for files without 5.1. Subtracting the voice keeps it from being heard twice |
 | **The extension of the output file decides its format**; the settings `video_format` / `sound_format` only give the default name and remember the last choice | One truth whether the format is chosen in the list, typed or given to `--out` |
-| **The file format is not locked** with the other settings; the number of channels and the audio format are | The user wants one film = one set of settings, for a consistent sound. The file format does not touch the sound processing, and the output file could already be changed |
-| **Names and languages of the tracks are not locked** and are not settings: they belong to the film (`Job::tracks`, kept in `run.json`) | Asked by the user (2.2.0). They do not touch the sound: a wrong name must not cost a new separation. A separate window keeps the main one free of scrolling |
+| **The file format is not locked** with the other settings; the number of channels and the audio format are | The user wants one file = one set of settings, for a consistent sound. The file format does not touch the sound processing, and the output file could already be changed |
+| **Names and languages of the tracks are not locked** and are not settings: they belong to the file (`Job::tracks`, kept in `run.json`) | Asked by the user (2.2.0). They do not touch the sound: a wrong name must not cost a new separation. A separate window keeps the main one free of scrolling |
 | In MP4 and MOV, the name is written twice: `title` and `handler_name` (255 bytes at most) | ffmpeg writes the first in a field that it does not read back itself, nor do the players built on it; the second is the one they show (checked with ffmpeg 6.1 and 8.1) |
 | No track name in FLAC, WAV, M4A, OGG and MP3 | There, ffmpeg gives the name to the file, or drops it |
 | **Channels**: 5.1 by default, as before; as in the original, stereo, 7.1 (`Channels`) | Asked by the user (2.0.0): most sound files are stereo, and many people have no home cinema |
 | Our own downmix (`Mixer`), after the ducking and the final levels: Centre and rears at −3 dB on each side, no LFE, then a limiter. From a pseudo 5.1, the rears are left out | ffmpeg's automatic downmix lowers everything to avoid clipping. The simulated rears are delayed copies: summed with the fronts, they would colour the sound |
 | 7.1 made from 5.1: sides and back get the rears at −3 dB each; the manual and the tooltip say it brings nothing more | Same power as in 5.1; not presented as real 7.1 |
 | 7.1 written in FLAC, in AAC in a MOV file | ffmpeg's AC3 and E-AC3 encoders stop at 5.1. In a MOV file, FLAC is not allowed and 7.1 PCM is read back with the sides and the back swapped (checked) |
-| The format is tried on one second of the film before the separation (`check_format`) | A picture that MP4 cannot hold (VP8…) must not be found out after hours of computing |
+| The format is tried on one second of the file before the separation (`check_format`) | A picture that MP4 cannot hold (VP8…) must not be found out after hours of computing |
 | **Working method as for Planche-Contact**: one branch and one pull request per change (Conventional Commits title, merged by the maintainer), a `release/X.Y.Z` pull request for each version, whose merge makes the CI **publish** the release (see `CONTRIBUTING.md`) | Requested by the user (2026-12-21); every change is reviewed before `main`. Claude never pushes to `main`, never merges and never publishes |
 | **Releases published automatically** after the merge of the `release: X.Y.Z` pull request, without trying a draft first | Requested by the user (2026-12-25), instead of the draft published by hand. If a release is defective, the maintainer deletes it and reports the problem; the fix gets a new version number |
 | GPL-3.0-only | Choice of the user, as for the other projects of the author |
@@ -209,7 +209,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | CUDA libraries looked for in Python environments; CUDA and cuDNN not shipped | Users of the former Audacity chain already have them (PyTorch venv); about 3 GB and NVIDIA licence terms; the README gives a one-time `pip` command |
 | Packages: `.deb` (fpm) and AppImage (quick-sharun), scripts copied from Planche-Contact | Same build system as the user's other projects; `build-deb.sh --no-version-change --yes` in the CI |
 | The version is compiled in (`BOOST_VOICES_VERSION`, else `VERSION`) | The package can carry the version being built |
-| Film chooser = in-process `GtkFileChooserDialog`, thumbnails made with ffmpeg (`thumbs.rs`), GTK 4.22 thumbnail workaround | The portal dialog opened the first file on Space in search; the GTK chooser never makes thumbnails; GTK 4.22 reads PNG thumbnails as SVG |
+| File chooser = in-process `GtkFileChooserDialog`, thumbnails made with ffmpeg (`thumbs.rs`), GTK 4.22 thumbnail workaround | The portal dialog opened the first file on Space in search; the GTK chooser never makes thumbnails; GTK 4.22 reads PNG thumbnails as SVG |
 
 ### 6.3 Windows
 
@@ -229,7 +229,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 
 - Linux: the AppImage runs ONNX Runtime with its own bundled glibc; CUDA
   libraries of the system or of a venv are loaded into it.
-- Windows: tried with a film on a single card, a Titan X Pascal dedicated to
+- Windows: tried with a file on a single card, a Titan X Pascal dedicated to
   a virtual machine; no AMD or Intel card has been tried; the installer is not signed
   (SmartScreen warns on first run).
 - The separation model was trained on English cinematic audio (DnR); it
@@ -242,7 +242,7 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 
 ## 8. Roadmap
 
-- Measure and tune the GPU speed on real films (CUDA and DirectML).
+- Measure and tune the GPU speed on real videos (CUDA and DirectML).
 - Try the Windows version on a real PC; screenshots of the Windows window.
 - Possibly one shared Rust crate for the audio modules, used by both
   `linux/` and `windows/engine/`, instead of two identical copies.

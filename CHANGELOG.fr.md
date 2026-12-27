@@ -8,6 +8,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Modifié
+
+- **« Fichier à traiter » au lieu de « Film »** dans la fenêtre principale : le programme traite aussi d'autres vidéos et des enregistrements sonores sans image. Le texte du champ vide, les autres fenêtres, les bulles d'aide, les messages et le journal parlent eux aussi de fichier, ou de vidéo quand il s'agit de l'image. L'onglet À propos, l'installeur, les manuels et la documentation aussi.
+
 ## [2.3.0] - 2026-12-27
 
 ### Ajouté

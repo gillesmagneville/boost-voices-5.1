@@ -108,7 +108,7 @@ function Open-Window {
 
 try {
     Open-Window
-    Find $window 'Text' '*Settings locked: this film keeps*' | Out-Null
+    Find $window 'Text' '*Settings locked: this file keeps*' | Out-Null
     Save-Screen 'lock-main'
     $duck = Find $window 'Slider' 'Reduction during dialogue'
     $rear = Find $window 'Slider' 'Rear right'
@@ -177,8 +177,8 @@ try {
     Check 'the work files of an earlier version are listed, not ticked' ($old_box.Current.Name -like '*earlier version*' -and (Get-Tick $old_box) -eq 'Off')
     Check 'a film being processed cannot be ticked' (-not $busy_box.Current.IsEnabled)
     foreach ($box in $film_box, $old_box) { $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
-    Invoke-Button (Find $window 'Button' 'Clean up the ticked films')
-    Find $window 'Text' 'Clean up the ticked films[?]' | Out-Null
+    Invoke-Button (Find $window 'Button' 'Clean up the ticked files')
+    Find $window 'Text' 'Clean up the ticked files[?]' | Out-Null
     Start-Sleep -Seconds 1
     Save-Screen 'lock-work-files-confirm'
     Invoke-Primary
@@ -209,7 +209,7 @@ try {
     # The menu again: everything is cleaned up, except the film being processed.
     Copy-Item -LiteralPath $copy -Destination $dir -Recurse
     Open-Window
-    Find $window 'Text' '*Settings locked: this film keeps*' | Out-Null
+    Find $window 'Text' '*Settings locked: this file keeps*' | Out-Null
     Open-WorkFiles
     Invoke-Button (Find $window 'Button' 'Clean up all')
     Find $window 'Text' 'Clean up all the work files[?]' | Out-Null

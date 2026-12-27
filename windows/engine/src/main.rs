@@ -210,7 +210,7 @@ fn job_for(o: &Options) -> Result<pipeline::Job> {
     let input = o
         .film
         .clone()
-        .ok_or_else(|| anyhow!(t("Choose a film (7.1, 5.1, stereo or mono track)")))?;
+        .ok_or_else(|| anyhow!(t("Choose the file to process")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     let stream = match o.track {
@@ -326,7 +326,7 @@ fn probe(o: &Options) -> Result<()> {
     let input = o
         .film
         .clone()
-        .ok_or_else(|| anyhow!(t("Choose a film (7.1, 5.1, stereo or mono track)")))?;
+        .ok_or_else(|| anyhow!(t("Choose the file to process")))?;
     ffmpeg::check_tools()?;
     let info = ffmpeg::probe(&input)?;
     // The first 5.1 track, else stereo, else mono.

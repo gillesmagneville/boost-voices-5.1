@@ -38,7 +38,7 @@ pub fn dialog(parent: &gtk::ApplicationWindow, job: &Job, done: impl Fn(Vec<Edit
     content.set_margin_start(16);
     content.set_margin_end(16);
     content.append(&text(t(
-        "The names and languages that players show for each track of the output file. The original film is not changed, and neither is the sound.",
+        "The names and languages that players show for each track of the output file. The original file is not changed, and neither is the sound.",
     )));
     let note = tracks::format_note(format);
     if !note.is_empty() {
@@ -132,7 +132,7 @@ pub fn dialog(parent: &gtk::ApplicationWindow, job: &Job, done: impl Fn(Vec<Edit
 
     let restore = gtk::Button::with_label(t("Restore the original names"));
     restore.set_tooltip_text(Some(t(
-        "Puts back the names and languages of the film and, for the new track, the name of the advanced settings.",
+        "Puts back the names and languages of the original file and, for the new track, the name of the advanced settings.",
     )));
     restore.set_hexpand(true);
     restore.set_halign(gtk::Align::Start);

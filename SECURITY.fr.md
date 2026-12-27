@@ -38,7 +38,7 @@ Merci de garder les détails privés jusqu'à ce qu'une version corrigée soit d
 
 ## Ce qui est couvert
 
-Boost voices fonctionne sur votre ordinateur, sur vos propres films, et n'envoie rien nulle part. Un signalement est pertinent, par exemple, si :
+Boost voices fonctionne sur votre ordinateur, sur vos propres fichiers, et n'envoie rien nulle part. Un signalement est pertinent, par exemple, si :
 
 - un fichier vidéo, un nom de fichier ou un fichier de réglages (`settings.json`) fait exécuter du code au programme, ou lui fait lire ou écrire des fichiers qu'il ne devrait pas ;
 - le paquet `.deb`, ses scripts d'installation, l'AppImage, l'installeur ou le désinstalleur Windows, les entrées de registre qu'ils écrivent (*Ouvrir avec*, *Paramètres › Applications*) ou les scripts de construction peuvent être détournés ;

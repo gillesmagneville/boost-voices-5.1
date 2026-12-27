@@ -67,7 +67,7 @@ try {
     for ($i = 0; $i -lt 120 -and $process.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $process.Refresh() }
     if ($process.MainWindowHandle -eq 0) { throw 'the window did not open' }
     $window = $A::FromHandle($process.MainWindowHandle)
-    Find $window 'Text' '*Settings locked: this film keeps*' | Out-Null
+    Find $window 'Text' '*Settings locked: this file keeps*' | Out-Null
     Check 'no log to save before a processing' (-not (Find $window 'Button' 'Save the log').Current.IsEnabled)
 
     # Refused: nothing is written.

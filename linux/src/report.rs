@@ -16,7 +16,7 @@ pub fn log_start(job: &Job, action: &str, excerpt: Option<f64>, progress: &Progr
 fn text(job: &Job, action: &str, excerpt: Option<f64>) -> String {
     let mut lines = vec![
         format!("══ {action} · Boost voices 5.1 {}", version()),
-        format!("{} {}", t("Film:"), job.input.display()),
+        format!("{} {}", t("File to process:"), job.input.display()),
         format!("{} {}", t("Audio track:"), job.stream.describe()),
     ];
     if let Some(start) = excerpt {

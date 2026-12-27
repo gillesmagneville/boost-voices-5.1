@@ -4,7 +4,7 @@
 
 Thank you for your interest in contributing to **Boost voices 5.1**.
 
-Contributions of all kinds are welcome: bug reports, feature requests, listening reports on real films, documentation improvements, translations and code.
+Contributions of all kinds are welcome: bug reports, feature requests, listening reports on real videos, documentation improvements, translations and code.
 
 This repository holds both versions: Linux in [`linux/`](linux/README.md), Windows in [`windows/`](windows/README.md). The audio processing is shared by both (see [ARCHITECTURE.md](ARCHITECTURE.md#what-must-change-together)).
 
@@ -41,7 +41,7 @@ The GitHub Actions workflow (`.github/workflows/build.yml`) builds and tests bot
 1. Fork the repository.
 2. Create a feature branch.
 3. Keep your changes focused on a single feature or bug fix.
-4. Run the tests of the system you changed (`cargo test` in `linux/` or `windows/`, and the core tests of the Windows window), and try the program on a film before submitting.
+4. Run the tests of the system you changed (`cargo test` in `linux/` or `windows/`, and the core tests of the Windows window), and try the program on a file before submitting.
 5. Submit a Pull Request with a clear description of your changes.
 
 ## Working method

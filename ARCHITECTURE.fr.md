@@ -42,11 +42,11 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 | `pipeline.rs` | Tout le traitement (`Job`) : extraction, appel de la séparation, graphe du Centre (`centre_graph`, `eq_filter`), sonie (mise en cache dans `sonie.txt`), ducking, pseudo-5.1 pour la stéréo et le mono (`upmix_graph`), niveaux finaux, nombre de canaux de la sortie (`Mixer`), export, extrait, contrôle du format de fichier avant la séparation (`check_format`) |
 | `separate.rs` | ONNX Runtime : CUDA (Linux) ou DirectML (Windows), ouverture du modèle sur la carte graphique ou le processeur (`Device` avec la raison), mesure par bloc, boucle de séparation (modèle sur son propre fil, bloc suivant préparé pendant ce temps) |
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalisée, centrée), identiques à `torch.stft` / `torch.istft` |
-| `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un film en cours de traitement (`in-use.lock`) |
-| `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité |
-| `balance.rs` | Équilibre des voix : trouve les répliques dans la voix séparée (`lines`), leur niveau (BS.1770), le niveau habituel du film (`usual_level`) et le gain qui les rapproche (`curve`) |
+| `work.rs` | Ce que le dossier de travail garde de chaque fichier : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un fichier en cours de traitement (`in-use.lock`) |
+| `report.rs` | Ce que dit le journal au début de chaque tâche : le fichier, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité |
+| `balance.rs` | Équilibre des voix : trouve les répliques dans la voix séparée (`lines`), leur niveau (BS.1770), le niveau habituel du fichier (`usual_level`) et le gain qui les rapproche (`curve`) |
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
-| `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
+| `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du fichier, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
 | `format.rs` | Les formats du fichier produit (`FileFormat`) : ce que la fenêtre propose, ce que chacun peut contenir (pistes, sous-titres, codecs) et ce qu'il faut dire à l'utilisateur qu'il ne garde pas ; codec et canaux de la nouvelle piste (`encoding`, `out_channels`) |
 | `tracks.rs` | Les noms et les langues des pistes du fichier produit : ce que la fenêtre montre (`rows`, `languages`), ce que l'utilisateur a changé (`Edit`, dans `Job::tracks`), les options ffmpeg de chaque format (`metadata`) et ce que le format en garde (`format_note`) |
 
@@ -63,11 +63,11 @@ ligne de commande (`--cli`), qui appellent le même traitement.
 
 | Fichier | Rôle |
 |---|---|
-| `main.rs` | Point d'entrée : langue, `--cli`, `--version`, film passé en argument ; `resource_dirs()` (à côté du programme, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) et `ort_library()` |
+| `main.rs` | Point d'entrée : langue, `--cli`, `--version`, fichier passé en argument ; `resource_dirs()` (à côté du programme, `$APPDIR/share/boost-voices`, `/usr/lib/boost-voices`, `/usr/share/boost-voices`) et `ort_library()` |
 | `ui.rs` | La fenêtre : onglets *Traitement*, *Aide*, *À propos*, menu ☰ → *Préférences* (langue), réglages avancés, lecteur d'extrait, journal, dialogue de repli sur le processeur. Les réglages sont en trois colonnes ; `fit_width` place la troisième sous les autres quand la fenêtre est trop étroite pour la langue et la police |
 | `logs.rs` | Les journaux que l'utilisateur a choisi d'enregistrer, un fichier texte chacun dans `~/.local/state/boost-voices/logs` (hors du dossier de travail) |
 | `tracks_ui.rs` | La fenêtre *Noms des pistes* |
-| `thumbs.rs` | Vignettes manquantes du sélecteur de film, faites avec ffmpeg (et le contournement de GTK 4.22) |
+| `thumbs.rs` | Vignettes manquantes du sélecteur de fichier, faites avec ffmpeg (et le contournement de GTK 4.22) |
 
 La fenêtre ne traite jamais le son : elle construit un `Job` et lance le
 traitement sur un fil, en lisant un `Progress` partagé (fraction, message,
@@ -82,13 +82,13 @@ plus ffmpeg.
 
 ```
  Explorateur de fichiers / menu Démarrer
-      │  BoostVoices.exe ["C:\Films\Film.mkv"]
+      │  BoostVoices.exe ["C:\Vidéos\Vidéo.mkv"]
       ▼
  BoostVoices.exe                       la fenêtre (C#, WinUI 3)
       │  lance, autant de fois que nécessaire :
-      │    engine\boost-voices-engine.exe info | strings | probe FILM
-      │    engine\boost-voices-engine.exe preview | export-excerpt | export FILM --track N --settings FICHIER
-      │    engine\boost-voices-engine.exe clean FILM
+      │    engine\boost-voices-engine.exe info | strings | probe FICHIER
+      │    engine\boost-voices-engine.exe preview | export-excerpt | export FICHIER --track N --settings FICHIER
+      │    engine\boost-voices-engine.exe clean FICHIER
       │  lit sa sortie standard (un objet JSON par ligne),
       │  répond à ses questions sur son entrée standard (« yes » / « no » / « cancel »)
       ▼
@@ -96,7 +96,7 @@ plus ffmpeg.
       │  lance ffmpeg / ffprobe (à côté de lui, dans engine\)
       │  calcule le modèle bandit.onnx avec onnxruntime.dll + DirectML.dll
       ▼
- Film [voix+].mkv (ou .mp4, .mp3…)     à côté du film
+ Vidéo [voix+].mkv (ou .mp4, .mp3…)     à côté du fichier
 ```
 
 Deux programmes distincts, volontairement, comme pour Planche-Contact pour
@@ -119,10 +119,10 @@ Windows :
 | `events.rs` | Événements JSON sur stdout, réponses sur stdin | — (dialogues GTK sous Linux) |
 | `pipeline.rs` | Tout le traitement (`Job`) : extraction, séparation, graphe du Centre, sonie, ducking, niveaux finaux, export, extrait | `src/pipeline.rs` (identique) |
 | `separate.rs` | ONNX Runtime : DirectML (Windows) ou CUDA (Linux), mesure par bloc, boucle de séparation | `src/separate.rs` (identique) |
-| `balance.rs` | Équilibre des voix : trouve les répliques dans la voix séparée (`lines`), leur niveau (BS.1770), le niveau habituel du film (`usual_level`) et le gain qui les rapproche (`curve`) | identique |
+| `balance.rs` | Équilibre des voix : trouve les répliques dans la voix séparée (`lines`), leur niveau (BS.1770), le niveau habituel du fichier (`usual_level`) et le gain qui les rapproche (`curve`) | identique |
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, limiteur à anticipation | identiques |
-| `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un film en cours de traitement (`in-use.lock`) | identique |
-| `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité | identique |
+| `work.rs` | Ce que le dossier de travail garde de chaque fichier : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un fichier en cours de traitement (`in-use.lock`) | identique |
+| `report.rs` | Ce que dit le journal au début de chaque tâche : le fichier, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité | identique |
 | `ffmpeg.rs` | Trouver et lancer ffmpeg / ffprobe, couper les extraits (`cut_before`) | identique |
 | `format.rs` | Les formats du fichier produit et ce que chacun garde | identique |
 | `tracks.rs` | Les noms et les langues des pistes du fichier produit | identique |
@@ -142,23 +142,23 @@ n'a besoin d'aucune DLL MinGW (vérifié par la CI et par
 | `--version` | `boost-voices-engine X.Y.Z` |
 | `info` | `{"event":"info", "version", "settings_file", "logs_folder", "settings", "defaults", "channels", "codecs", "channel_choices", "video_formats", "sound_formats", "channels_note", "default_track_titles", "model", "model_found", "onnxruntime_found", "language"}` |
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {anglais: traduction}}` |
-| `probe FILM` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings","track_edits"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
-| `tracks FILM --track N [--out FICHIER] [--track-edits FICHIER]` | `{"event":"tracks","editable","note","languages":[{"code","label"}],"tracks":[{"kind","index","label","name","language","original_name","original_language","kept"}]}` |
-| `preview FILM --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
-| `export-excerpt FILM --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<film>-test-voix-<durée>` dans le dossier de `--out` |
-| `export FILM --track N [--out FICHIER]` | des événements, puis `{"event":"done","output"}` |
-| `clean FILM` | `{"event":"done"}` |
-| `work-files` | `{"event":"work_files","total","films":[{"dir","description","finished","in_use"}]}` : les films qui ont encore des fichiers de travail |
-| `clean-work-files --dir DOSSIER…` | `{"event":"done"}` ; seuls les dossiers donnés par `work-files` sont supprimés, sauf ceux d'un film en cours de traitement |
+| `probe FICHIER` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings","track_edits"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
+| `tracks FICHIER --track N [--out FICHIER] [--track-edits FICHIER]` | `{"event":"tracks","editable","note","languages":[{"code","label"}],"tracks":[{"kind","index","label","name","language","original_name","original_language","kept"}]}` |
+| `preview FICHIER --track N --start S` | des événements, puis `{"event":"preview","original","processed"}` (deux fichiers WAV) ; la durée est le réglage `excerpt_seconds` |
+| `export-excerpt FICHIER --track N --start S [--out FICHIER]` | des événements, puis `{"event":"done","output"}` : `<nom>-test-voix-<durée>` dans le dossier de `--out` |
+| `export FICHIER --track N [--out FICHIER]` | des événements, puis `{"event":"done","output"}` |
+| `clean FICHIER` | `{"event":"done"}` |
+| `work-files` | `{"event":"work_files","total","films":[{"dir","description","finished","in_use"}]}` : les fichiers qui ont encore des fichiers de travail |
+| `clean-work-files --dir DOSSIER…` | `{"event":"done"}` ; seuls les dossiers donnés par `work-files` sont supprimés, sauf ceux d'un fichier en cours de traitement |
 
-Dès que `export` a commencé sur un film, le moteur utilise les
+Dès que `export` a commencé sur un fichier, le moteur utilise les
 réglages du début (`run.json`, donnés par `probe` dans `locked_settings`),
 quoi que dise `--settings`, jusqu'au nettoyage de ses fichiers de travail.
 
 Les noms et les langues de pistes changés par l'utilisateur ne sont pas
 verrouillés. La fenêtre les donne à `preview`, `export` et `export-excerpt` avec
 `--track-edits FICHIER` (une liste JSON de `{"kind","index","name","language"}`) ;
-sans cette option, ce sont ceux du dernier traitement du film (`run.json`, donnés
+sans cette option, ce sont ceux du dernier traitement du fichier (`run.json`, donnés
 par `probe` dans `track_edits`).
 
 Chaque commande de tâche accepte aussi `--settings FICHIER` (la fenêtre y

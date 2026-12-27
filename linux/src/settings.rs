@@ -292,7 +292,7 @@ impl Settings {
             track += &format!(" {} kb/s", (stream.bit_rate + 500) / 1000);
         }
         Some(tf(
-            "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
+            "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this file: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
             &[
                 ("codec", &self.codec.short()),
                 ("track", &track),

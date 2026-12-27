@@ -6,8 +6,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Elegir…",
     ),
     (
-        "Film:",
-        "Película:",
+        "File to process:",
+        "Archivo a procesar:",
     ),
     (
         "Audio track:",
@@ -94,8 +94,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Exportar el fragmento",
     ),
     (
-        "Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
-        "Escribe el fragmento en un archivo, con los ajustes actuales, como la exportación lo haría con la película entera: para probarlo en su televisor o su amplificador. El archivo se llama «<película>-prueba-voces-<duración>» y se guarda en la carpeta del archivo de salida. Un fragmento anterior nunca se reemplaza.",
+        "Writes the excerpt to a file, with the current settings, as the export would write the whole file: to try it on your television or your amplifier. The file is named “<name>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced.",
+        "Escribe el fragmento en un archivo, con los ajustes actuales, como la exportación lo haría con el archivo entero: para probarlo en su televisor o su amplificador. El archivo se llama «<nombre>-prueba-voces-<duración>» y se guarda en la carpeta del archivo de salida. Un fragmento anterior nunca se reemplaza.",
     ),
     (
         "voice-test",
@@ -142,8 +142,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Limpiar",
     ),
     (
-        "Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
-        "Elimina los archivos de trabajo de esta película (unos 5 GB para 2 horas) y desbloquea los ajustes. Volver a procesarla empieza entonces desde el principio.",
+        "Deletes the work files made for this file (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
+        "Elimina los archivos de trabajo de este archivo (unos 5 GB para 2 horas) y desbloquea los ajustes. Volver a procesarlo empieza entonces desde el principio.",
     ),
     (
         "Quit",
@@ -186,16 +186,16 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Fragmento listo: se reproduce el resultado procesado.",
     ),
     (
-        "Films and audio",
-        "Películas y audio",
+        "Videos and audio",
+        "Vídeos y audio",
     ),
     (
-        "Choose the film",
-        "Elegir la película",
+        "Choose the file to process",
+        "Elegir el archivo a procesar",
     ),
     (
-        "Save the processed film",
-        "Guardar la película procesada",
+        "Save the processed file",
+        "Guardar el archivo procesado",
     ),
     (
         "Stopping…",
@@ -207,8 +207,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Clean-up complete", "Limpieza terminada"),
     (
-        "The work files of the film “{film}” have been cleaned up.",
-        "Los archivos de trabajo de la película «{film}» se han eliminado correctamente.",
+        "The work files of “{film}” have been cleaned up.",
+        "Los archivos de trabajo de «{film}» se han eliminado correctamente.",
     ),
     (
         "Advanced settings",
@@ -363,8 +363,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "No se ha podido usar la tarjeta gráfica",
     ),
     (
-        "The voice separation will run on the processor, much more slowly: about {total} for this film ({per} s per 6-second block).\n\nContinue on the processor?",
-        "La separación de voces se ejecutará en el procesador, mucho más despacio: unos {total} para esta película ({per} s por bloque de 6 segundos).\n\n¿Continuar con el procesador?",
+        "The voice separation will run on the processor, much more slowly: about {total} for this file ({per} s per 6-second block).\n\nContinue on the processor?",
+        "La separación de voces se ejecutará en el procesador, mucho más despacio: unos {total} para este archivo ({per} s por bloque de 6 segundos).\n\n¿Continuar con el procesador?",
     ),
     (
         "separation cancelled: the graphics card is not available",
@@ -395,8 +395,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Buscando los pasajes hablados (ducking)",
     ),
     (
-        "{n} spoken passages, {pc} % of the film: ambiance lowered by {db} dB during them.",
-        "{n} pasajes hablados, {pc} % de la película: ambiente bajado {db} dB durante ellos.",
+        "{n} spoken passages, {pc} % of the duration: ambiance lowered by {db} dB during them.",
+        "{n} pasajes hablados, {pc} % de la duración: ambiente bajado {db} dB durante ellos.",
     ),
     (
         "stopped by the user",
@@ -407,12 +407,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "ffmpeg ha fallado al escribir: {err}",
     ),
     (
-        "no sound read from the film: {err}",
-        "no se ha leído ningún sonido de la película: {err}",
+        "no sound read from the file: {err}",
+        "no se ha leído ningún sonido del archivo: {err}",
     ),
     (
-        "the output file must differ from the original film",
-        "el archivo de salida debe ser distinto de la película original",
+        "the output file must differ from the original file",
+        "el archivo de salida debe ser distinto del archivo original",
     ),
     (
         "Mixing and encoding ({codec})",
@@ -619,8 +619,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Versión {version}",
     ),
     (
-        "Clearer dialogue in 5.1 film soundtracks",
-        "Diálogos más claros en las bandas sonoras 5.1 de las películas",
+        "Clearer dialogue in 5.1 soundtracks",
+        "Diálogos más claros en las pistas de sonido 5.1",
     ),
     (
         "Developed by {name}",
@@ -787,8 +787,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Pista estéreo: para una salida en 5.1 o 7.1, los canales que faltan se construirán a partir de ella.",
     ),
     (
-        "Choose a film (7.1, 5.1, stereo or mono track)",
-        "Elija una película (pista 7.1, 5.1, estéreo o mono)",
+        "Video or audio (7.1, 5.1, stereo or mono)",
+        "Vídeo o audio (7.1, 5.1, estéreo o mono)",
     ),
     (
         "no 7.1, 5.1, stereo or mono track in this file",
@@ -819,28 +819,28 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Extrayendo el fragmento",
     ),
     (
-        "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
-        "Escucha rápida: el nivel de la voz se mide solo en este fragmento; la exportación lo mide en toda la película.",
+        "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole file.",
+        "Escucha rápida: el nivel de la voz se mide solo en este fragmento; la exportación lo mide en todo el archivo.",
     ),
     (
-        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole film.",
-        "Escucha rápida: solo se separa este fragmento ({start} a {end}). La exportación separará toda la película.",
+        "Quick listen: only this excerpt is separated ({start} to {end}). The export will separate the whole file.",
+        "Escucha rápida: solo se separa este fragmento ({start} a {end}). La exportación separará todo el archivo.",
     ),
     (
-        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds).",
-        "Genera el fragmento con los ajustes actuales y lo reproduce. Solo se separa este fragmento, no toda la película (alrededor de un minuto para 30 segundos).",
+        "Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole file (about a minute for 30 seconds).",
+        "Genera el fragmento con los ajustes actuales y lo reproduce. Solo se separa este fragmento, no todo el archivo (alrededor de un minuto para 30 segundos).",
     ),
     (
         "Voice separation of the excerpt",
         "Separación de voces del fragmento",
     ),
     (
-        "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
-        "La pista de audio de la película que se procesa. Una pista 5.1 o 7.1 se usa tal cual; una pista estéreo o mono se convierte en una pista pseudo 5.1.",
+        "The audio track to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        "La pista de audio que se procesa. Una pista 5.1 o 7.1 se usa tal cual; una pista estéreo o mono se convierte en una pista pseudo 5.1.",
     ),
     (
-        "The film written with the processed track. You can also type another name or folder here.",
-        "La película que se escribe con la pista procesada. También puede escribir aquí otro nombre u otra carpeta.",
+        "The file written with the processed track. You can also type another name or folder here.",
+        "El archivo que se escribe con la pista procesada. También puede escribir aquí otro nombre u otra carpeta.",
     ),
     (
         "How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre.",
@@ -883,12 +883,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Hace la separación de voces en la tarjeta gráfica (mucho más rápido). Sin marcar, o si la tarjeta no se puede usar, la hace el procesador.",
     ),
     (
-        "Also copies the film's original audio tracks into the output file, after the new track (which stays the default one).",
-        "Copia también las pistas de audio originales de la película en el archivo generado, después de la nueva pista (que sigue siendo la predeterminada).",
+        "Also copies the original audio tracks into the output file, after the new track (which stays the default one).",
+        "Copia también las pistas de audio originales en el archivo generado, después de la nueva pista (que sigue siendo la predeterminada).",
     ),
     (
-        "Moment of the film where the excerpt starts. With a picture, it can start a few seconds earlier: a film can only be cut on certain pictures.",
-        "Momento de la película en el que empieza el fragmento. Con imagen, puede empezar unos segundos antes: una película solo se puede cortar en ciertas imágenes.",
+        "Moment where the excerpt starts. With a picture, it can start a few seconds earlier: a video can only be cut on certain pictures.",
+        "Momento en el que empieza el fragmento. Con imagen, puede empezar unos segundos antes: un vídeo solo se puede cortar en ciertas imágenes.",
     ),
     (
         "Plays the original excerpt, to compare.",
@@ -903,8 +903,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Detiene la reproducción.",
     ),
     (
-        "Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt.",
-        "Procesa toda la película y escribe el archivo generado. Primero se hace la separación de voces por IA, el paso más largo, una sola vez por película. Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
+        "Processes the whole file and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per file. It locks the settings until “Clean up”: judge them first on an excerpt.",
+        "Procesa todo el archivo y escribe el archivo generado. Primero se hace la separación de voces por IA, el paso más largo, una sola vez por archivo. Bloquea los ajustes hasta «Limpiar»: compruébelos antes con un fragmento.",
     ),
     (
         "Stops the running processing. An interrupted voice separation resumes where it stopped the next time.",
@@ -991,8 +991,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "No se encontraron las variantes fp16 del modelo junto a {file}: sin prueba de velocidad, se usa el modelo fp32.",
     ),
     (
-        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours of film). Choose a disk with enough free space. After a change, the films already separated must be separated again.",
-        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas de película). Elija un disco con espacio suficiente. Tras un cambio, las películas ya separadas deben separarse de nuevo.",
+        "Folder of the work files (separated voice and ambiance: about 5 GB for 2 hours). Choose a disk with enough free space. After a change, the files already separated must be separated again.",
+        "Carpeta de los archivos de trabajo (voz y ambiente separados: unos 5 GB por 2 horas). Elija un disco con espacio suficiente. Tras un cambio, los archivos ya separados deben separarse de nuevo.",
     ),
     (
         "New track and output file",
@@ -1011,8 +1011,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Tasa de bits de la nueva pista, en AC3 y E-AC3. Igual que la pista original: la de la pista que se procesa, pero al menos 384 kb/s. Si supera lo que permite el formato (640 kb/s en AC3, 1024 kb/s en E-AC3), una ventana le pide que elija. Si un reproductor no lee la nueva pista, pruebe con 448 kb/s.",
     ),
     (
-        "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this film: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
-        "Tasa de bits demasiado alta para {codec}\n\nLa pista que se va a procesar ({track}) supera lo que permite {codec} ({max} kb/s). Elija la tasa de bits de la nueva pista para esta película: 640 kb/s suena algo mejor, 448 kb/s lo leen más reproductores.",
+        "Bit rate too high for {codec}\n\nThe track to process ({track}) is above what {codec} allows ({max} kb/s). Choose the bit rate of the new track for this file: 640 kb/s sounds a little better, 448 kb/s is read by more players.",
+        "Tasa de bits demasiado alta para {codec}\n\nLa pista que se va a procesar ({track}) supera lo que permite {codec} ({max} kb/s). Elija la tasa de bits de la nueva pista para este archivo: 640 kb/s suena algo mejor, 448 kb/s lo leen más reproductores.",
     ),
     (
         "French",
@@ -1050,8 +1050,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Mostrar por defecto los subtítulos forzados",
     ),
     (
-        "If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.",
-        "Si la película tiene subtítulos forzados (los que solo traducen los diálogos en otro idioma) en el idioma de la interfaz, los pone en primer lugar y los marca como «por defecto» y «forzados», para que los reproductores los muestren solos.",
+        "If the video has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves.",
+        "Si el vídeo tiene subtítulos forzados (los que solo traducen los diálogos en otro idioma) en el idioma de la interfaz, los pone en primer lugar y los marca como «por defecto» y «forzados», para que los reproductores los muestren solos.",
     ),
     (
         "Keep the other subtitles",
@@ -1163,12 +1163,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "¿Limpiar los archivos de trabajo?",
     ),
     (
-        "The work folder still holds the files of these films. Tick those to clean up before quitting.",
-        "La carpeta de trabajo todavía contiene los archivos de estas películas. Marque las que quiera limpiar antes de salir.",
+        "The work folder still holds data for these files. Tick those to clean up before quitting.",
+        "La carpeta de trabajo todavía contiene datos de estos archivos. Marque los que quiera limpiar antes de salir.",
     ),
     (
-        "After a clean-up, processing the film again starts from the beginning, voice separation included. The exported films are not deleted.",
-        "Después de la limpieza, volver a procesar la película empieza desde el principio, incluida la separación de voces. Las películas exportadas no se borran.",
+        "After a clean-up, processing the file again starts from the beginning, voice separation included. The exported files are not deleted.",
+        "Después de la limpieza, volver a procesar el archivo empieza desde el principio, incluida la separación de voces. Los archivos exportados no se borran.",
     ),
     (
         "Clean up and quit",
@@ -1187,16 +1187,16 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Ajustes bloqueados durante el procesamiento.",
     ),
     (
-        "Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
-        "Ajustes bloqueados: esta película conserva los del inicio de su procesamiento, para que el sonido sea el mismo de principio a fin. Para cambiarlos, haga clic en «Limpiar»: el procesamiento volverá a empezar desde el principio.",
+        "Settings locked: this file keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.",
+        "Ajustes bloqueados: este archivo conserva los del inicio de su procesamiento, para que el sonido sea el mismo de principio a fin. Para cambiarlos, haga clic en «Limpiar»: el procesamiento volverá a empezar desde el principio.",
     ),
     ("Save the log", "Guardar el registro"),
     ("Keeps this log, with the settings used, in the saved logs.", "Conserva este registro, con los ajustes usados, en los registros guardados."),
     ("Saved logs…", "Registros guardados…"),
     ("Saved logs", "Registros guardados"),
     ("Opens the logs you saved, to read them again or delete them.", "Abre los registros que usted ha guardado, para volver a leerlos o borrarlos."),
-    ("Save the log of the film “{film}”?", "¿Guardar el registro de la película «{film}»?"),
-    ("It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another film is processed or when the program closes.", "Contiene los ajustes usados y cada paso del procesamiento: útil para comparar ajustes o informar de un problema. Si no lo guarda, se pierde al procesar otra película o al cerrar el programa."),
+    ("Save the log of “{film}”?", "¿Guardar el registro de «{film}»?"),
+    ("It holds the settings used and each step of the processing: useful to compare settings or to report a problem. If you do not save it, it is lost when another file is processed or when the program closes.", "Contiene los ajustes usados y cada paso del procesamiento: útil para comparar ajustes o informar de un problema. Si no lo guarda, se pierde al procesar otro archivo o al cerrar el programa."),
     ("Do not save", "No guardar"),
     ("Save", "Guardar"),
     ("Log saved: see “Saved logs…”.", "Registro guardado: véase «Registros guardados…»."),
@@ -1206,7 +1206,7 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Delete all", "Borrar todos"),
     ("Delete the ticked logs?", "¿Borrar los registros marcados?"),
     ("Delete all the saved logs?", "¿Borrar todos los registros guardados?"),
-    ("They cannot be brought back. The films and their work files are not touched.", "No se podrán recuperar. Las películas y sus archivos de trabajo no se tocan."),
+    ("They cannot be brought back. Your files and their work files are not touched.", "No se podrán recuperar. Sus archivos y sus archivos de trabajo no se tocan."),
     ("Delete", "Borrar"),
     ("Close", "Cerrar"),
     ("The logs could not be deleted: {err}", "No se han podido borrar los registros: {err}"),
@@ -1235,8 +1235,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Formato de audio:",
     ),
     (
-        "Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
-        "Formato del archivo de salida. Para una película, MKV lo conserva todo; MP4 y MOV los leen más aparatos, pero no conservan ni los subtítulos hechos de imágenes ni todas las pistas de audio. Para un sonido sin imagen, MKA conserva las pistas originales; los demás formatos contienen solo la nueva pista. Lo que el formato elegido no conserva se indica al lado. No afecta al procesamiento: puede cambiarlo aunque los ajustes estén bloqueados.",
+        "Format of the output file. For a video, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked.",
+        "Formato del archivo de salida. Para un vídeo, MKV lo conserva todo; MP4 y MOV los leen más aparatos, pero no conservan ni los subtítulos hechos de imágenes ni todas las pistas de audio. Para un sonido sin imagen, MKA conserva las pistas originales; los demás formatos contienen solo la nueva pista. Lo que el formato elegido no conserva se indica al lado. No afecta al procesamiento: puede cambiarlo aunque los ajustes estén bloqueados.",
     ),
     (
         "Number of channels of the new track. 5.1: for a home cinema. As in the original: as many as the track you process. Stereo: for a television, a computer or headphones; the voices go to both sides, as loud as in 5.1. 7.1: from a track with fewer channels, the sides and the back share the two rears of the 5.1, so nothing more is heard; the sound is then written in FLAC, which fewer devices read.",
@@ -1315,8 +1315,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "El sonido 7.1 se escribe en FLAC (en AAC en un archivo MOV): AC3 y E-AC3 se quedan en 5.1.",
     ),
     (
-        "This film cannot be written in {format}: choose {other}, which holds everything. ({err})",
-        "Esta película no se puede escribir en {format}: elija {other}, que lo admite todo. ({err})",
+        "This file cannot be written in {format}: choose {other}, which holds everything. ({err})",
+        "Este archivo no se puede escribir en {format}: elija {other}, que lo admite todo. ({err})",
     ),
     (
         "Track names…",
@@ -1379,16 +1379,16 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Restablecer los nombres originales",
     ),
     (
-        "Puts back the names and languages of the film and, for the new track, the name of the advanced settings.",
-        "Vuelve a poner los nombres y los idiomas de la película y, para la pista nueva, el nombre de los ajustes avanzados.",
+        "Puts back the names and languages of the original file and, for the new track, the name of the advanced settings.",
+        "Vuelve a poner los nombres y los idiomas del archivo original y, para la pista nueva, el nombre de los ajustes avanzados.",
     ),
     (
         "Changes the name and the language of each track of the output file: picture, sound, subtitles. They do not touch the sound: they can still be changed when the settings are locked.",
         "Cambia el nombre y el idioma de cada pista del archivo de salida: imagen, sonido, subtítulos. No afectan al sonido: se pueden cambiar aunque los ajustes estén bloqueados.",
     ),
     (
-        "The names and languages that players show for each track of the output file. The original film is not changed, and neither is the sound.",
-        "Los nombres y los idiomas que los reproductores muestran para cada pista del archivo de salida. No se modifican ni la película original ni el sonido.",
+        "The names and languages that players show for each track of the output file. The original file is not changed, and neither is the sound.",
+        "Los nombres y los idiomas que los reproductores muestran para cada pista del archivo de salida. No se modifican ni el archivo original ni el sonido.",
     ),
     (
         "The name shown in the menus of players. Empty: the track has no name.",
@@ -1603,16 +1603,16 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Bajar las voces fuertes:",
     ),
     (
-        "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
-        "Compara cada frase con el nivel habitual de las voces de la película y sube las débiles o susurradas. 50 % = se quita la mitad de la diferencia: un susurro sigue siendo un susurro, pero usted lo entiende. 0 % = frases débiles sin cambios.",
+        "Compares each line of dialogue with the usual level of the voices of the file and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        "Compara cada frase con el nivel habitual de las voces del archivo y sube las débiles o susurradas. 50 % = se quita la mitad de la diferencia: un susurro sigue siendo un susurro, pero usted lo entiende. 0 % = frases débiles sin cambios.",
     ),
     (
         "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
         "Hace lo mismo con las frases fuertes y los gritos: 50 % = se quita la mitad de la diferencia. El compresor («Nivel de voz uniforme») ya los retiene: deje 0 % si quiere que los gritos sigan siendo fuertes.",
     ),
     (
-        "Measuring the usual level of the voices on short samples of the film (once per film).",
-        "Midiendo el nivel habitual de las voces en muestras cortas de la película (una sola vez por película).",
+        "Measuring the usual level of the voices on short samples of the file (once per file).",
+        "Midiendo el nivel habitual de las voces en muestras cortas del archivo (una sola vez por archivo).",
     ),
     (
         "Measuring the usual level of the voices",
@@ -1631,8 +1631,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Equilibrio de las voces: muy poco diálogo para comparar las frases, no se ha cambiado nada.",
     ),
     (
-        "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
-        "Escucha rápida: el nivel de la voz se estima en muestras de la película; la exportación lo mide en toda la película.",
+        "Quick listen: the voice level is estimated on samples of the file; the export measures it on the whole file.",
+        "Escucha rápida: el nivel de la voz se estima en muestras del archivo; la exportación lo mide en todo el archivo.",
     ),
     (
         "Work files…",
@@ -1643,28 +1643,28 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Archivos de trabajo",
     ),
     (
-        "The work files take {size} in all. Tick the films whose files you no longer need.",
-        "Los archivos de trabajo ocupan {size} en total. Marque las películas cuyos archivos ya no necesite.",
+        "The work files take {size} in all. Tick the files whose data you no longer need.",
+        "Los archivos de trabajo ocupan {size} en total. Marque los archivos cuyos datos ya no necesite.",
     ),
     (
-        "Clean up the ticked films",
-        "Limpiar las películas marcadas",
+        "Clean up the ticked files",
+        "Limpiar los archivos marcados",
     ),
     (
         "Clean up all",
         "Limpiar todo",
     ),
     (
-        "Clean up the ticked films?",
-        "¿Limpiar las películas marcadas?",
+        "Clean up the ticked files?",
+        "¿Limpiar los archivos marcados?",
     ),
     (
         "Clean up all the work files?",
         "¿Limpiar todos los archivos de trabajo?",
     ),
     (
-        "The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched.",
-        "Los archivos de trabajo no se podrán recuperar: volver a procesar estas películas empezará desde el principio, incluida la separación de voces. Las películas y los registros guardados no se tocan.",
+        "The work files cannot be brought back: processing these files again starts from the beginning, voice separation included. Your files and the saved logs are not touched.",
+        "Los archivos de trabajo no se podrán recuperar: volver a procesar estos archivos empezará desde el principio, incluida la separación de voces. Sus archivos y los registros guardados no se tocan.",
     ),
     (
         "There are no work files.",
@@ -1683,11 +1683,11 @@ pub const STRINGS: &[(&str, &str)] = &[
         "voces separadas por una versión anterior del programa",
     ),
     (
-        "{state}, film not found",
-        "{state}, película no encontrada",
+        "{state}, file not found",
+        "{state}, archivo no encontrado",
     ),
     (
-        "This film is being processed: its work files cannot be cleaned up now.",
-        "Esta película se está procesando: sus archivos de trabajo no se pueden limpiar ahora.",
+        "This file is being processed: its work files cannot be cleaned up now.",
+        "Este archivo se está procesando: sus archivos de trabajo no se pueden limpiar ahora.",
     ),
 ];

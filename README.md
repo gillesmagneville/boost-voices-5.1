@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-<strong>Clearer dialogue in the 5.1 soundtracks of films — for Linux and Windows</strong>
+<strong>Clearer dialogue in 5.1 soundtracks — for Linux and Windows</strong>
 </p>
 
 <p align="center">
@@ -23,11 +23,11 @@
 
 </p>
 
-Voices drowned in music and effects, a TV volume that goes up for every line and down for every explosion: Boost voices 5.1 adds to your film a **new 5.1 soundtrack where dialogue is easy to follow**, without touching the picture or the original tracks. No home cinema? The new track can also be in **stereo**.
+Voices drowned in music and effects, a TV volume that goes up for every line and down for every explosion: Boost voices 5.1 adds to your file a **new 5.1 soundtrack where dialogue is easy to follow**, without touching the picture or the original tracks. No home cinema? The new track can also be in **stereo**.
 
-No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 5.1** track: the separated voice in the Centre, the rest of the sound in front, a little ambiance at the rear.
+No 5.1 track? From a **stereo or mono** track (old videos), it builds a **pseudo 5.1** track: the separated voice in the Centre, the rest of the sound in front, a little ambiance at the rear.
 
-**Made with accessibility in mind.** Boost voices 5.1 is developed to make films and other works easier to access for people with a hearing impairment (hard of hearing). It adds a new soundtrack and changes nothing else in the work: your original file is never modified and, in the new file, the picture and the original soundtracks are carried over as they are.
+**Made with accessibility in mind.** Boost voices 5.1 is developed to make works easier to access for people with a hearing impairment (hard of hearing). It adds a new soundtrack and changes nothing else in the work: your original file is never modified and, in the new file, the picture and the original soundtracks are carried over as they are.
 
 <p align="center">
   <img src="linux/screenshots/main-window.png" alt="Main window" width="760">
@@ -77,27 +77,27 @@ The program then appears in the applications menu (Start menu on Windows) as *Bo
 
 ## Why use it?
 
-Most films are mixed for cinemas: the dialogue sits alone in the **Centre** channel, while music and effects fill the five others, loud and wide. At home, on a TV, a soundbar or modest speakers, at a reasonable volume, the result is well known: **you turn the sound up to understand a line, then down again at the next explosion**, and subtitles end up switched on for films in your own language.
+Most cinema works are mixed for theatres: the dialogue sits alone in the **Centre** channel, while music and effects fill the five others, loud and wide. At home, on a TV, a soundbar or modest speakers, at a reasonable volume, the result is well known: **you turn the sound up to understand a line, then down again at the next explosion**, and subtitles end up switched on even in your own language.
 
 The usual remedies do not really solve it:
 
 - the **"night mode" or "dialogue enhancement"** of a TV or an amplifier compresses or equalises the whole sound: the voice comes out a little, but so do the music and the effects that cover it;
 - **raising the Centre channel** in a player also raises everything mixed into it with the voice — music, effects, crowd;
-- doing it **by hand in Audacity**, channel by channel, works but takes an evening per film.
+- doing it **by hand in Audacity**, channel by channel, works but takes an evening per file.
 
-Boost voices 5.1 does what a sound engineer would: it **separates the voice from everything else** with an AI model trained on film soundtracks, makes it clear and steady, lowers the other channels **only while someone speaks**, and writes the result as a new track of the film. The original sound is kept: you choose the track in your player, film by film.
+Boost voices 5.1 does what a sound engineer would: it **separates the voice from everything else** with an AI model trained on cinema soundtracks, makes it clear and steady, lowers the other channels **only while someone speaks**, and writes the result as a new track of the file. The original sound is kept: you choose the track in your player, file by file.
 
 A typical workflow:
 
 ```text
-Film.mkv (7.1, 5.1, stereo or mono soundtrack)
+Video.mkv (7.1, 5.1, stereo or mono soundtrack)
         │
         ▼
   Boost voices 5.1
         │
         ├──► Listen to an excerpt: Original / Processed, adjust, listen again
         │
-        └──► Start the export: the AI separates the voice, then Film [voices+].mkv is written
+        └──► Start the export: the AI separates the voice, then Video [voices+].mkv is written
                    │
                    ├── new track, clear dialogue (first, default): 5.1, stereo or 7.1
                    └── video, original tracks, subtitles, chapters: untouched
@@ -110,7 +110,7 @@ Film.mkv (7.1, 5.1, stereo or mono soundtrack)
 3. **Front and rear channels are lowered while someone speaks** (ducking, −12 dB by default, same algorithm as Audacity's *Auto Duck*).
 4. **Every channel gets a peak limiter and an adjustable final level**, applied after all the effects (by default −3 dB on fronts and rears, 0 dB on Centre and LFE).
 
-The video, subtitles, chapters and original audio tracks are copied untouched into a new file, `Film [voix+].mkv`, next to the original (or in [another format](#formats-and-channels)). The new track comes first, so players choose it by default. If the film has forced subtitles in your language, they are shown by default too, and you choose whether to keep the others.
+The video, subtitles, chapters and original audio tracks are copied untouched into a new file, `Video [voix+].mkv`, next to the original (or in [another format](#formats-and-channels)). The new track comes first, so players choose it by default. If the file has forced subtitles in your language, they are shown by default too, and you choose whether to keep the others.
 
 The audio processing is the same code on Linux and Windows: the same settings give the same sound.
 
@@ -118,9 +118,9 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 
 - **The voice is separated, not just boosted**: music and effects are taken out of the Centre before the voice is processed, so raising the voice does not raise what covers it.
 - **Ducking only while someone speaks**: the other channels are lowered during dialogue and come back between lines; action scenes keep their power.
-- **Every level is yours**: the final level of each of the six channels is applied after all the effects, and an excerpt, of the length you choose, lets you compare before exporting the whole film.
+- **Every level is yours**: the final level of each of the six channels is applied after all the effects, and an excerpt, of the length you choose, lets you compare before exporting the whole file.
 - **Nothing is lost**: a new track is added; the picture, the original tracks, subtitles and chapters are copied untouched.
-- **Old films too**: stereo or mono tracks become a pseudo 5.1 with the voice in the Centre, or stay in stereo.
+- **Old videos too**: stereo or mono tracks become a pseudo 5.1 with the voice in the Centre, or stay in stereo.
 - **Runs on your computer**: no account, no upload, no subscription; the graphics card is used when there is one.
 - **Free software** (GPL v3), for **Linux and Windows**, in four languages.
 
@@ -129,42 +129,42 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 | Voice separated from music and effects | ✅ | ❌ | ❌ | ✅ |
 | Other channels lowered only during dialogue | ✅ | ❌ | ❌ | ✅ |
 | Level of every channel adjustable | ✅ | ❌ | ⚠️ | ✅ |
-| Result saved in the film, plays on any device | ✅ | ❌ | ❌ | ✅ |
+| Result saved in the file, plays on any device | ✅ | ❌ | ❌ | ✅ |
 | Original tracks kept | ✅ | ✅ | ✅ | ⚠️ |
-| Stereo / mono films | ✅ | ✅ | ❌ | ⚠️ |
-| Time per film | depends on the graphics card, unattended | none | none | an evening |
+| Stereo / mono files | ✅ | ✅ | ❌ | ⚠️ |
+| Time per file | depends on the graphics card, unattended | none | none | an evening |
 
 ## Features
 
-- **Everything is adjustable** in the window, and an **excerpt of the length you choose** can be compared (*Original* / *Processed*), or exported to try it on your television, before processing the whole film.
+- **Everything is adjustable** in the window, and an **excerpt of the length you choose** can be compared (*Original* / *Processed*), or exported to try it on your television, before processing the whole file.
 - **AC3** (plays everywhere), **E-AC3** or **FLAC** output, at the bit rate of the original track by default, or at 640 or 448 kb/s.
-- **File format of your choice**: MKV, MP4 or MOV for a film; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture.
+- **File format of your choice**: MKV, MP4 or MOV for a video; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture.
 - **Names and languages of the tracks** can be changed in the output file: picture, sound, subtitles, with a warning when the chosen format does not keep them well.
 - **Stereo, 5.1 or 7.1**: for a television or headphones as for a home cinema. See [Formats and channels](#formats-and-channels).
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
-- **The separation is done once per film** and resumes where it stopped if interrupted; one film keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
+- **The separation is done once per file** and resumes where it stopped if interrupted; one file keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
 - **Clear log**: date and time of each line, duration of each step, every setting used, copy button. After each processing, the program offers to save it; the saved logs can be read again and deleted.
 - **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
 - **Full manual** in the four languages (*Help* tab).
-- **Command line** on Linux, for scripts: `boost-voices --cli FILM`.
+- **Command line** on Linux, for scripts: `boost-voices --cli FILE`.
 - No Python, no Audacity: Rust for the processing, a native window on each system (GTK 4 on Linux, WinUI 3 on Windows).
 
 ## Formats and channels
 
 | File | What is kept |
 |:--|:--|
-| **MKV** (default for a film) | everything: picture, audio tracks, subtitles, chapters, attachments |
+| **MKV** (default for a video) | everything: picture, audio tracks, subtitles, chapters, attachments |
 | **MP4**, **MOV** | the picture, chapters, text subtitles and the most common audio tracks; not the subtitles made of pictures (Blu-ray, DVD), nor TrueHD tracks, nor attachments |
 | **MKA** (default for sound) | every audio track |
 | **FLAC**, **WAV**, **M4A**, **OGG**, **MP3** | the new track alone (MP3: stereo at most) |
 
-The window says what the chosen format does not keep of your film. MKV and MKA keep every track name; in MP4 and MOV, some players do not show them; the formats of the last line have none.
+The window says what the chosen format does not keep of your file. MKV and MKA keep every track name; in MP4 and MOV, some players do not show them; the formats of the last line have none.
 
 | Channels | |
 |:--|:--|
 | **5.1** (default) | for a home cinema; from a stereo or mono track, it is a pseudo 5.1 |
 | **Stereo** | for a television, a computer, headphones, music; the voices stay as loud as in 5.1 |
-| **7.1** | for a film already in 7.1. **From a track with fewer channels, it is made up**: the sides and the back share the rear of the 5.1, and nothing more is heard |
+| **7.1** | for a file already in 7.1. **From a track with fewer channels, it is made up**: the sides and the back share the rear of the 5.1, and nothing more is heard |
 | **As in the original** | as many as the processed track |
 
 ## Which graphics card?
@@ -188,23 +188,23 @@ The model comes in two precisions, fp32 and fp16, which sound the same. Recent c
 
 ## Using it
 
-1. **Choose the film**, then the soundtrack to process (7.1, 5.1, stereo or mono), the format of the new file and its number of channels.
-2. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<film>-voice-test-<length>`.
-3. **Start the export**: the AI first separates the voices, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). The new file is then created next to the original. The settings are locked from the start, so that the whole film gets the same ones. A stopped export resumes the separation where it was.
+1. **Choose the file to process** (video or sound recording), then the soundtrack to process (7.1, 5.1, stereo or mono), the format of the new file and its number of channels.
+2. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<name>-voice-test-<length>`.
+3. **Start the export**: the AI first separates the voices, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). The new file is then created next to the original. The settings are locked from the start, so that the whole file gets the same ones. A stopped export resumes the separation where it was.
 
-The working files (about 5 GB for a 2-hour film) stay until you click *Clean up*, which also unlocks the settings, or accept the clean-up offered when closing. ☰ › *Work files…* deletes all of them at any time, old ones included. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
+The working files (about 5 GB for a 2-hour video) stay until you click *Clean up*, which also unlocks the settings, or accept the clean-up offered when closing. ☰ › *Work files…* deletes all of them at any time, old ones included. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
 
 ## Local processing and privacy
 
-All the processing happens on your computer, including the voice separation by the AI: the model comes with the program. **No audio data is sent to a server**, and neither are the picture or the names of your films. There is no account and no subscription and, once the program is installed, the processing works without an Internet connection. The working files stay on your disk until you click *Clean up*.
+All the processing happens on your computer, including the voice separation by the AI: the model comes with the program. **No audio data is sent to a server**, and neither are the picture or the names of your files. There is no account and no subscription and, once the program is installed, the processing works without an Internet connection. The working files stay on your disk until you click *Clean up*.
 
 ## Legal use and redistribution
 
 - **Your rights to the files.** You must hold the necessary rights to the files you process, and comply with the law of your country. You are responsible for how you use the program.
-- **No circumvention of protection.** Boost voices 5.1 provides no means of obtaining films, or of circumventing protection or access-control measures (DRM, encryption of discs or of video services). It only processes files that you can already play.
-- **No right to distribute.** Exporting a new track gives you no right to distribute, share or make available the transformed film. The rights to the work remain with their holders, and the accessibility purpose of the program does not replace their permission where it is required.
+- **No circumvention of protection.** Boost voices 5.1 provides no means of obtaining works, or of circumventing protection or access-control measures (DRM, encryption of discs or of video services). It only processes files that you can already play.
+- **No right to distribute.** Exporting a new track gives you no right to distribute, share or make available the transformed file. The rights to the work remain with their holders, and the accessibility purpose of the program does not replace their permission where it is required.
 
-These points are about the films you process. They add no restriction to the license of the program itself (see [License](#license)).
+These points are about the files you process. They add no restriction to the license of the program itself (see [License](#license)).
 
 ## Repository layout
 
@@ -227,7 +227,7 @@ How to build each version is explained in [linux/README.md](linux/README.md) and
 
 ## Roadmap
 
-- Measure and tune the speed on graphics cards with real films (CUDA on Linux, DirectML on Windows).
+- Measure and tune the speed on graphics cards with real videos (CUDA on Linux, DirectML on Windows).
 - Screenshots of the Windows window.
 - Choice of the graphics card when there are several.
 
@@ -235,7 +235,7 @@ The [CHANGELOG](CHANGELOG.md) lists what each version brought.
 
 ## Contributing
 
-Contributions are welcome: bug reports, listening reports on real films, translations, documentation and code. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** before opening an Issue or a Pull Request. By taking part in this project, you agree to follow its [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, please do not open a public Issue: follow the [Security Policy](SECURITY.md).
+Contributions are welcome: bug reports, listening reports on real videos, translations, documentation and code. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** before opening an Issue or a Pull Request. By taking part in this project, you agree to follow its [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, please do not open a public Issue: follow the [Security Policy](SECURITY.md).
 
 ## License
 

@@ -15,8 +15,8 @@ est expliquée dans [linux/README.fr.md](linux/README.fr.md) et
 ## 1. Objet du logiciel
 
 **Boost voices 5.1** rend les dialogues plus faciles à comprendre dans les
-bandes son 5.1 des films. Il prend un film (MKV, MP4…) et écrit à côté un
-nouveau fichier, `Film [voix+].mkv`, avec une piste supplémentaire (en
+pistes son 5.1 des vidéos et des enregistrements sonores. Il prend un fichier (MKV, MP4…) et écrit à côté un
+nouveau fichier, `Vidéo [voix+].mkv`, avec une piste supplémentaire (en
 premier, par défaut ; en 5.1, sauf si l'utilisateur demande de la stéréo ou
 du 7.1) et la vidéo, les pistes audio, les sous-titres et les chapitres
 d'origine intacts. L'utilisateur peut choisir un autre format de fichier
@@ -54,10 +54,10 @@ la main dans Audacity (macros `Voix-1-export-centre`,
 
 Les pistes stéréo et mono reçoivent une **pseudo-5.1** (voir §6). Un extrait
 (5 à 600 s, `excerpt_seconds`) peut être calculé avec les réglages du moment
-et écouté (*Original* / *Traité*), ou exporté comme le serait le film entier,
-dans `<film>-test-voix-<durée>`. Écouter ou exporter un extrait ne verrouille
+et écouté (*Original* / *Traité*), ou exporté comme le serait le fichier entier,
+dans `<nom>-test-voix-<durée>`. Écouter ou exporter un extrait ne verrouille
 jamais les réglages : c'est ainsi qu'on les juge avant le traitement complet. La séparation (l'étape lente) n'est
-faite qu'une fois par film et mise en cache ; tout ce qui suit est rapide.
+faite qu'une fois par fichier et mise en cache ; tout ce qui suit est rapide.
 
 Le programme existe pour **Linux** (un exécutable Rust avec une fenêtre
 GTK 4 et une ligne de commande, `.deb` et AppImage) et pour **Windows** (un
@@ -169,38 +169,38 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Les modules audio sont les mêmes fichiers sur les deux systèmes, vérifiés par la CI | Même son sur les deux systèmes ; une correction se fait une fois, dans une seule pull request |
 | Interface dans le style de Planche-Contact (onglets *Traitement* / *Aide* / *À propos*, menu ☰) | Demandée par l'utilisateur, pour être cohérente avec les autres programmes de l'auteur. L'interface egui de la 0.1.0 a été jugée trop austère |
 | La langue se choisit dans **☰ → Préférences**, jamais dans *À propos* | L'utilisateur a insisté : « ce n'est pas sa place du tout » |
-| Le modèle est exporté avec des **tailles fixes** et simplifié par `onnxsim` | Avec des tailles dynamiques, CUDA passait l'essentiel de son temps dans des milliers de petites opérations de forme : un film prenait plus de 3 heures sur une GTX 1050 Ti, environ 3 fois plus que le script PyTorch. Tailles fixes : 3 350 nœuds au lieu de 11 715 |
+| Le modèle est exporté avec des **tailles fixes** et simplifié par `onnxsim` | Avec des tailles dynamiques, CUDA passait l'essentiel de son temps dans des milliers de petites opérations de forme : un fichier prenait plus de 3 heures sur une GTX 1050 Ti, environ 3 fois plus que le script PyTorch. Tailles fixes : 3 350 nœuds au lieu de 11 715 |
 | Le modèle tourne sur son propre fil, avec des canaux de capacité 1 | Le bloc suivant (STFT) est préparé pendant que la carte graphique calcule ; les deux canaux sont libérés en cas de sortie anticipée pour éviter un blocage |
 | **Précision du modèle choisie par un test de vitesse** sur chaque carte graphique (fp32, fp16, fp16 avec GRU en fp32), mémorisée dans `speed-test.txt` | Le fp16 est bien plus rapide sur les cartes récentes, mais son calcul est très lent sur les cartes Pascal (GTX 10xx) ; seule une mesure sur la machine le dit. Même son (écart inférieur à −60 dB). DirectML peut refuser une variante (fp16 avec GRU en fp32 sur la Titan X Pascal : `0x80070057`) : elle est écartée. `separate.rs` redemande à Windows le texte de ces erreurs, car `ort` perd les accents (« \<decode error> ») |
 | **Le modèle fourni avec le programme est toujours utilisé** ; son chemin n'est pas enregistré dans les réglages | Jusqu'à la 1.6, un chemin enregistré pouvait désigner une ancienne copie sans les variantes fp16, et le test de vitesse était sauté sans rien dire. Seules la ligne de commande (`--model`) et `BOOST_VOICES_MODEL` en choisissent un autre |
 | Si la séparation devait tourner sur le processeur, demander d'abord (dialogue avec la raison et une estimation) | Demandé par l'utilisateur : le processeur est environ 10 fois plus lent ; la ligne de commande répond oui |
 | **Chaque bloc est monté à +6 dBFS (RMS) avant le modèle**, puis divisé par le même gain (`model_gain`, 2.3.0) | Constaté avec des voix de synthèse : au-dessous d'environ −33 dBFS, le modèle ne rendait aucune voix ; le même son, 18 dB plus fort, la donnait entière. Sans doute la constante ajoutée dans ses couches de normalisation, qui l'emporte sur un spectre faible. Les blocs forts donnent le même résultat ; pas plus haut, sinon le fp16 déborderait |
-| **Équilibre des voix réplique par réplique** (`balance.rs`, 2.3.0), avant le compresseur et sur la voix séparée seulement ; part de l'écart en %, ±10 dB au plus ; **0 % par défaut** | Demande de l'utilisateur (2026-12-25) : comprendre les chuchotements et adoucir les cris, mais garder une dynamique. Un compresseur suit les syllabes, pas les répliques. Sur la voix seule, sinon l'ambiance du Centre monterait et descendrait avec elle. Désactivé par défaut, pour que le son des films ne change pas sans que l'utilisateur en ait jugé sur un extrait |
-| Deux parts, `raise_quiet` et `lower_loud`, au lieu d'une | Retour de l'utilisateur (2026-12-27, sur la 2.2.1) : les voix fortes devraient rester un peu plus fortes, les faibles être plus hautes. Le compresseur retire déjà l'essentiel des cris (11 dB au-dessus d'un dialogue ordinaire dans le film d'essai, 4 après lui) |
+| **Équilibre des voix réplique par réplique** (`balance.rs`, 2.3.0), avant le compresseur et sur la voix séparée seulement ; part de l'écart en %, ±10 dB au plus ; **0 % par défaut** | Demande de l'utilisateur (2026-12-25) : comprendre les chuchotements et adoucir les cris, mais garder une dynamique. Un compresseur suit les syllabes, pas les répliques. Sur la voix seule, sinon l'ambiance du Centre monterait et descendrait avec elle. Désactivé par défaut, pour que le son des fichiers ne change pas sans que l'utilisateur en ait jugé sur un extrait |
+| Deux parts, `raise_quiet` et `lower_loud`, au lieu d'une | Retour de l'utilisateur (2026-12-27, sur la 2.2.1) : les voix fortes devraient rester un peu plus fortes, les faibles être plus hautes. Le compresseur retire déjà l'essentiel des cris (11 dB au-dessus d'un dialogue ordinaire dans le fichier d'essai, 4 après lui) |
 | Le « pompage » vient surtout du compresseur : à 3:1 et 250 ms, son gain varie d'environ 8 dB dans une réplique ; à 2:1 et 500 ms, de 6 dB et 40 % plus lentement. Le relâchement seul change peu de chose | Mesuré sur des voix de synthèse (2026-12-27) |
 | Le niveau habituel des voix est la **médiane** sur la durée de parole, pas une moyenne | Une moyenne suivrait les cris, et toutes les répliques ordinaires seraient alors remontées |
-| Avant la séparation du film entier, un extrait prend le niveau de ses voix sur **24 échantillons de 6 s répartis dans le film** (`sample_film_level`, `niveau-film.json`, une fois par film) | Mesurée sur elle-même, une scène chuchotée était amenée au niveau d'un dialogue ordinaire : ni l'équilibre ni le niveau réel de la scène ne pouvaient se juger sur un extrait |
+| Avant la séparation du fichier entier, un extrait prend le niveau de ses voix sur **24 échantillons de 6 s répartis dans le fichier** (`sample_film_level`, `niveau-film.json`, une fois par fichier) | Mesurée sur elle-même, une scène chuchotée était amenée au niveau d'un dialogue ordinaire : ni l'équilibre ni le niveau réel de la scène ne pouvaient se juger sur un extrait |
 | **L'égaliseur de clarté ne s'applique qu'à la voix séparée**, avec un réglage d'intensité (50 % par défaut) | Appliqué à tout le Centre (comme dans les macros), il retirait aussi les graves de l'ambiance ; avec le ducking des autres pistes riches en graves, le résultat paraissait « plus aigu ». Des sons de test ont montré qu'aucune hauteur ne change |
 | Égaliseur = `firequalizer` avec un point tous les 1/6 d'octave, paliers plats réduits à leurs extrémités | `scale=loglog` ne donnait pas la courbe voulue ; ffmpeg 8 refuse les expressions de plus d'une centaine d'entrées |
 | `aformat` sur les deux branches avant `amerge` | Sans lui, ffmpeg échouait avec « Error reinitializing filters » une fois l'égaliseur sur une seule branche |
-| Gains de sonie mesurés une fois sur tout le film et mis en cache (`sonie.txt`, clé = réglages) | Deux passes ebur128 complètes ; l'extrait utilise ensuite les mêmes gains que l'export |
+| Gains de sonie mesurés une fois sur tout le fichier et mis en cache (`sonie.txt`, clé = réglages) | Deux passes ebur128 complètes ; l'extrait utilise ensuite les mêmes gains que l'export |
 | Niveaux finaux appliqués après le ducking et le limiteur | Exigence explicite : « le niveau de toutes les pistes en fin de traitement (après application de tous les effets, ducking, limiteur, etc.) doit être réglable » |
-| **Un film, un seul jeu de réglages** : dès *Lancer l'export*, tous les réglages sont verrouillés jusqu'au nettoyage des fichiers de travail, et repris à la réouverture du film (`work.rs`, `run.json`) | Demande de l'utilisateur (2026-12-25) : un film traité en plusieurs fois doit sonner de la même façon du début à la fin. Changer un seul niveau oblige donc à recommencer, séparation comprise : les réglages se jugent sur un extrait, qui ne verrouille rien. Le programme n'est pas un éditeur de son |
+| **Un fichier, un seul jeu de réglages** : dès *Lancer l'export*, tous les réglages sont verrouillés jusqu'au nettoyage des fichiers de travail, et repris à la réouverture du fichier (`work.rs`, `run.json`) | Demande de l'utilisateur (2026-12-25) : un fichier traité en plusieurs fois doit sonner de la même façon du début à la fin. Changer un seul niveau oblige donc à recommencer, séparation comprise : les réglages se jugent sur un extrait, qui ne verrouille rien. Le programme n'est pas un éditeur de son |
 | Pas de bouton *Préparer* : l'export sépare lui-même les voix, et reprend une séparation déjà commencée | Décidé par l'utilisateur (2026-12-25) pour la 2.1.0 : avec les réglages verrouillés, séparer sans exporter ne servait presque plus à rien et prêtait à confusion. Les fichiers de travail laissés par un ancien *Préparer* servent à l'export |
-| **Nettoyage proposé à la fermeture**, film par film ; films exportés cochés d'avance, traitements inachevés non | Demande de l'utilisateur (2026-12-25) : plusieurs Go par film étaient facilement oubliés. Seuls les dossiers créés par le programme sont supprimés |
-| **☰ › *Fichiers de travail…*** : la même liste à tout moment, avec *Tout nettoyer* après confirmation ; un film en cours de traitement est verrouillé par le système (`in-use.lock`) et refusé | Demande de l'utilisateur (2026-12-25), anciens fichiers de travail compris. Le verrou protège aussi un film traité par une autre fenêtre, et disparaît de lui-même si le programme plante. Le dossier de travail d'origine est listé à côté de celui choisi |
+| **Nettoyage proposé à la fermeture**, fichier par fichier ; fichiers exportés cochés d'avance, traitements inachevés non | Demande de l'utilisateur (2026-12-25) : plusieurs Go par fichier étaient facilement oubliés. Seuls les dossiers créés par le programme sont supprimés |
+| **☰ › *Fichiers de travail…*** : la même liste à tout moment, avec *Tout nettoyer* après confirmation ; un fichier en cours de traitement est verrouillé par le système (`in-use.lock`) et refusé | Demande de l'utilisateur (2026-12-25), anciens fichiers de travail compris. Le verrou protège aussi un fichier traité par une autre fenêtre, et disparaît de lui-même si le programme plante. Le dossier de travail d'origine est listé à côté de celui choisi |
 | Dossier de travail choisi dans une boîte de dialogue, jamais tapé ; chemin du modèle affiché en lecture seule | Demande de l'utilisateur (2026-12-25) |
-| **Films stéréo et mono : pseudo-5.1** (`upmix_graph`) : avant = original moins la voix séparée, arrière = différence G−D + un peu d'ambiance retardées de 15 à 30 ms, LFE = graves < 120 Hz ; Centre = voix seule | Demandé par l'utilisateur (1.1.0) pour les films sans 5.1. Retirer la voix évite de l'entendre deux fois |
+| **Fichiers stéréo et mono : pseudo-5.1** (`upmix_graph`) : avant = original moins la voix séparée, arrière = différence G−D + un peu d'ambiance retardées de 15 à 30 ms, LFE = graves < 120 Hz ; Centre = voix seule | Demandé par l'utilisateur (1.1.0) pour les fichiers sans 5.1. Retirer la voix évite de l'entendre deux fois |
 | **L'extension du fichier produit décide de son format** ; les réglages `video_format` / `sound_format` donnent seulement le nom par défaut et retiennent le dernier choix | Une seule vérité, que le format soit choisi dans la liste, tapé ou donné à `--out` |
-| **Le format du fichier n'est pas verrouillé** avec les autres réglages ; le nombre de canaux et le format audio le sont | L'utilisateur veut un film = un jeu de réglages, pour un son homogène. Le format du fichier ne touche pas au traitement du son, et le fichier produit pouvait déjà être changé |
-| **Les noms et les langues des pistes ne sont pas verrouillés** et ne sont pas des réglages : ils appartiennent au film (`Job::tracks`, gardés dans `run.json`) | Demandé par l'utilisateur (2.2.0). Ils ne touchent pas au son : un nom à corriger ne doit pas coûter une nouvelle séparation. Une fenêtre à part évite de faire défiler la fenêtre principale |
+| **Le format du fichier n'est pas verrouillé** avec les autres réglages ; le nombre de canaux et le format audio le sont | L'utilisateur veut un fichier = un jeu de réglages, pour un son homogène. Le format du fichier ne touche pas au traitement du son, et le fichier produit pouvait déjà être changé |
+| **Les noms et les langues des pistes ne sont pas verrouillés** et ne sont pas des réglages : ils appartiennent au fichier (`Job::tracks`, gardés dans `run.json`) | Demandé par l'utilisateur (2.2.0). Ils ne touchent pas au son : un nom à corriger ne doit pas coûter une nouvelle séparation. Une fenêtre à part évite de faire défiler la fenêtre principale |
 | En MP4 et en MOV, le nom est écrit deux fois : `title` et `handler_name` (255 octets au plus) | ffmpeg écrit le premier dans un champ qu'il ne relit pas lui-même, pas plus que les lecteurs qui s'appuient sur lui ; le second est celui qu'ils montrent (vérifié avec ffmpeg 6.1 et 8.1) |
 | Pas de nom de piste en FLAC, WAV, M4A, OGG et MP3 | ffmpeg y donne le nom au fichier, ou le perd |
 | **Canaux** : 5.1 par défaut, comme avant ; comme l'original, stéréo, 7.1 (`Channels`) | Demandé par l'utilisateur (2.0.0) : la plupart des bandes son sont en stéréo, et beaucoup de gens n'ont pas de home cinéma |
 | Réduction faite par le programme (`Mixer`), après le ducking et les niveaux finaux : Centre et arrière à −3 dB de chaque côté, pas de LFE, puis un limiteur. D'une pseudo-5.1, l'arrière est laissé de côté | La réduction automatique d'ffmpeg baisse tout pour éviter la saturation. L'arrière simulé est une copie retardée : ajouté à l'avant, il colorerait le son |
 | 7.1 fait à partir du 5.1 : les côtés et l'arrière reçoivent chacun l'arrière à −3 dB ; le manuel et l'infobulle disent qu'il n'apporte rien de plus | Même puissance qu'en 5.1 ; il n'est pas présenté comme un vrai 7.1 |
 | 7.1 écrit en FLAC, en AAC dans un MOV | Les encodeurs AC3 et E-AC3 d'ffmpeg s'arrêtent au 5.1. Un MOV n'accepte pas le FLAC, et le PCM 7.1 y est relu avec les côtés et l'arrière échangés (vérifié) |
-| Le format est essayé sur une seconde du film avant la séparation (`check_format`) | Une image qu'un MP4 ne peut pas contenir (VP8…) ne doit pas se découvrir après des heures de calcul |
+| Le format est essayé sur une seconde du fichier avant la séparation (`check_format`) | Une image qu'un MP4 ne peut pas contenir (VP8…) ne doit pas se découvrir après des heures de calcul |
 | **Méthode de travail de Planche-Contact** : une branche et une pull request par modification (titre Conventional Commits, fusionnée par le mainteneur), une pull request `release/X.Y.Z` par version, dont la fusion fait **publier** la version par la CI (voir `CONTRIBUTING.fr.md`) | Demandé par l'utilisateur (2026-12-21) ; chaque modification est relue avant `main`. Claude ne pousse jamais sur `main`, ne fusionne jamais et ne publie jamais |
 | **Versions publiées automatiquement** après la fusion de la pull request `release: X.Y.Z`, sans essai préalable d'un brouillon | Demandé par l'utilisateur (2026-12-25), à la place du brouillon publié à la main. Si une version est défectueuse, le mainteneur la supprime et signale le problème ; la correction reçoit un nouveau numéro de version |
 | GPL-3.0-only | Choix de l'utilisateur, comme pour ses autres projets |
@@ -219,7 +219,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | Bibliothèques CUDA cherchées dans les environnements Python ; CUDA et cuDNN non livrés | Les utilisateurs de l'ancienne chaîne Audacity les ont déjà (venv PyTorch) ; environ 3 Go et conditions de licence NVIDIA ; le README donne une commande `pip` à lancer une fois |
 | Paquets : `.deb` (fpm) et AppImage (quick-sharun), scripts repris de Planche-Contact | Même système de construction que les autres projets de l'auteur ; `build-deb.sh --no-version-change --yes` dans la CI |
 | La version est compilée dans le programme (`BOOST_VOICES_VERSION`, sinon `VERSION`) | Le paquet peut porter la version en cours de construction |
-| Sélecteur de film = `GtkFileChooserDialog` interne, vignettes faites avec ffmpeg (`thumbs.rs`), contournement des vignettes de GTK 4.22 | Le dialogue du portail ouvrait le premier fichier sur Espace dans la recherche ; le sélecteur GTK ne fait jamais de vignettes ; GTK 4.22 lit les vignettes PNG comme du SVG |
+| Sélecteur de fichier = `GtkFileChooserDialog` interne, vignettes faites avec ffmpeg (`thumbs.rs`), contournement des vignettes de GTK 4.22 | Le dialogue du portail ouvrait le premier fichier sur Espace dans la recherche ; le sélecteur GTK ne fait jamais de vignettes ; GTK 4.22 lit les vignettes PNG comme du SVG |
 
 ### 6.3 Windows
 
@@ -239,7 +239,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 
 - Linux : l'AppImage fait tourner ONNX Runtime avec sa propre glibc ; les
   bibliothèques CUDA du système ou d'un venv y sont chargées.
-- Windows : essayé avec un film sur une seule carte, une Titan X Pascal
+- Windows : essayé avec un fichier sur une seule carte, une Titan X Pascal
   dédiée à une machine virtuelle ; ni AMD ni Intel n'ont été essayées ;
   l'installeur n'est pas signé (SmartScreen avertit au premier lancement).
 - Le modèle de séparation a été entraîné sur des bandes son anglaises (DnR) ;
@@ -255,7 +255,7 @@ Crates : `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 
 ## 8. Feuille de route
 
-- Mesurer et ajuster la vitesse sur carte graphique, sur de vrais films
+- Mesurer et ajuster la vitesse sur carte graphique, sur de vraies vidéos
   (CUDA et DirectML).
 - Essayer la version Windows sur un vrai PC ; captures d'écran de la fenêtre
   Windows.

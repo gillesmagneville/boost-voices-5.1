@@ -4,7 +4,7 @@
 
 Merci de votre intérêt pour **Boost voices 5.1**.
 
-Toutes les contributions sont les bienvenues : signalements de bugs, demandes de fonctionnalités, retours d'écoute sur de vrais films, améliorations de la documentation, traductions et code.
+Toutes les contributions sont les bienvenues : signalements de bugs, demandes de fonctionnalités, retours d'écoute sur de vraies vidéos, améliorations de la documentation, traductions et code.
 
 Ce dépôt contient les deux versions : Linux dans [`linux/`](linux/README.fr.md), Windows dans [`windows/`](windows/README.fr.md). Le traitement audio est commun aux deux (voir [ARCHITECTURE.fr.md](ARCHITECTURE.fr.md#ce-qui-doit-changer-ensemble)).
 
@@ -41,7 +41,7 @@ Le workflow GitHub Actions (`.github/workflows/build.yml`) compile et teste les 
 1. Faites un fork du dépôt.
 2. Créez une branche.
 3. Limitez vos modifications à une seule fonctionnalité ou correction.
-4. Lancez les tests du système modifié (`cargo test` dans `linux/` ou `windows/`, et les tests du cœur de la fenêtre Windows), et essayez le programme sur un film avant de proposer.
+4. Lancez les tests du système modifié (`cargo test` dans `linux/` ou `windows/`, et les tests du cœur de la fenêtre Windows), et essayez le programme sur un fichier avant de proposer.
 5. Ouvrez une Pull Request avec une description claire de vos modifications.
 
 ## Méthode de travail

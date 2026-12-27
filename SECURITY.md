@@ -38,9 +38,9 @@ Please keep the details private until a fixed version is available, so that user
 
 ## What is covered
 
-Boost voices works on your computer, on your own films, and sends nothing anywhere. A report is relevant, for example, if:
+Boost voices works on your computer, on your own files, and sends nothing anywhere. A report is relevant, for example, if:
 
-- a film file, a file name or a settings file (`settings.json`) makes the program run code or read or write files it should not;
+- a video or audio file, a file name or a settings file (`settings.json`) makes the program run code or read or write files it should not;
 - the `.deb` package, its installation scripts, the AppImage, the Windows installer or uninstaller, the registry entries they write (*Open with*, *Settings › Apps*) or the build scripts can be abused;
 - the Windows engine can be made to load a DLL or a program from an unexpected place;
 - a file of a release does not match its published `.sha256` fingerprint;

@@ -8,6 +8,10 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- **“File to process” instead of “Film”** in the main window: the program also processes other videos and sound recordings without picture. The text of the empty field, the other windows, the tooltips, the messages and the log also speak of a file, or of a video where the picture matters. So do the About tab, the installer, the manuals and the documentation.
+
 ## [2.3.0] - 2026-12-27
 
 ### Added

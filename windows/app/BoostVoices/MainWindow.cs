@@ -398,7 +398,7 @@ public sealed partial class MainWindow : Window
 
         // Film, track, output file.
         Ui.Rows(_files, 3);
-        _film.PlaceholderText = _t.T("Choose a film (7.1, 5.1, stereo or mono track)");
+        _film.PlaceholderText = _t.T("Video or audio (7.1, 5.1, stereo or mono)");
         _film.TextChanged += (_, _) => Restart(_filmTimer);
         var chooseFilm = new Button { Content = _t.T("Choose…") };
         chooseFilm.Click += async (_, _) =>
@@ -408,7 +408,7 @@ public sealed partial class MainWindow : Window
                 _film.Text = path;
             }
         };
-        AutomationProperties.SetName(chooseFilm, _t.T("Choose the film"));
+        AutomationProperties.SetName(chooseFilm, _t.T("Choose the file to process"));
         // Says when a pseudo 5.1 track will be built (stereo, mono track).
         _track.SelectionChanged += (_, _) =>
         {
@@ -428,24 +428,24 @@ public sealed partial class MainWindow : Window
                 _output.Text = path;
             }
         };
-        AutomationProperties.SetName(chooseOutput, _t.T("Save the processed film"));
+        AutomationProperties.SetName(chooseOutput, _t.T("Save the processed file"));
         // The rows are those of the wide layout; see Arrange.
-        Ui.Place(_files, Ui.Text(_t.T("Film:"), wrap: false), row: 0);
+        Ui.Place(_files, Ui.Text(_t.T("File to process:"), wrap: false), row: 0);
         Ui.Place(_files, _film, row: 0, column: 1);
         Ui.Place(_files, chooseFilm, row: 0, column: 2);
         _chooseFilm = chooseFilm;
         _trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
-        Tip(_t.T("The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), _trackLabel, _track);
+        Tip(_t.T("The audio track to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), _trackLabel, _track);
         Ui.Place(_files, _trackLabel, row: 0, column: 3);
         Ui.Place(_files, _track, row: 0, column: 4);
         Ui.Place(_files, _duration, row: 0, column: 5);
         var outputLabel = Ui.Text(_t.T("Output file:"), wrap: false);
-        Tip(_t.T("The film written with the processed track. You can also type another name or folder here."), outputLabel, _output);
+        Tip(_t.T("The file written with the processed track. You can also type another name or folder here."), outputLabel, _output);
         Ui.Place(_files, outputLabel, row: 1);
         Ui.Place(_files, _output, row: 1, column: 1);
         Ui.Place(_files, chooseOutput, row: 1, column: 2);
         var formatLabel = Ui.Text(_t.T("File format:"), wrap: false);
-        Tip(_t.T("Format of the output file. For a film, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked."), formatLabel, _fileFormat);
+        Tip(_t.T("Format of the output file. For a video, MKV keeps everything; MP4 and MOV are read by more devices, but keep neither subtitles made of pictures nor every audio track. For sound without picture, MKA keeps the original tracks; the other formats hold the new track alone. What the chosen format does not keep is written next to it. It does not touch the processing: it can still be changed when the settings are locked."), formatLabel, _fileFormat);
         _fileFormat.SelectionChanged += (_, _) => OnFormatChosen();
         // A format typed at the end of the name is shown in the list.
         _output.TextChanged += (_, _) => UpdateSound();
@@ -492,7 +492,7 @@ public sealed partial class MainWindow : Window
         var eqTip = _t.T("Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.");
         SliderRow(left, r++, null, "eq_strength", 0, 100, 5, "%", decimals: 0, labelElement: _eq, tip: eqTip);
         SliderRow(left, r++, _t.T("Raise the quiet voices:"), "raise_quiet", 0, 100, 5, "%", decimals: 0,
-            tip: _t.T("Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are."));
+            tip: _t.T("Compares each line of dialogue with the usual level of the voices of the file and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are."));
         SliderRow(left, r++, _t.T("Lower the loud voices:"), "lower_loud", 0, 100, 5, "%", decimals: 0,
             tip: _t.T("Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong."));
         _voiceProcessing.Content = _t.T("Even voice level (normalisation, compressor, limiter)");
@@ -611,10 +611,10 @@ public sealed partial class MainWindow : Window
         // subtitles in the language of the window (UpdateSubtitles).
         var kept = new StackPanel();
         _keepOriginal.Content = _t.T("Keep the original audio tracks");
-        Tip(_t.T("Also copies the film's original audio tracks into the output file, after the new track (which stays the default one)."), _keepOriginal);
+        Tip(_t.T("Also copies the original audio tracks into the output file, after the new track (which stays the default one)."), _keepOriginal);
         kept.Children.Add(WithTip(_keepOriginal));
         _forcedSubtitles.Content = _t.T("Forced subtitles shown by default");
-        Tip(_t.T("If the film has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves."), _forcedSubtitles);
+        Tip(_t.T("If the video has forced subtitles (those that translate only the foreign lines) in the language of the interface, puts them first and marks them “default” and “forced”, so that players show them by themselves."), _forcedSubtitles);
         _forcedSubtitles.Checked += (_, _) => UpdateSubtitles();
         _forcedSubtitles.Unchecked += (_, _) => UpdateSubtitles();
         _keepSubtitles.Content = _t.T("Keep the other subtitles");
@@ -636,11 +636,11 @@ public sealed partial class MainWindow : Window
         _excerptStart.MinWidth = 160;
         _excerptStart.ValueChanged += (_, e) => _excerptTime.Text = Hms(e.NewValue);
         _listen.Content = _t.T("Listen to the excerpt");
-        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole film (about a minute for 30 seconds)."));
+        ToolTipService.SetToolTip(_listen, _t.T("Renders the excerpt with the current settings, then plays it. Only this excerpt is separated, not the whole file (about a minute for 30 seconds)."));
         _listen.Click += async (_, _) => await StartTaskAsync("preview");
         _exportExcerpt.Content = _t.T("Export the excerpt");
         _exportExcerpt.Click += async (_, _) => await StartExportAsync("export-excerpt");
-        Tip(_t.T("Writes the excerpt to a file, with the current settings, as the export would write the whole film: to try it on your television or your amplifier. The file is named “<film>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced."), _exportExcerpt);
+        Tip(_t.T("Writes the excerpt to a file, with the current settings, as the export would write the whole file: to try it on your television or your amplifier. The file is named “<name>-voice-test-<length>” and goes in the folder of the output file. An earlier excerpt is never replaced."), _exportExcerpt);
         var lengthLabel = Ui.Text(_t.T("Length (s):"), wrap: false);
         AutomationProperties.SetName(_excerptLength, Ui.Header(_t.T("Length (s):")));
         Tip(_t.T("Length of the excerpt, in seconds (5 to 600). A longer excerpt takes longer to separate."), lengthLabel, _excerptLength);
@@ -662,7 +662,7 @@ public sealed partial class MainWindow : Window
         Tip(_t.T("Plays the processed excerpt."), _playProcessed);
         Tip(_t.T("Stops playback."), _stopPlaying);
         var excerptLabel = Ui.Text(_t.T("Excerpt from:"), wrap: false);
-        Tip(_t.T("Moment of the film where the excerpt starts. With a picture, it can start a few seconds earlier: a film can only be cut on certain pictures."), excerptLabel, _excerptStart, _excerptTime);
+        Tip(_t.T("Moment where the excerpt starts. With a picture, it can start a few seconds earlier: a video can only be cut on certain pictures."), excerptLabel, _excerptStart, _excerptTime);
         Ui.Place(excerpt, excerptLabel, row: 0);
         Ui.Place(excerpt, _excerptStart, row: 0, column: 1);
         Ui.Place(excerpt, _excerptTime, row: 0, column: 2);
@@ -685,7 +685,7 @@ public sealed partial class MainWindow : Window
         var buttons = new Grid();
         var leftButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         _export.Click += async (_, _) => await StartExportAsync("export");
-        Tip(_t.T("Processes the whole film and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per film. It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
+        Tip(_t.T("Processes the whole file and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per file. It locks the settings until “Clean up”: judge them first on an excerpt."), _export);
         _stop.Content = _t.T("Stop");
         _stop.Click += (_, _) => StopTask();
         Tip(_t.T("Stops the running processing. An interrupted voice separation resumes where it stopped the next time."), _stop);
@@ -697,7 +697,7 @@ public sealed partial class MainWindow : Window
         _showResult.Click += (_, _) => ShowInExplorer(ResultFile);
         Tip(_t.T("Opens the folder of the file produced by the last export."), _showResult);
         _clean.Content = _t.T("Clean up");
-        ToolTipService.SetToolTip(_clean, _t.T("Deletes this film's work files (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
+        ToolTipService.SetToolTip(_clean, _t.T("Deletes the work files made for this file (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning."));
         _clean.Click += async (_, _) => await StartTaskAsync("clean");
         foreach (var element in new FrameworkElement[] { _export, _stop, advanced, _showResult, _clean })
         {
@@ -1164,7 +1164,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Why the settings of the film are locked, and how to unlock them.</summary>
-    private string LockText() => "🔒 " + _t.T("Settings locked: this film keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.");
+    private string LockText() => "🔒 " + _t.T("Settings locked: this file keeps those with which its processing began, so that the sound stays the same from beginning to end. To change them, click “Clean up”: the processing then starts again from the beginning.");
 
     private static string Hms(double seconds)
     {
@@ -1496,7 +1496,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Confirms the clean-up, naming the film of the form.</summary>
-    private string CleanedText() => _t.T("The work files of the film “{film}” have been cleaned up.",
+    private string CleanedText() => _t.T("The work files of “{film}” have been cleaned up.",
         ("film", Path.GetFileNameWithoutExtension(_film.Text.Trim())));
 
     private async Task OnTaskEndedAsync(EngineRun run, int exitCode)
@@ -1868,8 +1868,8 @@ public sealed partial class MainWindow : Window
                 {
                     return;
                 }
-                if (!await ConfirmAsync(chosen.All ? _t.T("Clean up all the work files?") : _t.T("Clean up the ticked films?"),
-                        _t.T("The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched."),
+                if (!await ConfirmAsync(chosen.All ? _t.T("Clean up all the work files?") : _t.T("Clean up the ticked files?"),
+                        _t.T("The work files cannot be brought back: processing these files again starts from the beginning, voice separation included. Your files and the saved logs are not touched."),
                         _t.T("Clean up")))
                 {
                     continue; // Back to the list.
