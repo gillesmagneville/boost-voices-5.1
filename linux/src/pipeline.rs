@@ -520,7 +520,7 @@ fn level_voices(job: &Job, src: &Source, progress: &Progress) -> Result<VoiceLev
                     ("up", &gains.iter().filter(|g| **g >= 1.0).count()),
                     ("max", &format!("{max:.1}")),
                     ("down", &gains.iter().filter(|g| **g <= -1.0).count()),
-                    ("min", &format!("{:.1}", -min)),
+                    ("min", &format!("{:.1}", min.abs())),
                 ],
             )
         } else {
