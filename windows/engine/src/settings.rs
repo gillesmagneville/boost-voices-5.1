@@ -537,10 +537,7 @@ mod tests {
         ] {
             assert_eq!(s.kbps(6, bps), Some(kbps), "{bps}");
         }
-        assert_eq!(
-            s.codec_args(6, 448_000),
-            ["-c:a:0", "ac3", "-b:a:0", "448k"]
-        );
+        assert_eq!(s.codec_args(6, 448_000), ["-c:a:0", "ac3", "-b:a:0", "448k"]);
         assert_eq!(s.format_name(6, 448_000), "AC3 448 kb/s");
         s.codec = Codec::Eac3;
         assert_eq!(s.kbps(6, 768_000), Some(768));
