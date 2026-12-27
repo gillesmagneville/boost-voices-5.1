@@ -192,7 +192,7 @@ Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les carte
 2. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<film>-test-voix-<durée>`.
 3. **Lancer l'export** : l'IA sépare d'abord les voix, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-). Le nouveau fichier est ensuite créé à côté de l'original. Les réglages sont verrouillés dès le début, pour que tout le film reçoive les mêmes. Un export arrêté reprend la séparation là où elle en était.
 
-Les fichiers de travail (environ 5 Go pour un film de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*, qui déverrouille aussi les réglages, ou que vous acceptiez le nettoyage proposé à la fermeture. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).
+Les fichiers de travail (environ 5 Go pour un film de 2 heures) restent jusqu'à ce que vous cliquiez sur *Nettoyer*, qui déverrouille aussi les réglages, ou que vous acceptiez le nettoyage proposé à la fermeture. ☰ › *Fichiers de travail…* les supprime tous à tout moment, même les anciens. Tout est expliqué dans le manuel ([Linux](linux/docs/boost-voices-manual.html), [Windows](windows/docs/boost-voices-manual.html)).
 
 ## Fonctionnement local et confidentialité
 

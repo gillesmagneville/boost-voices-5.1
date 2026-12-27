@@ -703,6 +703,14 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Prueba de velocidad de la tarjeta gráfica",
     ),
     (
+        "Model {precision} not compatible with this graphics card: set aside, with no effect on the result. Detail: {err}",
+        "Modelo {precision} no compatible con esta tarjeta gráfica: descartado, sin efecto en el resultado. Detalle: {err}",
+    ),
+    (
+        "ONNX Runtime sent a message in an unreadable encoding.",
+        "ONNX Runtime envió un mensaje con una codificación ilegible.",
+    ),
+    (
         "Model {precision} unusable on this graphics card: {err}",
         "Modelo {precision} inutilizable en esta tarjeta gráfica: {err}",
     ),
@@ -1617,5 +1625,61 @@ pub const STRINGS: &[(&str, &str)] = &[
     (
         "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
         "Escucha rápida: el nivel de la voz se estima en muestras de la película; la exportación lo mide en toda la película.",
+    ),
+    (
+        "Work files…",
+        "Archivos de trabajo…",
+    ),
+    (
+        "Work files",
+        "Archivos de trabajo",
+    ),
+    (
+        "The work files take {size} in all. Tick the films whose files you no longer need.",
+        "Los archivos de trabajo ocupan {size} en total. Marque las películas cuyos archivos ya no necesite.",
+    ),
+    (
+        "Clean up the ticked films",
+        "Limpiar las películas marcadas",
+    ),
+    (
+        "Clean up all",
+        "Limpiar todo",
+    ),
+    (
+        "Clean up the ticked films?",
+        "¿Limpiar las películas marcadas?",
+    ),
+    (
+        "Clean up all the work files?",
+        "¿Limpiar todos los archivos de trabajo?",
+    ),
+    (
+        "The work files cannot be brought back: processing these films again starts from the beginning, voice separation included. The films and the saved logs are not touched.",
+        "Los archivos de trabajo no se podrán recuperar: volver a procesar estas películas empezará desde el principio, incluida la separación de voces. Las películas y los registros guardados no se tocan.",
+    ),
+    (
+        "There are no work files.",
+        "No hay archivos de trabajo.",
+    ),
+    (
+        "The work files have been cleaned up.",
+        "Los archivos de trabajo se han limpiado.",
+    ),
+    (
+        "being processed: cannot be cleaned up now",
+        "en procesamiento: no se puede limpiar ahora",
+    ),
+    (
+        "voices separated by an earlier version of the program",
+        "voces separadas por una versión anterior del programa",
+    ),
+    (
+        "{state}, film not found",
+        "{state}, película no encontrada",
+    ),
+    (
+        "This film is being processed: its work files cannot be cleaned up now.",
+        "Esta película se está procesando: sus archivos de trabajo no se pueden limpiar ahora.",
     ),
 ];
