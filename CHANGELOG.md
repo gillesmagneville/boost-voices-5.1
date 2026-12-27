@@ -8,6 +8,12 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+### Changed
+
+- **“File to process” instead of “Film”** in the main window: the program also processes other videos and sound recordings without picture. The text of the empty field, the other windows, the tooltips, the messages and the log also speak of a file, or of a video where the picture matters. So do the About tab, the installer, the manuals and the documentation.
+
+## [2.3.0] - 2026-12-27
+
 ### Added
 
 - **Quiet and loud voices**: two new settings work line by line. “Raise the quiet voices” brings the quiet or whispered lines closer to the others, “Lower the loud voices” does the same for shouts, each by the share you choose (0 to 100 %, at most 10 dB). Some difference is left between the lines, so that the dialogue does not become uniform. Both are at 0 % by default: the levels of your films do not change until you choose otherwise. On the Linux command line: `--raise-quiet` and `--lower-loud`.
@@ -15,7 +21,6 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Changed
 
-- **“File to process” instead of “Film”** in the main window: the program also processes other videos and sound recordings without picture. The text of the empty field, the other windows, the tooltips, the messages and the log also speak of a file, or of a video where the picture matters. So do the About tab, the installer, the manuals and the documentation.
 - **More faithful excerpts**: before the whole film is separated, the voice level of an excerpt is no longer measured on that excerpt alone but on short samples of the whole film. A whispered or shouted scene is therefore heard at about the level it will have in the exported film. The first excerpt of each film takes longer, only once.
 
 ### Fixed
