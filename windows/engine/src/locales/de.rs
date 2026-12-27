@@ -1595,6 +1595,46 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Walisisch",
     ),
     (
+        "Raise the quiet voices:",
+        "Leise Stimmen anheben:",
+    ),
+    (
+        "Lower the loud voices:",
+        "Laute Stimmen absenken:",
+    ),
+    (
+        "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        "Vergleicht jede Dialogzeile mit dem üblichen Pegel der Stimmen des Films und hebt die leisen und geflüsterten an. 50 % = die Hälfte des Unterschieds wird ausgeglichen: Ein Flüstern bleibt ein Flüstern, aber Sie verstehen es. 0 % = leise Zeilen unverändert.",
+    ),
+    (
+        "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
+        "Macht dasselbe mit lauten Zeilen und Schreien: 50 % = die Hälfte des Unterschieds wird ausgeglichen. Der Kompressor („Gleichmäßiger Stimmpegel“) hält sie bereits zurück: Lassen Sie 0 %, wenn Schreie kräftig bleiben sollen.",
+    ),
+    (
+        "Measuring the usual level of the voices on short samples of the film (once per film).",
+        "Der übliche Pegel der Stimmen wird an kurzen Proben des Films gemessen (einmal pro Film).",
+    ),
+    (
+        "Measuring the usual level of the voices",
+        "Üblicher Pegel der Stimmen wird gemessen",
+    ),
+    (
+        "Measuring the lines of dialogue",
+        "Dialogzeilen werden gemessen",
+    ),
+    (
+        "Quiet and loud voices: {n} lines of dialogue, {up} raised (by {max} dB at most), {down} lowered (by {min} dB at most).",
+        "Stimmen angleichen: {n} Dialogzeilen, {up} angehoben (um höchstens {max} dB), {down} abgesenkt (um höchstens {min} dB).",
+    ),
+    (
+        "Quiet and loud voices: too little dialogue to compare the lines, nothing changed.",
+        "Stimmen angleichen: zu wenig Dialog, um die Zeilen zu vergleichen, nichts geändert.",
+    ),
+    (
+        "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
+        "Schnelles Anhören: Der Stimmpegel wird an Proben des Films geschätzt; der Export misst ihn im ganzen Film.",
+    ),
+    (
         "Work files…",
         "Arbeitsdateien…",
     ),

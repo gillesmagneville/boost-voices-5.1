@@ -484,13 +484,17 @@ public sealed partial class MainWindow : Window
         var right = Ui.Columns(GridLength.Auto, Ui.Star(), Ui.Pixels(68));
         left.RowSpacing = right.RowSpacing = 4;
         var r = 0;
-        Ui.Rows(left, 9);
+        Ui.Rows(left, 11);
         Ui.Place(left, Ui.Title(_t.T("Voice (Centre channel)")), row: r++, columnSpan: 3);
         SliderRow(left, r++, _t.T("Ambiance kept in the Centre:"), "ambiance_db", -40, 0, 0.5, "dB",
             tip: _t.T("How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre."));
         _eq.Content = _t.T("Clarity EQ on the voice:");
         var eqTip = _t.T("Cuts the low frequencies of the voice and boosts the 2–6 kHz range. 100 % = the curve of the Audacity macros; lower it if the result sounds too bright.");
         SliderRow(left, r++, null, "eq_strength", 0, 100, 5, "%", decimals: 0, labelElement: _eq, tip: eqTip);
+        SliderRow(left, r++, _t.T("Raise the quiet voices:"), "raise_quiet", 0, 100, 5, "%", decimals: 0,
+            tip: _t.T("Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are."));
+        SliderRow(left, r++, _t.T("Lower the loud voices:"), "lower_loud", 0, 100, 5, "%", decimals: 0,
+            tip: _t.T("Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong."));
         _voiceProcessing.Content = _t.T("Even voice level (normalisation, compressor, limiter)");
         Tip(_t.T("Brings the voice to an even loudness (normalisation, compressor, limiter): quiet lines are raised, loud ones held back."), _voiceProcessing);
         Ui.Place(left, _voiceProcessing, row: r++, columnSpan: 3);

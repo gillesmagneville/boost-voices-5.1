@@ -332,8 +332,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("unknown codec: {c}", "códec desconocido: {c}"),
     ("unknown argument: {arg}", "argumento desconocido: {arg}"),
     (
-        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
-        "uso: boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name PISTA=NOMBRE] [--track-language PISTA=CÓDIGO] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--export-excerpt SEGUNDOS] [--excerpt-length SEGUNDOS] [--language en|fr|de|es]",
+        "usage: boost-voices --cli FILM [--out OUTPUT] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PERCENT] [--lower-loud PERCENT] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name TRACK=NAME] [--track-language TRACK=CODE] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS] [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]",
+        "uso: boost-voices --cli PELÍCULA [--out SALIDA] [--track N] [--format mkv|mp4|mov|mka|flac|wav|m4a|ogg|mp3] [--channels source|stereo|5.1|7.1] [--ambiance dB] [--raise-quiet PORCENTAJE] [--lower-loud PORCENTAJE] [--overlap 4|2] [--codec ac3|eac3|flac] [--bitrate source|640|448] [--subtitles forced|forced-only|unchanged] [--track-name PISTA=NOMBRE] [--track-language PISTA=CÓDIGO] [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SEGUNDOS] [--export-excerpt SEGUNDOS] [--excerpt-length SEGUNDOS] [--language en|fr|de|es]",
     ),
     ("track {n} does not exist", "la pista {n} no existe"),
     ("Work folder: {dir}", "Carpeta de trabajo: {dir}"),
@@ -1039,6 +1039,37 @@ pub const STRINGS: &[(&str, &str)] = &[
     ("Ukrainian", "Ucraniano"),
     ("Vietnamese", "Vietnamita"),
     ("Welsh", "Galés"),
+    ("Raise the quiet voices:", "Subir las voces débiles:"),
+    ("Lower the loud voices:", "Bajar las voces fuertes:"),
+    (
+        "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        "Compara cada frase con el nivel habitual de las voces de la película y sube las débiles o susurradas. 50 % = se quita la mitad de la diferencia: un susurro sigue siendo un susurro, pero usted lo entiende. 0 % = frases débiles sin cambios.",
+    ),
+    (
+        "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
+        "Hace lo mismo con las frases fuertes y los gritos: 50 % = se quita la mitad de la diferencia. El compresor («Nivel de voz uniforme») ya los retiene: deje 0 % si quiere que los gritos sigan siendo fuertes.",
+    ),
+    (
+        "Measuring the usual level of the voices on short samples of the film (once per film).",
+        "Midiendo el nivel habitual de las voces en muestras cortas de la película (una sola vez por película).",
+    ),
+    (
+        "Measuring the usual level of the voices",
+        "Midiendo el nivel habitual de las voces",
+    ),
+    ("Measuring the lines of dialogue", "Midiendo las frases"),
+    (
+        "Quiet and loud voices: {n} lines of dialogue, {up} raised (by {max} dB at most), {down} lowered (by {min} dB at most).",
+        "Equilibrio de las voces: {n} frases, {up} subidas ({max} dB como máximo), {down} bajadas ({min} dB como máximo).",
+    ),
+    (
+        "Quiet and loud voices: too little dialogue to compare the lines, nothing changed.",
+        "Equilibrio de las voces: muy poco diálogo para comparar las frases, no se ha cambiado nada.",
+    ),
+    (
+        "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
+        "Escucha rápida: el nivel de la voz se estima en muestras de la película; la exportación lo mide en toda la película.",
+    ),
     ("Work files…", "Archivos de trabajo…"),
     ("Work files", "Archivos de trabajo"),
     (

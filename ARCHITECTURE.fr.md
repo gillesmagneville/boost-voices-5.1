@@ -44,6 +44,7 @@ Le traitement audio est le même code Rust sur les deux systèmes :
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalisée, centrée), identiques à `torch.stft` / `torch.istft` |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un film en cours de traitement (`in-use.lock`) |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité |
+| `balance.rs` | Équilibre des voix : trouve les répliques dans la voix séparée (`lines`), leur niveau (BS.1770), le niveau habituel du film (`usual_level`) et le gain qui les rapproche (`curve`) |
 | `dsp.rs` | Auto Duck et le limiteur de crête à anticipation |
 | `ffmpeg.rs` | Recherche d'ffmpeg / ffprobe / ffplay (fournis d'abord, puis `PATH`), analyse du film, recherche de l'endroit où couper un extrait sans réencoder (`cut_before`), lancement d'ffmpeg avec progression |
 | `format.rs` | Les formats du fichier produit (`FileFormat`) : ce que la fenêtre propose, ce que chacun peut contenir (pistes, sous-titres, codecs) et ce qu'il faut dire à l'utilisateur qu'il ne garde pas ; codec et canaux de la nouvelle piste (`encoding`, `out_channels`) |
@@ -118,6 +119,7 @@ Windows :
 | `events.rs` | Événements JSON sur stdout, réponses sur stdin | — (dialogues GTK sous Linux) |
 | `pipeline.rs` | Tout le traitement (`Job`) : extraction, séparation, graphe du Centre, sonie, ducking, niveaux finaux, export, extrait | `src/pipeline.rs` (identique) |
 | `separate.rs` | ONNX Runtime : DirectML (Windows) ou CUDA (Linux), mesure par bloc, boucle de séparation | `src/separate.rs` (identique) |
+| `balance.rs` | Équilibre des voix : trouve les répliques dans la voix séparée (`lines`), leur niveau (BS.1770), le niveau habituel du film (`usual_level`) et le gain qui les rapproche (`curve`) | identique |
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, limiteur à anticipation | identiques |
 | `work.rs` | Ce que le dossier de travail garde de chaque film : les réglages du début du traitement (`run.json`, sur lesquels la fenêtre verrouille les siens), son avancement, le nettoyage proposé à la fermeture ou à tout moment, sauf pour un film en cours de traitement (`in-use.lock`) | identique |
 | `report.rs` | Ce que dit le journal au début de chaque tâche : le film, la piste, tous les réglages utilisés et la valeur d'origine de ceux qui ont changé. Un nouveau réglage ne compile pas tant qu'il n'y est pas traité | identique |
@@ -208,7 +210,7 @@ fichiers vidéo, le raccourci du menu Démarrer et l'entrée de
 
 | Quand vous modifiez… | …modifiez aussi |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `tracks.rs`, `work.rs`, `report.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `balance.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `tracks.rs`, `work.rs`, `report.rs` | le même fichier de l'autre système, dans la même pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | le fichier de l'autre système, en gardant ses ajouts propres |
 | un réglage (`Settings`) | la fenêtre Linux (`ui.rs`), la fenêtre Windows (`MainWindow.cs`, réglages avancés), les manuels des deux systèmes |
 | un format de fichier (`format.rs`) | `FileFormats.cs`, le tableau des formats des manuels et du README, les formats essayés par le workflow |

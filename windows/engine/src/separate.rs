@@ -14,7 +14,9 @@ use std::path::{Path, PathBuf};
 
 pub const MODEL_SR: u32 = 44100;
 pub const CHUNK: usize = 264_600;
-const STATE_MAGIC: u32 = 0x4256_3531; // "BV51"
+/// Changes with what is computed: a separation begun by an older version starts
+/// again, so that a film sounds the same from beginning to end.
+const STATE_MAGIC: u32 = 0x4256_3532; // "BV52"
 
 /// Which device the model ended up running on.
 #[derive(Clone, Debug)]
@@ -427,6 +429,24 @@ fn write_f32(f: &mut File, v: &[f32]) -> Result<()> {
     Ok(())
 }
 
+/// Level given to each block before the model, in dBFS (RMS), and the most it
+/// is raised for that.
+const MODEL_LEVEL_DB: f32 = 6.0;
+const MODEL_MAX_GAIN_DB: f32 = 50.0;
+
+/// What a block is multiplied by before the model, and its result divided by.
+/// The model finds no voice at all in quiet sound: whispers, and even ordinary
+/// dialogue of a film with a low level, went whole into the ambiance. Nothing
+/// is lost at a higher level, and loud sound comes out the same. Above 0 dBFS so
+/// that a whisper is still found next to a shout in the same block (nothing
+/// clips: these are floating-point numbers), but not much more, because the
+/// squares summed in the fp16 variants must stay below 65504.
+fn model_gain(block: &[f32]) -> f32 {
+    let power = block.iter().map(|&x| (x as f64).powi(2)).sum::<f64>() / block.len().max(1) as f64;
+    let level = 10.0 * power.max(1e-20).log10() as f32;
+    crate::dsp::db((MODEL_LEVEL_DB - level).clamp(0.0, MODEL_MAX_GAIN_DB))
+}
+
 struct State {
     next: usize,
     written: usize,
@@ -585,8 +605,9 @@ pub fn separate(
         Ok(())
     };
 
-    // Reads chunk at padded position i (reflect-padding the tail) and returns its spectrum.
-    let mut prepare = |i: usize| -> Result<Vec<f32>> {
+    // Reads chunk at padded position i (reflect-padding the tail) and returns
+    // its spectrum, with the gain given to it.
+    let mut prepare = |i: usize| -> Result<(Vec<f32>, f32)> {
         let len = (np - i).min(CHUNK);
         let mut part = src.read(i, len)?;
         if len < CHUNK {
@@ -600,13 +621,15 @@ pub fn separate(
                 part.push(v);
             }
         }
-        Ok(stft.forward(&part))
+        let gain = model_gain(&part);
+        part.iter_mut().for_each(|x| *x *= gain);
+        Ok((stft.forward(&part), gain))
     };
 
     // The model runs on its own thread, so that reading, STFT, inverse STFT
     // and writing of the neighbouring chunks happen while the GPU computes.
-    let (to_model, model_in) = std::sync::mpsc::sync_channel::<Vec<f32>>(1);
-    let (model_out, from_model) = std::sync::mpsc::sync_channel::<Result<(Vec<f32>, f64)>>(1);
+    let (to_model, model_in) = std::sync::mpsc::sync_channel::<(Vec<f32>, f32)>(1);
+    let (model_out, from_model) = std::sync::mpsc::sync_channel::<Result<(Vec<f32>, f32, f64)>>(1);
     std::thread::scope(|scope| -> Result<()> {
         // Owned here so that both ends are dropped on any early return
         // (stop, error), which ends the model thread instead of blocking it.
@@ -614,7 +637,7 @@ pub fn separate(
         let from_model = from_model;
         let session = &mut *session;
         scope.spawn(move || {
-            for spec in model_in {
+            for (spec, gain) in model_in {
                 let t0 = std::time::Instant::now();
                 let r = (|| -> Result<Vec<f32>> {
                     let tensor =
@@ -633,7 +656,7 @@ pub fn separate(
                     }
                     Ok(y.to_vec())
                 })();
-                let r = r.map(|y| (y, t0.elapsed().as_secs_f64()));
+                let r = r.map(|y| (y, gain, t0.elapsed().as_secs_f64()));
                 if model_out.send(r).is_err() {
                     break;
                 }
@@ -663,7 +686,7 @@ pub fn separate(
                 queued += step;
             }
             prep_secs += tp.elapsed().as_secs_f64();
-            let (y, secs) = from_model
+            let (y, gain, secs) = from_model
                 .recv()
                 .map_err(|_| anyhow!(t("the model computation stopped")))??;
             model_secs += secs;
@@ -684,8 +707,8 @@ pub fn separate(
                 if (first && j < fade) || (last && j >= CHUNK - fade) {
                     w = 1.0;
                 }
-                st.acc[j] += speech[j] * w;
-                st.acc[CHUNK + j] += rest[j] * w;
+                st.acc[j] += speech[j] / gain * w;
+                st.acc[CHUNK + j] += rest[j] / gain * w;
                 st.acc[2 * CHUNK + j] += w;
             }
             let upto = if last { np } else { i + step };
@@ -744,6 +767,18 @@ pub fn separate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quiet_blocks_are_raised_for_the_model_and_loud_ones_never_lowered() {
+        let db = |g: f32| 20.0 * g.log10();
+        // A square wave: its RMS is its peak.
+        let block = |level: f32| vec![crate::dsp::db(level); 1000];
+        assert!((db(model_gain(&block(-40.0))) - 46.0).abs() < 0.01);
+        assert!((db(model_gain(&block(-10.0))) - 16.0).abs() < 0.01);
+        assert!((db(model_gain(&block(-80.0))) - MODEL_MAX_GAIN_DB).abs() < 0.01);
+        assert!((db(model_gain(&[0.0; 1000])) - MODEL_MAX_GAIN_DB).abs() < 0.01);
+        assert_eq!(model_gain(&block(10.0)), 1.0);
+    }
 
     /// From the log of a Titan X Pascal on a French Windows (2.2.1).
     const DML: &str = "Exception during initialization: E:\\_work\\1\\s\\onnxruntime\\core\\providers\\dml\\DmlExecutionProvider\\src\\DmlGraphFusionHelper.cpp(588)\\onnxruntime.dll!00007FFB8D13FA2F: (caller: 00007FFB8D117C07) Exception(1) tid(2be4) 80070057 Param\u{fffd}tre incorrect.\r\n";

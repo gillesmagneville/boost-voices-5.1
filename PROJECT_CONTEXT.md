@@ -32,7 +32,8 @@ in Audacity (macros `Voix-1-export-centre`, `Voix-2-import-et-traitement`,
 1. the **Centre** channel is extracted and resampled to 44.1 kHz;
 2. the **Bandit Plus** model (cinematic source separation: speech / music /
    effects) separates the voice; music + effects form the "ambiance";
-3. the **voice** goes through the clarity EQ (strength adjustable), a first
+3. the **voice** goes through the clarity EQ (strength adjustable), the
+   levelling of its quiet and loud lines (`balance.rs`, off by default), a first
    loudness normalisation, a compressor, a second normalisation and a
    limiter; the ambiance is mixed back at −12 dB (adjustable);
 4. the **spoken passages** are detected on the processed voice and the
@@ -165,6 +166,12 @@ Crates: `ort` (2.0.0-rc.15, `load-dynamic`), `realfft`, `serde`, `chrono`,
 | If the separation would run on the processor, ask first (dialog with reason and estimate) | Requested by the user: the CPU is about 10× slower; the CLI answers yes |
 | **The clarity EQ applies to the separated voice only**, with a strength slider (50 % by default) | Applied to the whole Centre (as in the macros), it removed the bass of the ambiance as well; with the ducking of the bass-rich other channels, the result sounded "higher-pitched". Tone tests showed no pitch change |
 | EQ = `firequalizer` with points every 1/6 octave, flat stretches reduced to their ends | `scale=loglog` did not give the intended curve; ffmpeg 8 refuses expressions of more than about a hundred entries |
+| **Each block is raised to +6 dBFS (RMS) before the model** and divided by the same gain afterwards (`model_gain`, 2.3.0) | Found with synthetic voices: below about −33 dBFS the model returned no voice at all, the same sound 18 dB louder gave it whole. Probably the constant added in its normalisation layers, which outweighs a weak spectrum. Loud blocks give the same result; not higher, or fp16 would overflow |
+| **Voice levelling line by line** (`balance.rs`, 2.3.0), before the compressor and on the separated voice only; share of the difference in %, at most ±10 dB; **0 % by default** | Asked by the user (2026-12-25): understand whispers and soften shouts, but keep some dynamics. A compressor follows syllables, not lines. On the voice only, or the ambiance of the Centre would rise and fall with it. Off by default, so that the sound of the films does not change without the user having judged it on an excerpt |
+| Two shares, `raise_quiet` and `lower_loud`, instead of one | Feedback of the user (2026-12-27, on 2.2.1): loud voices should stay a little louder, quiet ones be higher. The compressor already takes most of the shouts away (11 dB above ordinary dialogue in the test film, 4 after it) |
+| “Pumping” comes mostly from the compressor: at 3:1 and 250 ms its gain moves by about 8 dB inside a line; at 2:1 and 500 ms, 6 dB and 40 % more slowly. The release alone changes little | Measured on synthetic voices (2026-12-27) |
+| The usual level of the voices is the **median** over the speech, not a mean | A mean would follow the shouts, and every ordinary line would then be raised |
+| Before the whole film is separated, an excerpt takes its voice level from **24 samples of 6 s spread over the film** (`sample_film_level`, `niveau-film.json`, once per film) | Measured on itself alone, a whispered scene was brought to the level of ordinary dialogue: neither the levelling nor the real level of the scene could be judged on an excerpt |
 | `aformat` on both branches before `amerge` | Without it, ffmpeg failed with "Error reinitializing filters" once the EQ was on one branch only |
 | Loudness gains measured once on the whole film and cached (`sonie.txt`, key = settings) | Two full ebur128 passes; the excerpt then uses the same gains as the export |
 | Final levels applied after ducking and limiter | Explicit requirement: "the level of every track at the end of the processing (after all effects, ducking, limiter, etc.) must be adjustable" |

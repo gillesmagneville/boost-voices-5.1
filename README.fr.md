@@ -106,7 +106,7 @@ Film.mkv (piste 7.1, 5.1, stéréo ou mono)
 ## Ce que fait le programme
 
 1. **Le canal Centre est nettoyé par l'IA.** Le modèle [Bandit Plus](https://github.com/ZFTurbo/Music-Source-Separation-Training) sépare les voix de la musique et des effets ; l'ambiance est remise à un niveau plus bas (−12 dB par défaut).
-2. **La voix est traitée** : égaliseur de clarté (coupe des graves, présence 2–6 kHz, intensité réglable), normalisation de la sonie, compresseur, limiteur.
+2. **La voix est traitée** : égaliseur de clarté (coupe des graves, présence 2–6 kHz, intensité réglable), équilibre des répliques faibles et fortes (facultatif), normalisation de la sonie, compresseur, limiteur.
 3. **Les pistes avant et arrière sont baissées pendant qu'on parle** (ducking, −12 dB par défaut, même algorithme que l'*Auto Duck* d'Audacity).
 4. **Chaque piste reçoit un limiteur de crête et un niveau final réglable**, appliqué après tous les effets (par défaut −3 dB sur les avant et arrière, 0 dB sur le Centre et le LFE).
 

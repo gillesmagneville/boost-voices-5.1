@@ -29,6 +29,11 @@ pub struct Settings {
     pub eq_points: Vec<(f32, f32)>,
     /// Strength of the EQ curve in % (100 = the curve as given).
     pub eq_strength: f32,
+    /// Shares (%) of the distance between a line and the usual level of the
+    /// dialogue that are taken away, for the lines below and above it (see
+    /// `balance`). 0 = lines left as they are.
+    pub raise_quiet: f32,
+    pub lower_loud: f32,
     pub voice_processing: bool,
     pub loudness1_lufs: f32,
     pub comp_threshold_db: f32,
@@ -236,6 +241,13 @@ const KBPS_STEREO: [u32; 6] = [192, 224, 256, 320, 384, 448];
 const KBPS_MONO: [u32; 4] = [96, 128, 160, 192];
 
 impl Settings {
+    /// How the lines of dialogue are levelled.
+    pub fn shares(&self) -> crate::balance::Shares {
+        crate::balance::Shares {
+            raise_quiet: self.raise_quiet,
+            lower_loud: self.lower_loud,
+        }
+    }
     /// Bit rate of the new track in kb/s, None for a lossless codec.
     /// `source_bps` is that of the processed track, 0 when the film does not
     /// tell: the highest one is then used.
@@ -337,6 +349,8 @@ impl Default for Settings {
             use_gpu: true,
             eq_enabled: true,
             eq_strength: 50.0,
+            raise_quiet: 0.0,
+            lower_loud: 0.0,
             eq_points: vec![
                 (20.0, -40.0),
                 (80.0, -12.0),

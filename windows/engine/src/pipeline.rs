@@ -1,5 +1,6 @@
 //! The whole processing chain, from the film to the new 5.1 track.
 
+use crate::balance::{self, Line};
 use crate::dsp::{DuckDetector, Ducker, Limiter, db};
 use crate::ffmpeg::{self, AudioStream, Cut, MediaInfo, s};
 use crate::format::{self, Encoding, FileFormat};
@@ -273,6 +274,10 @@ impl Source {
     fn files(&self) -> SepFiles {
         SepFiles::in_dir(&self.dir)
     }
+    /// The gain that levels the lines of dialogue (see `balance`).
+    fn gain_file(&self) -> PathBuf {
+        self.dir.join("equilibre.f32")
+    }
     /// A stretch of the film, in the time of the separated files.
     fn local(&self, range: Option<(f64, f64)>) -> Option<(f64, f64)> {
         range.map(|(t0, len)| ((t0 - self.offset).max(0.0), len))
@@ -304,7 +309,7 @@ fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result
     };
     let files = src.files();
     let key = format!(
-        "{a:.3}|{b:.3}|{}|{}|{}",
+        "v2|{a:.3}|{b:.3}|{}|{}|{}",
         job.settings.overlap,
         job.settings.precision.short(),
         job.settings.use_gpu
@@ -312,6 +317,10 @@ fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result
     let key_file = dir.join("extrait.txt");
     if files.done.exists() && fs::read_to_string(&key_file).ok().as_deref() == Some(key.as_str()) {
         progress.log(t("Excerpt already separated: reused."));
+        if !film_level_file(job).exists() {
+            let (mut session, ..) = open_separation_model(job, progress)?;
+            sample_film_level(job, &mut session, progress)?;
+        }
         return Ok(src);
     }
     let _ = fs::remove_dir_all(&dir);
@@ -365,7 +374,164 @@ fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result
         progress.log(&w);
     }
     fs::write(&key_file, key)?;
+    if !film_level_file(job).exists() {
+        sample_film_level(job, &mut session, progress)?;
+    }
     Ok(src)
+}
+
+/// Samples of the film separated to know the usual level of its dialogue.
+const LEVEL_SAMPLES: usize = 24;
+
+fn film_level_file(job: &Job) -> PathBuf {
+    job.work_dir().join("niveau-film.json")
+}
+
+/// Before the whole film is separated, an excerpt alone does not tell whether
+/// its voices are quiet or loud for this film: a whispered scene would be
+/// brought to the level of ordinary dialogue. Short samples spread over the
+/// film give its usual level, once per film. Each one is a block of the model,
+/// computed once: this costs about as much as 30 seconds of excerpt.
+fn sample_film_level(
+    job: &Job,
+    session: &mut ort::session::Session,
+    progress: &Progress,
+) -> Result<()> {
+    let dir = job.work_dir().join("niveau");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir)
+        .with_context(|| tf("cannot create {dir}", &[("dir", &dir.display())]))?;
+    let files = SepFiles::in_dir(&dir);
+    progress.log(t(
+        "Measuring the usual level of the voices on short samples of the film (once per film).",
+    ));
+    progress.begin_step(t("Measuring the usual level of the voices"));
+    let block = separate::CHUNK as f64 / MODEL_SR as f64;
+    let count = ((job.info.duration / block).ceil() as usize).clamp(1, LEVEL_SAMPLES);
+    let part = job.info.duration / count as f64;
+    let mut input = BufWriter::new(File::create(&files.input)?);
+    for i in 0..count {
+        if progress.cancelled() {
+            bail!(t("stopped by the user"));
+        }
+        let at = (part * i as f64 + (part - block) / 2.0).max(0.0);
+        let mut child = ffmpeg::spawn_reader(&[
+            s("-ss"),
+            format!("{at:.3}"),
+            s("-t"),
+            format!("{block:.3}"),
+            s("-i"),
+            job.input.to_string_lossy().into(),
+            s("-map"),
+            format!("0:a:{}", job.stream.audio_index),
+            s("-af"),
+            format!("{},aresample={MODEL_SR}", centre_pan(job)),
+            s("-c:a"),
+            s("pcm_f32le"),
+            s("-f"),
+            s("f32le"),
+            s("pipe:1"),
+        ])?;
+        // Exactly one block each, so that no block holds two samples.
+        let mut sound = Vec::new();
+        let limit = separate::CHUNK * 4;
+        let mut out = child.stdout.take().unwrap();
+        (&mut out).take(limit as u64).read_to_end(&mut sound)?;
+        std::io::copy(&mut out, &mut std::io::sink())?;
+        child.wait()?;
+        sound.resize(limit, 0);
+        input.write_all(&sound)?;
+    }
+    input.flush()?;
+    drop(input);
+    separate::separate(session, &files, 1, progress)?;
+    let lines = balance::lines(&balance::measure(&files.speech, progress)?);
+    fs::write(film_level_file(job), serde_json::to_vec(&lines)?)?;
+    fs::remove_dir_all(&dir)?;
+    progress.end_step();
+    Ok(())
+}
+
+/// The lines of dialogue of the samples of the film.
+fn film_lines(job: &Job) -> Vec<Line> {
+    fs::read(film_level_file(job))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
+}
+
+/// How loud the dialogue of a source is, and what it is levelled to.
+struct VoiceLevel {
+    /// Usual level of the dialogue of the film, None with too little speech.
+    usual: Option<f32>,
+    /// How much louder than the film the voices of the excerpt are (dB), once
+    /// levelled; 0 when they can only be measured on the excerpt.
+    above_film: f64,
+    /// The level comes from the whole film, or from samples of it.
+    whole_film: bool,
+}
+
+/// Finds the lines of dialogue of `src` and writes the gain that levels them.
+fn level_voices(job: &Job, src: &Source, progress: &Progress) -> Result<VoiceLevel> {
+    let shares = job.settings.shares();
+    if !src.excerpt && !shares.any() {
+        return Ok(VoiceLevel {
+            usual: None,
+            above_film: 0.0,
+            whole_film: true,
+        });
+    }
+    progress.begin_step(t("Measuring the lines of dialogue"));
+    let lines = balance::lines(&balance::measure(&src.files().speech, progress)?);
+    progress.end_step();
+    let film = if src.excerpt {
+        film_lines(job)
+    } else {
+        lines.clone()
+    };
+    let film_usual = balance::usual_level(&film);
+    let usual = film_usual.or_else(|| balance::usual_level(&lines));
+    let above_film = film_usual
+        .and_then(|u| {
+            let here = balance::loudness(&lines, u, shares)?;
+            Some((here - balance::loudness(&film, u, shares)?) as f64)
+        })
+        .unwrap_or(0.0);
+    if shares.any() {
+        // Without a usual level, a gain of 1 everywhere.
+        let (used, level) = match usual {
+            Some(u) => (&lines[..], u),
+            None => (&[][..], 0.0),
+        };
+        let curve = balance::curve(used, level, shares, src.duration);
+        let bytes: Vec<u8> = curve.iter().flat_map(|g| g.to_le_bytes()).collect();
+        fs::write(src.gain_file(), bytes)?;
+        let gains: Vec<f32> = used
+            .iter()
+            .map(|l| balance::gain(l, level, shares))
+            .collect();
+        let max = gains.iter().copied().fold(0.0, f32::max);
+        let min = gains.iter().copied().fold(0.0, f32::min);
+        progress.log(&if usual.is_some() {
+            tf(
+                "Quiet and loud voices: {n} lines of dialogue, {up} raised (by {max} dB at most), {down} lowered (by {min} dB at most).",
+                &[
+                    ("n", &gains.len()),
+                    ("up", &gains.iter().filter(|g| **g >= 1.0).count()),
+                    ("max", &format!("{max:.1}")),
+                    ("down", &gains.iter().filter(|g| **g <= -1.0).count()),
+                    ("min", &format!("{:.1}", min.abs())),
+                ],
+            )
+        } else {
+            t("Quiet and loud voices: too little dialogue to compare the lines, nothing changed.").into()
+        });
+    }
+    Ok(VoiceLevel {
+        usual,
+        above_film,
+        whole_film: !src.excerpt || film_usual.is_some(),
+    })
 }
 
 /// Opens the model in the precision asked for. In automatic mode on a
@@ -692,7 +858,14 @@ fn centre_inputs(set: &Settings, sr: u32, control: bool) -> String {
     // Same format on both branches, or amerge cannot negotiate.
     let fmt = format!("aformat=sample_fmts=fltp:sample_rates={sr}:channel_layouts=mono");
     let split = if control { ",asplit=2[v][vc]" } else { "[v]" };
-    format!("[0:a]aresample={sr}{eq},{fmt}{split};[1:a]aresample={sr},{fmt}[r]")
+    // The gain that levels the lines, on the voice alone: the ambiance put
+    // back into the Centre must not rise and fall with it.
+    let level = if set.shares().any() {
+        format!("[raw];[2:a]aresample={sr},{fmt}[gain];[raw][gain]amultiply,{fmt}")
+    } else {
+        String::new()
+    };
+    format!("[0:a]aresample={sr}{eq},{fmt}{level}{split};[1:a]aresample={sr},{fmt}[r]")
 }
 
 /// Loudness, compression and limiting of the Centre, up to `stage`.
@@ -722,23 +895,21 @@ fn voice_chain(set: &Settings, stage: u8, gains: (f64, f64)) -> String {
     g
 }
 
-fn raw_inputs(files: &SepFiles, range: Option<(f64, f64)>) -> Vec<String> {
+/// The separated voice and ambiance, then the gain of `level_voices` when the
+/// lines are levelled (`levelled`), as `centre_inputs` expects them.
+fn raw_inputs(src: &Source, levelled: bool, range: Option<(f64, f64)>) -> Vec<String> {
+    let files = src.files();
     let mut a = Vec::new();
-    for p in [&files.speech, &files.rest] {
-        a.extend([s("-f"), s("f32le"), s("-ar"), s(MODEL_SR), s("-ac"), s("1")]);
+    let mut inputs = vec![(files.speech, MODEL_SR), (files.rest, MODEL_SR)];
+    if levelled {
+        inputs.push((src.gain_file(), balance::GAIN_SR));
+    }
+    for (path, rate) in inputs {
+        a.extend([s("-f"), s("f32le"), s("-ar"), s(rate), s("-ac"), s("1")]);
         if let Some((t0, len)) = range {
             a.extend([s("-ss"), format!("{t0:.3}"), s("-t"), format!("{len:.3}")]);
         }
-        a.extend([
-            s("-i"),
-            files
-                .speech
-                .parent()
-                .unwrap()
-                .join(p.file_name().unwrap())
-                .to_string_lossy()
-                .into(),
-        ]);
+        a.extend([s("-i"), path.to_string_lossy().into()]);
     }
     a
 }
@@ -755,13 +926,17 @@ fn centre_settings(job: &Job) -> Settings {
 }
 
 /// Loudness gains of the centre chain (measured on the whole film, cached).
-fn centre_gains(job: &Job, src: &Source, progress: &Progress) -> Result<(f64, f64)> {
+fn centre_gains(
+    job: &Job,
+    src: &Source,
+    level: &VoiceLevel,
+    progress: &Progress,
+) -> Result<(f64, f64)> {
     let set = &centre_settings(job);
     if !set.voice_processing {
         return Ok((0.0, 0.0));
     }
-    let files = src.files();
-    let key = format!(
+    let mut key = format!(
         "v2|{:?}|{}|{:?}|{}|{}|{}|{}|{}|{}|{}|{}",
         set.ambiance_db,
         set.eq_enabled,
@@ -775,6 +950,12 @@ fn centre_gains(job: &Job, src: &Source, progress: &Progress) -> Result<(f64, f6
         set.comp_release_ms,
         set.loudness2_lufs
     );
+    if set.shares().any() {
+        key += &format!("|{:?}|{:?}", set.shares(), level.usual);
+    }
+    if src.excerpt {
+        key += &format!("|{:.2}", level.above_film);
+    }
     let cache = src.dir.join("sonie.txt");
     if let Ok(c) = fs::read_to_string(&cache) {
         let mut l = c.lines();
@@ -789,7 +970,7 @@ fn centre_gains(job: &Job, src: &Source, progress: &Progress) -> Result<(f64, f6
     }
     let dur = src.duration;
     let measure = |stage: u8, gains: (f64, f64), label: &str| -> Result<f64> {
-        let mut args = raw_inputs(&files, None);
+        let mut args = raw_inputs(src, set.shares().any(), None);
         args.extend([
             s("-filter_complex"),
             format!(
@@ -818,6 +999,9 @@ fn centre_gains(job: &Job, src: &Source, progress: &Progress) -> Result<(f64, f6
     let g1 = gain(set.loudness1_lufs, i1);
     let i2 = measure(2, (g1, 0.0), t("Measuring the voice loudness (2/2)"))?;
     let g2 = gain(set.loudness2_lufs, i2);
+    // The gain of the film: the voices of a quiet scene stay below the others.
+    // The compressor, set for the usual level, keeps the gain that follows it.
+    let g1 = (g1 + level.above_film).clamp(-40.0, 40.0);
     progress.log(&tf(
         "Voice: loudness {i1} LUFS, then {i2} LUFS after compression; gains {g1} dB and {g2} dB.",
         &[
@@ -828,9 +1012,15 @@ fn centre_gains(job: &Job, src: &Source, progress: &Progress) -> Result<(f64, f6
         ],
     ));
     if src.excerpt {
-        progress.log(t(
-            "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
-        ));
+        progress.log(if level.whole_film {
+            t(
+                "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
+            )
+        } else {
+            t(
+                "Quick listen: the voice level is measured on this excerpt only; the export measures it on the whole film.",
+            )
+        });
     }
     fs::write(&cache, format!("{key}\n{g1}\n{g2}\n"))?;
     Ok((g1, g2))
@@ -851,8 +1041,9 @@ fn render_centre(
     range: Option<(f64, f64)>,
     progress: &Progress,
 ) -> Result<()> {
-    let gains = centre_gains(job, src, progress)?;
-    let mut args = raw_inputs(&src.files(), src.local(range));
+    let level = level_voices(job, src, progress)?;
+    let gains = centre_gains(job, src, &level, progress)?;
+    let mut args = raw_inputs(src, job.settings.shares().any(), src.local(range));
     args.extend([
         s("-filter_complex"),
         centre_graph_with_control(&centre_settings(job), job.sr(), gains),

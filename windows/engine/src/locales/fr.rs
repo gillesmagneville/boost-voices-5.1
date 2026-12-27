@@ -1595,6 +1595,46 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Gallois",
     ),
     (
+        "Raise the quiet voices:",
+        "Remonter les voix faibles :",
+    ),
+    (
+        "Lower the loud voices:",
+        "Baisser les voix fortes :",
+    ),
+    (
+        "Compares each line of dialogue with the usual level of the voices of the film and raises the quiet and whispered ones. 50 % = half of the difference is taken away: a whisper is still a whisper, but you understand it. 0 % = quiet lines left as they are.",
+        "Compare chaque réplique au niveau habituel des voix du film et remonte celles qui sont faibles ou chuchotées. 50 % = la moitié de l'écart est retirée : un chuchotement reste un chuchotement, mais vous le comprenez. 0 % = répliques faibles laissées telles quelles.",
+    ),
+    (
+        "Does the same for the loud lines and shouts: 50 % = half of the difference is taken away. The compressor (“Even voice level”) already holds them back: leave 0 % if you want shouts to stay strong.",
+        "Fait de même pour les répliques fortes et les cris : 50 % = la moitié de l'écart est retirée. Le compresseur (« Niveau de voix régulier ») les retient déjà : laissez 0 % si vous voulez que les cris restent forts.",
+    ),
+    (
+        "Measuring the usual level of the voices on short samples of the film (once per film).",
+        "Mesure du niveau habituel des voix sur de courts échantillons du film (une seule fois par film).",
+    ),
+    (
+        "Measuring the usual level of the voices",
+        "Mesure du niveau habituel des voix",
+    ),
+    (
+        "Measuring the lines of dialogue",
+        "Mesure des répliques",
+    ),
+    (
+        "Quiet and loud voices: {n} lines of dialogue, {up} raised (by {max} dB at most), {down} lowered (by {min} dB at most).",
+        "Équilibre des voix : {n} répliques, {up} remontées (de {max} dB au plus), {down} baissées (de {min} dB au plus).",
+    ),
+    (
+        "Quiet and loud voices: too little dialogue to compare the lines, nothing changed.",
+        "Équilibre des voix : trop peu de dialogues pour comparer les répliques, rien n'est changé.",
+    ),
+    (
+        "Quick listen: the voice level is estimated on samples of the film; the export measures it on the whole film.",
+        "Écoute rapide : le niveau de la voix est estimé sur des échantillons du film ; l'export le mesure sur tout le film.",
+    ),
+    (
         "Work files…",
         "Fichiers de travail…",
     ),

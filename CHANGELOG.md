@@ -10,10 +10,16 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Added
 
+- **Quiet and loud voices**: two new settings work line by line. “Raise the quiet voices” brings the quiet or whispered lines closer to the others, “Lower the loud voices” does the same for shouts, each by the share you choose (0 to 100 %, at most 10 dB). Some difference is left between the lines, so that the dialogue does not become uniform. Both are at 0 % by default: the levels of your films do not change until you choose otherwise. On the Linux command line: `--raise-quiet` and `--lower-loud`.
 - **All the work files can be cleaned up at any time**: ☰ › “Work files…” lists every film that still has some, including those of earlier versions and of films moved or deleted, and cleans up the ticked films or all of them, after a confirmation. A film being processed cannot be cleaned up. When the work folder has been changed, the original one is listed too, also when closing.
+
+### Changed
+
+- **More faithful excerpts**: before the whole film is separated, the voice level of an excerpt is no longer measured on that excerpt alone but on short samples of the whole film. A whispered or shouted scene is therefore heard at about the level it will have in the exported film. The first excerpt of each film takes longer, only once.
 
 ### Fixed
 
+- **Quiet voices missed by the separation**: below a certain level, the model found no voice at all, and whispers, or even the ordinary dialogue of a film with a low sound level, went whole into the ambiance, which is lowered. Each block is now raised before the model and brought back to its level afterwards. A film already separated keeps its separation; to benefit from this, click “Clean up” and process it again. A separation begun with an earlier version and not finished starts again from the beginning.
 - **Error messages of the graphics card on Windows**: the log showed "ONNX Runtime : `<decode error>`" and unreadable accents when a variant of the model was refused during the speed test. It now says that this variant is not compatible with the graphics card and is set aside, with no effect on the result, with the text of Windows and its accents.
 
 ## [2.2.1] - 2026-12-26

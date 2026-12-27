@@ -10,10 +10,16 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Ajouté
 
+- **Voix faibles et voix fortes** : deux nouveaux réglages agissent réplique par réplique. « Remonter les voix faibles » rapproche des autres les répliques faibles ou chuchotées, « Baisser les voix fortes » fait de même pour les cris, chacun dans la proportion que vous choisissez (0 à 100 %, 10 dB au plus). Une différence reste entre les répliques, pour que les dialogues ne deviennent pas uniformes. Les deux sont à 0 % par défaut : les niveaux de vos films ne changent pas tant que vous n'en décidez pas autrement. En ligne de commande sous Linux : `--raise-quiet` et `--lower-loud`.
 - **Tous les fichiers de travail peuvent être nettoyés à tout moment** : ☰ › « Fichiers de travail… » liste tous les films qui en ont encore, y compris ceux des versions précédentes et des films déplacés ou supprimés, et nettoie les films cochés ou tous, après confirmation. Un film en cours de traitement ne peut pas être nettoyé. Si le dossier de travail a été changé, celui d'origine est listé aussi, également à la fermeture.
+
+### Modifié
+
+- **Extraits plus fidèles** : avant la séparation du film entier, le niveau des voix d'un extrait n'est plus mesuré sur cet extrait seul, mais sur de courts échantillons de tout le film. Une scène chuchotée ou criée s'entend donc à peu près au niveau qu'elle aura dans le film exporté. Le premier extrait de chaque film prend plus de temps, une seule fois.
 
 ### Corrigé
 
+- **Voix faibles oubliées par la séparation** : au-dessous d'un certain niveau, le modèle ne trouvait plus aucune voix, et les chuchotements, ou même les dialogues ordinaires d'un film au son peu élevé, partaient entièrement dans l'ambiance, qui est baissée. Chaque bloc est maintenant monté avant le modèle, puis ramené à son niveau. Un film déjà séparé garde sa séparation ; pour en profiter, cliquez sur « Nettoyer » et traitez-le de nouveau. Une séparation commencée avec une version précédente et non terminée reprend du début.
 - **Messages d'erreur de la carte graphique sous Windows** : le journal affichait « ONNX Runtime : `<decode error>` » et des accents illisibles quand une variante du modèle était refusée pendant le test de vitesse. Il dit maintenant que cette variante n'est pas compatible avec la carte graphique et qu'elle est écartée, sans effet sur le résultat, avec le texte de Windows et ses accents.
 
 ## [2.2.1] - 2026-12-26
