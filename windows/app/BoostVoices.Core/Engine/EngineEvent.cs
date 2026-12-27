@@ -39,6 +39,7 @@ public abstract record EngineEvent
             "progress" => new ProgressMade(Num(json, "fraction"), Str(json, "message") ?? ""),
             "question" => new Question(Str(json, "text") ?? ""),
             "preview" => new PreviewReady(Str(json, "original") ?? "", Str(json, "processed") ?? ""),
+            "analysis" => new AnalysisReady(Str(json, "text") ?? "", json["settings"] as JsonObject),
             "done" => new Done(Str(json, "output")),
             "error" => new EngineError(Str(json, "message") ?? ""),
             "probe" => new Probed(json),
@@ -69,6 +70,12 @@ public sealed record ProgressMade(double Fraction, string Message) : EngineEvent
 public sealed record Question(string Text) : EngineEvent;
 
 public sealed record PreviewReady(string Original, string Processed) : EngineEvent;
+
+/// <summary>
+/// What the analysis of the file found, already translated, and the settings
+/// it suggests; null when there is nothing to change.
+/// </summary>
+public sealed record AnalysisReady(string Text, JsonObject? Settings) : EngineEvent;
 
 public sealed record Done(string? Output) : EngineEvent;
 

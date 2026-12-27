@@ -23,7 +23,7 @@ windows/              the Windows program: Rust engine + C# WinUI 3 window
   app/                  BoostVoices (window), BoostVoices.Core (+ .Tests)
   installer/            installer.nsi (NSIS)
   docs/                 the manual of the Windows version (fr, en, de, es)
-  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-layout.ps1, check-lock.ps1, check-logs.ps1
+  tools/                fetch-runtime.sh, check-install.ps1, check-advanced-settings.ps1, check-analysis.ps1, check-layout.ps1, check-lock.ps1, check-logs.ps1
   build-installer.sh
 assets/icons/         the icon (SVG + PNG 16…512), shared
 tools/                set-version.sh, release-notes.sh, is-release-merge.sh,
@@ -44,6 +44,7 @@ The audio processing is the same Rust code on both systems:
 | `stft.rs` | STFT / iSTFT (n_fft 2048, hop 512, Hann, normalised, centred), identical to `torch.stft` / `torch.istft` |
 | `work.rs` | What the work folder keeps of each file: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing or at any time, except for a file being processed (`in-use.lock`) |
 | `report.rs` | What the log says at the start of each task: the file, the track, every setting used and the original value of those changed. A new setting does not compile until it is dealt with there |
+| `analysis.rs` | Settings suggested for a file: what is measured on separated samples (`Measures`, kept in `analyse.json`), the choice of the settings (`suggest`) and its explanation (`explain`). `pipeline::analyse` reads and separates the samples |
 | `balance.rs` | Voice levelling: finds the lines of dialogue in the separated voice (`lines`), their level (BS.1770), the usual level of the file (`usual_level`) and the gain that brings them closer (`curve`) |
 | `dsp.rs` | Auto Duck and the look-ahead peak limiter |
 | `ffmpeg.rs` | Finding ffmpeg / ffprobe / ffplay (bundled first, then `PATH`), probing the file, finding where an excerpt can be cut without re-encoding (`cut_before`), running ffmpeg with progress |
@@ -116,6 +117,7 @@ Two separate programs, on purpose, as in Planche-Contact for Windows:
 | `events.rs` | JSON events on stdout, answers on stdin | — (GTK dialogs on Linux) |
 | `pipeline.rs` | The whole processing (`Job`): extraction, separation, Centre graph, loudness, ducking, final levels, export, excerpt | `src/pipeline.rs` (identical) |
 | `separate.rs` | ONNX Runtime: DirectML (Windows) or CUDA (Linux), block timing, separation loop | `src/separate.rs` (identical) |
+| `analysis.rs` | Settings suggested for a file: what is measured on separated samples (`Measures`, kept in `analyse.json`), the choice of the settings (`suggest`) and its explanation (`explain`). `pipeline::analyse` reads and separates the samples | identical |
 | `balance.rs` | Voice levelling: finds the lines of dialogue in the separated voice (`lines`), their level (BS.1770), the usual level of the file (`usual_level`) and the gain that brings them closer (`curve`) | identical |
 | `stft.rs`, `dsp.rs` | STFT / iSTFT, Auto Duck, look-ahead limiter | identical |
 | `work.rs` | What the work folder keeps of each file: the settings its processing began with (`run.json`, on which the window locks its own), how far it got, the clean-up offered when closing or at any time, except for a file being processed (`in-use.lock`) | identical |
@@ -140,6 +142,7 @@ and by `build-installer.sh`).
 | `strings [--language L]` | `{"event":"strings", "language", "strings": {english: translation}}` |
 | `probe FILE` | `{"event":"probe", "tracks":[{"index","description","usable","channels","locked_settings","track_edits"}], "first_usable", "duration", "duration_text", "has_video", "prepared", "default_output", "format_notes"}` |
 | `tracks FILE --track N [--out FILE] [--track-edits FILE]` | `{"event":"tracks","editable","note","languages":[{"code","label"}],"tracks":[{"kind","index","label","name","language","original_name","original_language","kept"}]}` |
+| `analyse FILE --track N` | events, then `{"event":"analysis","text","settings"}`: the explanation, already translated, and the suggested settings (null when there is nothing to change). No setting is changed |
 | `preview FILE --track N --start S` | events, then `{"event":"preview","original","processed"}` (two WAV files); the length is the setting `excerpt_seconds` |
 | `export-excerpt FILE --track N --start S [--out FILE]` | events, then `{"event":"done","output"}`: `<name>-voice-test-<length>` in the folder of `--out` |
 | `export FILE --track N [--out FILE]` | events, then `{"event":"done","output"}` |
@@ -205,7 +208,7 @@ shortcut and the *Settings › Apps* entry.
 
 | When you change… | …also change |
 |---|---|
-| `pipeline.rs`, `separate.rs`, `balance.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `tracks.rs`, `work.rs`, `report.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
+| `pipeline.rs`, `separate.rs`, `analysis.rs`, `balance.rs`, `dsp.rs`, `stft.rs`, `ffmpeg.rs`, `format.rs`, `tracks.rs`, `work.rs`, `report.rs` | the same file of the other system, in the same pull request (`tools/check-shared-code.sh`) |
 | `settings.rs`, `i18n.rs` | the other system's file, keeping its own additions |
 | a setting (`Settings`) | the Linux window (`ui.rs`), the Windows window (`MainWindow.cs`, advanced settings), the manuals of both systems |
 | a file format (`format.rs`) | `FileFormats.cs`, the table of formats in the manuals and the README, the formats tried by the workflow |

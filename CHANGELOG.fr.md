@@ -8,6 +8,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Ajouté
+
+- **Analyser et régler** : un bouton facultatif pour ceux qui ne veulent pas chercher les réglages. Le programme repère les dialogues dans 60 échantillons au plus, répartis dans le fichier, mesure les voix et l'ambiance, puis propose des réglages selon la piste d'origine (mono, stéréo, 5.1 ou 7.1). Une fenêtre explique ce qui a été trouvé et montre chaque réglage qui changerait : vous acceptez ou gardez les vôtres, et pouvez tout modifier ensuite. L'analyse prend quelques minutes, une seule fois par fichier, et n'allonge pas l'export. En ligne de commande sous Linux : `--auto`.
+
 ## [2.3.1] - 2026-12-27
 
 ### Modifié

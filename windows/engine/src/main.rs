@@ -5,7 +5,7 @@
 //! program for each task and reads what it writes on its standard output, one
 //! JSON event per line (see `events.rs` and the commands below). The audio
 //! processing (`pipeline.rs`, `separate.rs`, `dsp.rs`, `stft.rs`,
-//! `ffmpeg.rs`, `tracks.rs`, `work.rs`, `report.rs`) is the same code as in linux/src (Linux version): a change there
+//! `ffmpeg.rs`, `tracks.rs`, `work.rs`, `report.rs`, `analysis.rs`) is the same code as in linux/src (Linux version): a change there
 //! must be carried over here, and the other way round.
 //!
 //! Commands:
@@ -16,6 +16,7 @@
 //! boost-voices-engine strings  --language L
 //! boost-voices-engine probe    FILM [--language L]
 //! boost-voices-engine tracks   FILM --track N [--out FILE] [--settings FILE] [--track-edits FILE] [--language L]
+//! boost-voices-engine analyse  FILM --track N [--settings FILE] [--language L]
 //! boost-voices-engine preview  FILM --track N --start SECONDS [--settings FILE] [--language L]
 //! boost-voices-engine export-excerpt FILM --track N --start SECONDS [--out FILE] [--settings FILE] [--track-edits FILE] [--language L]
 //! boost-voices-engine export   FILM --track N [--out FILE] [--settings FILE] [--track-edits FILE] [--language L]
@@ -37,14 +38,18 @@
 //! list of `tracks::Edit`). Without it, those of the last processing of the
 //! film are used: `probe` gives them to the window too.
 //!
+//! `analyse` changes no setting: it answers with those it suggests and the text
+//! that explains them (see `analysis.rs`); the window asks the user.
+//!
 //! The length of the excerpt is a setting (`excerpt_seconds`); `--out` is the
 //! output file of the whole film, the excerpt goes in the same folder.
 //!
-//! While `preview`, `export-excerpt` or `export` run, a question may be asked
+//! While `analyse`, `preview`, `export-excerpt` or `export` run, a question may be asked
 //! (`{"event":"question",...}`, e.g. the separation would run on the
 //! processor): the window answers with a line `yes` or `no` on the standard
 //! input of the engine.
 
+mod analysis;
 mod balance;
 mod dsp;
 mod events;
@@ -414,7 +419,7 @@ fn tracks(o: &Options) -> Result<()> {
     Ok(())
 }
 
-/// preview, export and export-excerpt: the work runs on a thread while this one
+/// analyse, preview, export and export-excerpt: the work runs on a thread while this one
 /// reports its progress as events.
 fn run_task(command: &str, o: &Options) -> Result<()> {
     let job = job_for(o)?;
@@ -431,11 +436,13 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
         let full = command == "export";
         let _in_use = work::hold(&job);
         let action = match command.as_str() {
+            "analyse" => t("Analyse and adjust"),
             "preview" => t("Listen to the excerpt"),
             "export-excerpt" => t("Export the excerpt"),
             _ => t("Start the export"),
         };
-        report::log_start(&job, action, (!full).then_some(start), p);
+        let excerpt = matches!(command.as_str(), "preview" | "export-excerpt").then_some(start);
+        report::log_start(&job, action, excerpt, p);
         p.log(&tf(
             "Work folder: {dir}",
             &[("dir", &job.work_dir().display())],
@@ -450,6 +457,15 @@ fn run_task(command: &str, o: &Options) -> Result<()> {
             pipeline::separate(&job, p)?;
         }
         match command.as_str() {
+            "analyse" => {
+                let found = pipeline::analyse(&job, p)?;
+                let suggested = analysis::suggest(&found, &job.settings);
+                let text = analysis::explain(&found, &job.settings, suggested.as_ref());
+                p.log(&text);
+                // Nothing to choose when nothing changes.
+                let suggested = suggested.filter(|s| *s != job.settings);
+                Ok(json!({"event": "analysis", "text": text, "settings": suggested}))
+            }
             "preview" => {
                 let (a, b) = pipeline::preview(&job, start, len, p)?;
                 Ok(json!({"event": "preview", "original": a, "processed": b}))
@@ -531,7 +547,7 @@ fn main() {
     i18n::init(&lang, value_of("--system-language").as_deref());
     let Some(command) = args.first().cloned() else {
         eprintln!(
-            "usage: boost-voices-engine info|strings|probe|tracks|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
+            "usage: boost-voices-engine info|strings|probe|tracks|analyse|preview|export|export-excerpt|clean|work-files|clean-work-files ..."
         );
         std::process::exit(2);
     };
@@ -546,7 +562,7 @@ fn main() {
             }
             "probe" => probe(&o),
             "tracks" => tracks(&o),
-            "preview" | "export" | "export-excerpt" => run_task(&command, &o),
+            "analyse" | "preview" | "export" | "export-excerpt" => run_task(&command, &o),
             "clean" => clean(&o),
             "work-files" => work_files(),
             "clean-work-files" => clean_work_files(&o),

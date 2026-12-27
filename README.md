@@ -136,6 +136,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 
 ## Features
 
+- **No need to be an expert**: *Analyse and adjust* measures the voices and the ambiance of your file (mono, stereo, 5.1 or 7.1) and suggests the settings to start from.
 - **Everything is adjustable** in the window, and an **excerpt of the length you choose** can be compared (*Original* / *Processed*), or exported to try it on your television, before processing the whole file.
 - **AC3** (plays everywhere), **E-AC3** or **FLAC** output, at the bit rate of the original track by default, or at 640 or 448 kb/s.
 - **File format of your choice**: MKV, MP4 or MOV for a video; MKA, FLAC, WAV, M4A, OGG or MP3 for sound without picture.
@@ -189,8 +190,9 @@ The model comes in two precisions, fp32 and fp16, which sound the same. Recent c
 ## Using it
 
 1. **Choose the file to process** (video or sound recording), then the soundtrack to process (7.1, 5.1, stereo or mono), the format of the new file and its number of channels.
-2. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<name>-voice-test-<length>`.
-3. **Start the export**: the AI first separates the voices, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). The new file is then created next to the original. The settings are locked from the start, so that the whole file gets the same ones. A stopped export resumes the separation where it was.
+2. **Analyse and adjust** (optional): the program finds the dialogue in samples of the file and suggests the settings that suit it, with an explanation. You accept them or keep yours, and can change them afterwards.
+3. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<name>-voice-test-<length>`.
+4. **Start the export**: the AI first separates the voices, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). The new file is then created next to the original. The settings are locked from the start, so that the whole file gets the same ones. A stopped export resumes the separation where it was.
 
 The working files (about 5 GB for a 2-hour video) stay until you click *Clean up*, which also unlocks the settings, or accept the clean-up offered when closing. ☰ › *Work files…* deletes all of them at any time, old ones included. Everything is explained in the manual ([Linux](linux/docs/boost-voices-manual.en.html), [Windows](windows/docs/boost-voices-manual.en.html)).
 

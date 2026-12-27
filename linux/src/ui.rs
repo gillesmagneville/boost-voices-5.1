@@ -1,5 +1,6 @@
 //! GTK 4 interface, in the style of Planche-Contact.
 
+use crate::analysis;
 use crate::ffmpeg::{self, MediaInfo};
 use crate::format::{self, FileFormat};
 use crate::i18n::{t, tf};
@@ -14,6 +15,7 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 pub const APP_ID: &str = "io.github.gillesmagneville.BoostVoices";
@@ -37,6 +39,7 @@ button.start:disabled { background-color: alpha(#26a269, 0.4); }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Task {
+    Analyse,
     Preview,
     ExportExcerpt,
     Export,
@@ -63,12 +66,17 @@ struct State {
     logs_window: Option<(gtk::Window, Rc<dyn Fn()>)>,
     /// The window is closing: it asks itself about the log.
     closing: bool,
+    /// What the analysis found and suggests, until the user is shown it.
+    suggestion: Suggestion,
     previews: Option<(PathBuf, PathBuf)>,
     player: Option<Child>,
     loading: bool,
     /// The window may close.
     quit: bool,
 }
+
+/// The text to show, and the settings when there was enough dialogue.
+type Suggestion = Arc<Mutex<Option<(String, Option<Settings>)>>>;
 
 /// The film whose log is in the window.
 struct FilmLog {
@@ -84,6 +92,7 @@ impl Task {
     /// The name of its button.
     fn name(self) -> &'static str {
         match self {
+            Task::Analyse => t("Analyse and adjust"),
             Task::Preview => t("Listen to the excerpt"),
             Task::ExportExcerpt => t("Export the excerpt"),
             Task::Export => t("Start the export"),
@@ -152,6 +161,7 @@ struct W {
     play_orig: gtk::Button,
     play_proc: gtk::Button,
     stop_play: gtk::Button,
+    analyse: gtk::Button,
     start: gtk::Button,
     stop: gtk::Button,
     advanced: gtk::Button,
@@ -830,6 +840,8 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
 
     // buttons
     let btns = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let analyse = gtk::Button::with_label(t("Analyse and adjust"));
+    analyse.set_tooltip_text(Some(t("Optional: finds the dialogue in samples of the file, measures the voices and the ambiance, and suggests the settings that suit them. You choose whether to use them, and can then change them. Takes a few minutes, once per file; the export takes as long as before.")));
     let start = gtk::Button::with_label(t("Start the export"));
     start.add_css_class("start");
     start.set_tooltip_text(Some(t("Processes the whole file and writes the output file. The voice separation by the AI, the longest step, comes first; it is done once per file. It locks the settings until “Clean up”: judge them first on an excerpt.")));
@@ -846,7 +858,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         "Deletes the work files made for this file (about 5 GB for 2 hours) and unlocks the settings. Processing it again then starts from the beginning.",
     )));
     let quit = gtk::Button::with_label(t("Quit"));
-    for b in [&start, &stop, &advanced, &results, &clean] {
+    for b in [&analyse, &start, &stop, &advanced, &results, &clean] {
         btns.append(b);
     }
     let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -1060,6 +1072,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         play_orig,
         play_proc,
         stop_play,
+        analyse,
         start,
         stop,
         advanced,
@@ -1090,6 +1103,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         log_of: None,
         logs_window: None,
         closing: false,
+        suggestion: Suggestion::default(),
         previews: None,
         player: None,
         loading: false,
@@ -1753,8 +1767,80 @@ fn load_settings_into_widgets(a: &App, s: &Settings) {
     a.1.borrow_mut().loading = false;
 }
 
-/// Puts `s` in the window; the Preferences and the folders do not change.
 fn reset_to(a: &App, s: Settings) {
+    use_settings(a, s);
+    set_status(a, t("Default settings restored."), false);
+}
+
+/// Shows what the analysis found; the user decides whether to use the
+/// settings it suggests.
+fn suggestion_window(a: &App, text: &str, suggested: Option<Settings>) {
+    let win = gtk::Window::builder()
+        .title(t("Analysis of the file"))
+        .transient_for(&a.0.window)
+        .modal(true)
+        .destroy_with_parent(true)
+        .default_width(680)
+        .build();
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    content.set_margin_top(18);
+    content.set_margin_bottom(18);
+    content.set_margin_start(18);
+    content.set_margin_end(18);
+    let found = paragraph(text);
+    found.set_selectable(true);
+    content.append(
+        &gtk::ScrolledWindow::builder()
+            .child(&found)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .propagate_natural_height(true)
+            .max_content_height(560)
+            .vexpand(true)
+            .build(),
+    );
+    let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    buttons.set_halign(gtk::Align::End);
+    // Nothing to choose without a suggestion, or when nothing changes.
+    let current = a.1.borrow().settings.clone();
+    let suggested = suggested.filter(|s| *s != current);
+    let keep = gtk::Button::with_label(if suggested.is_some() {
+        t("Keep my settings")
+    } else {
+        t("OK")
+    });
+    buttons.append(&keep);
+    {
+        let win = win.clone();
+        keep.connect_clicked(move |_| win.close());
+    }
+    if let Some(s) = suggested {
+        let window = win.clone();
+        let accept = gtk::Button::with_label(t("Use these settings"));
+        accept.add_css_class("start");
+        buttons.append(&accept);
+        win.set_default_widget(Some(&accept));
+        let a = a.clone();
+        accept.connect_clicked(move |_| {
+            use_settings(&a, s.clone());
+            set_status(
+                &a,
+                t("Suggested settings in place: listen to an excerpt, then change what you like."),
+                false,
+            );
+            window.close();
+        });
+    }
+    content.append(&buttons);
+    win.set_child(Some(&content));
+    // Not on the text, which would open all selected.
+    if let Some(button) = buttons.last_child() {
+        button.grab_focus();
+    }
+    win.present();
+}
+
+/// Puts `s` in the window; the Preferences and the folders do not change.
+fn use_settings(a: &App, s: Settings) {
     let s = s.with_preferences_of(&a.1.borrow().settings);
     load_settings_into_widgets(a, &s);
     // The format of the file is that of its name.
@@ -1768,7 +1854,6 @@ fn reset_to(a: &App, s: Settings) {
         a.0.output.set_text(&format.apply_to(&o).to_string_lossy());
     }
     refresh(a);
-    set_status(a, t("Default settings restored."), false);
 }
 
 fn job(a: &App) -> Option<Job> {
@@ -1910,6 +1995,8 @@ fn refresh(a: &App) {
     w.subs_note.set_text(&note);
     w.subs_note.set_tooltip_text(Some(&note));
     w.start.set_sensitive(!busy && has_job);
+    // Its settings could not be used once those of the film are locked.
+    w.analyse.set_sensitive(tunable && has_job);
     w.preview_btn.set_sensitive(!busy && has_job);
     w.export_excerpt.set_sensitive(!busy && has_job);
     w.track_names.set_sensitive(!busy && has_job);
@@ -2014,6 +2101,7 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
     a.0.bar.set_show_text(true);
     set_status(a, "", false);
     let progress = a.1.borrow().progress.clone();
+    let suggestion = a.1.borrow().suggestion.clone();
     let pos = a.0.preview_pos.value();
     progress.state.lock().unwrap().interactive = true;
     let len = job.settings.excerpt_seconds as f64;
@@ -2022,7 +2110,8 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
         // yet (see `pipeline::preview`).
         let whole = task.whole_film();
         let _in_use = work::hold(&job);
-        report::log_start(&job, task.name(), (!whole).then_some(pos), &progress);
+        let excerpt = matches!(task, Task::Preview | Task::ExportExcerpt).then_some(pos);
+        report::log_start(&job, task.name(), excerpt, &progress);
         if whole {
             pipeline::check_format(&job)?;
             pipeline::extract_centre(&job, &progress)?;
@@ -2032,6 +2121,14 @@ fn start_with(a: &App, task: Task, bitrate: Option<Bitrate>) {
             pipeline::separate(&job, &progress)?;
         }
         match task {
+            Task::Analyse => {
+                let found = pipeline::analyse(&job, &progress)?;
+                let suggested = analysis::suggest(&found, &job.settings);
+                let text = analysis::explain(&found, &job.settings, suggested.as_ref());
+                progress.log(&text);
+                *suggestion.lock().unwrap() = Some((text, suggested));
+                Ok(t("Analysis finished.").into())
+            }
             Task::Preview => {
                 let (o, p) = pipeline::preview(&job, pos, len, &progress)?;
                 Ok(format!("APERCU\n{}\n{}", o.display(), p.display()))
@@ -2451,6 +2548,10 @@ fn tick(a: &App) {
         }
         update_lock(a);
         refresh(a);
+        let found = a.1.borrow().suggestion.lock().unwrap().take();
+        if let Some((text, suggested)) = found.filter(|_| !a.1.borrow().closing) {
+            suggestion_window(a, &text, suggested);
+        }
         // Finished, failed or stopped. Not after each excerpt: the question
         // then comes before their log is lost.
         if task.whole_film() && !a.1.borrow().closing {
@@ -2844,6 +2945,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         });
     }
     for b in [
+        (&w.analyse, Task::Analyse),
         (&w.start, Task::Export),
         (&w.preview_btn, Task::Preview),
         (&w.export_excerpt, Task::ExportExcerpt),

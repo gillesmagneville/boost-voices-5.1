@@ -158,6 +158,7 @@
 <p>Los botones:</p>
 <table>
 <tr><th>Botón</th><th>Función</th></tr>
+<tr><td><strong>Analizar y ajustar</strong></td><td>Opcional: analiza el archivo y propone ajustes (§3.9). Práctico para empezar si no conoce estos ajustes.</td></tr>
 <tr><td><strong>Iniciar la exportación</strong></td><td>Realiza todo el procesamiento y escribe el archivo de salida: primero la separación de voces, el paso más largo, y después el archivo nuevo. Los ajustes quedan bloqueados desde el principio (§3.7): compruébelos antes con un fragmento (§3.4). Si la separación ya se hizo para este archivo, incluso con una versión anterior del programa, se reutiliza; si se empezó, se reanuda. Al final, el registro indica la ruta del archivo escrito («✔ Archivo escrito: …»). Si no se puede escribir en la carpeta elegida, el archivo se escribe en la carpeta Vídeos (si no, en la carpeta personal), y el registro lo indica.</td></tr>
 <tr><td><strong>Detener</strong></td><td>Detiene el trabajo en curso. Una separación detenida <strong>se reanuda donde se detuvo</strong> la próxima vez.</td></tr>
 <tr><td><strong>Ajustes avanzados…</strong></td><td>Ver §3.3.</td></tr>
@@ -248,6 +249,24 @@
 <tr><td><strong>FLAC</strong>, <strong>WAV</strong>, <strong>M4A</strong>, <strong>OGG</strong>, <strong>MP3</strong></td><td>Sin nombre de pista: la ventana no permite cambiarlos.</td><td>El de la pista procesada, si el formato lo permite.</td></tr>
 </table>
 
+<h3>3.9 Dejar que el programa proponga los ajustes</h3>
+<p>¿No sabe qué ajustes elegir? Haga clic en <strong>Analizar y ajustar</strong>. El programa escucha hasta 60 muestras de 6 segundos repartidas por todo el archivo, localiza en ellas los pasajes hablados y luego mide:</p>
+<ul>
+    <li>cuánto superan las voces al ambiente (música y efectos);</li>
+    <li>la diferencia entre las frases débiles, habituales y fuertes;</li>
+    <li>el nivel de las escenas sin diálogo respecto a las voces;</li>
+    <li>si las voces son más bien apagadas o más bien claras.</li>
+</ul>
+<p>Una ventana explica lo que se ha encontrado y muestra cada ajuste que cambiaría, con su valor actual y el valor propuesto. <strong>Usar estos ajustes</strong> los aplica; <strong>Conservar mis ajustes</strong> no cambia nada. Después todo puede modificarse: escuche un fragmento (§3.4) y ajuste a su gusto.</p>
+<p>El análisis tiene en cuenta la pista original (mono, estéreo, 5.1 o 7.1). No toca lo que depende de su equipo o de sus preferencias: número de canales, formatos, tasa de bits, pistas conservadas, calidad de separación.</p>
+<ul>
+    <li><strong>Duración:</strong> unos minutos, sobre todo según la tarjeta gráfica, una sola vez por archivo. La exportación dura después lo mismo que sin análisis.</li>
+    <li><strong>Qué buscan estos ajustes:</strong> diálogos claros en una habitación normal y tranquila. El programa mide niveles; no juzga de oído ni conoce sus altavoces ni su habitación: es un punto de partida.</li>
+    <li><strong>¿Otro archivo?</strong> Los ajustes se mantienen, pero se eligieron para el anterior: repita el análisis o haga clic en <strong>Restablecer</strong>.</li>
+    <li><strong>Muy pocos diálogos</strong> (menos de 8 segundos encontrados): no se propone nada.</li>
+    <li><strong>Ajustes bloqueados</strong> (§3.7): el botón aparece en gris hasta la limpieza.</li>
+</ul>
+
 <h2>4. El procesamiento en detalle</h2>
 <table>
 <tr><th>Paso</th><th>Qué se hace</th></tr>
@@ -308,6 +327,7 @@
 
 <h2>8. Recomendaciones</h2>
 <ul>
+    <li>Para empezar, haga clic en <strong>Analizar y ajustar</strong> (§3.9): partirá de ajustes elegidos para su archivo.</li>
     <li>Empiece por escuchar 2 o 3 fragmentos (una escena tranquila, una escena de acción con música) y ajuste a su gusto; inicie después la exportación: los ajustes ya no cambian a partir de ese momento (§3.7).</li>
     <li>Si las voces suenan «acuáticas» o algunas sílabas parecen cortadas, conserve más ambiente en el central (−8 dB, por ejemplo).</li>
     <li>Si el central sigue demasiado fuerte respecto al resto, baje su <strong>nivel final</strong> en lugar de la sonoridad de la voz: los demás ajustes siguen siendo coherentes.</li>
