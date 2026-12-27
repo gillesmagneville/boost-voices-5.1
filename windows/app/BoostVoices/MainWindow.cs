@@ -398,7 +398,7 @@ public sealed partial class MainWindow : Window
 
         // Film, track, output file.
         Ui.Rows(_files, 3);
-        _film.PlaceholderText = _t.T("Choose a film (7.1, 5.1, stereo or mono track)");
+        _film.PlaceholderText = _t.T("Video or audio (7.1, 5.1, stereo or mono)");
         _film.TextChanged += (_, _) => Restart(_filmTimer);
         var chooseFilm = new Button { Content = _t.T("Choose…") };
         chooseFilm.Click += async (_, _) =>
@@ -408,7 +408,7 @@ public sealed partial class MainWindow : Window
                 _film.Text = path;
             }
         };
-        AutomationProperties.SetName(chooseFilm, _t.T("Choose the film"));
+        AutomationProperties.SetName(chooseFilm, _t.T("Choose the file to process"));
         // Says when a pseudo 5.1 track will be built (stereo, mono track).
         _track.SelectionChanged += (_, _) =>
         {
@@ -428,19 +428,19 @@ public sealed partial class MainWindow : Window
                 _output.Text = path;
             }
         };
-        AutomationProperties.SetName(chooseOutput, _t.T("Save the processed film"));
+        AutomationProperties.SetName(chooseOutput, _t.T("Save the processed file"));
         // The rows are those of the wide layout; see Arrange.
-        Ui.Place(_files, Ui.Text(_t.T("Film:"), wrap: false), row: 0);
+        Ui.Place(_files, Ui.Text(_t.T("File to process:"), wrap: false), row: 0);
         Ui.Place(_files, _film, row: 0, column: 1);
         Ui.Place(_files, chooseFilm, row: 0, column: 2);
         _chooseFilm = chooseFilm;
         _trackLabel = Ui.Text(_t.T("Audio track:"), wrap: false);
-        Tip(_t.T("The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), _trackLabel, _track);
+        Tip(_t.T("The audio track to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track."), _trackLabel, _track);
         Ui.Place(_files, _trackLabel, row: 0, column: 3);
         Ui.Place(_files, _track, row: 0, column: 4);
         Ui.Place(_files, _duration, row: 0, column: 5);
         var outputLabel = Ui.Text(_t.T("Output file:"), wrap: false);
-        Tip(_t.T("The film written with the processed track. You can also type another name or folder here."), outputLabel, _output);
+        Tip(_t.T("The file written with the processed track. You can also type another name or folder here."), outputLabel, _output);
         Ui.Place(_files, outputLabel, row: 1);
         Ui.Place(_files, _output, row: 1, column: 1);
         Ui.Place(_files, chooseOutput, row: 1, column: 2);

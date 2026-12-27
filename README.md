@@ -188,7 +188,7 @@ The model comes in two precisions, fp32 and fp16, which sound the same. Recent c
 
 ## Using it
 
-1. **Choose the film**, then the soundtrack to process (7.1, 5.1, stereo or mono), the format of the new file and its number of channels.
+1. **Choose the file to process** (film, video or sound recording), then the soundtrack to process (7.1, 5.1, stereo or mono), the format of the new file and its number of channels.
 2. **Listen to the excerpt** at the chosen place, compare *Original* and *Processed*, adjust, listen again. **Export the excerpt** writes it to a file, `<film>-voice-test-<length>`.
 3. **Start the export**: the AI first separates the voices, the longest step; how long depends mostly on the [graphics card](#which-graphics-card). The new file is then created next to the original. The settings are locked from the start, so that the whole film gets the same ones. A stopped export resumes the separation where it was.
 

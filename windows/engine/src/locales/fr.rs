@@ -6,8 +6,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Choisir…",
     ),
     (
-        "Film:",
-        "Film :",
+        "File to process:",
+        "Fichier à traiter :",
     ),
     (
         "Audio track:",
@@ -186,16 +186,16 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Extrait prêt : écoute du résultat traité.",
     ),
     (
-        "Films and audio",
-        "Films et sons",
+        "Videos and audio",
+        "Vidéos et sons",
     ),
     (
-        "Choose the film",
-        "Choisir le film",
+        "Choose the file to process",
+        "Choisir le fichier à traiter",
     ),
     (
-        "Save the processed film",
-        "Enregistrer le film traité",
+        "Save the processed file",
+        "Enregistrer le fichier traité",
     ),
     (
         "Stopping…",
@@ -787,8 +787,8 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Piste stéréo : pour une sortie en 5.1 ou 7.1, les canaux manquants seront construits à partir d'elle.",
     ),
     (
-        "Choose a film (7.1, 5.1, stereo or mono track)",
-        "Choisissez un film (piste 7.1, 5.1, stéréo ou mono)",
+        "Video or audio (7.1, 5.1, stereo or mono)",
+        "Vidéo ou son (7.1, 5.1, stéréo ou mono)",
     ),
     (
         "no 7.1, 5.1, stereo or mono track in this file",
@@ -835,12 +835,12 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Séparation des voix de l'extrait",
     ),
     (
-        "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
-        "La piste son du film à traiter. Une piste 5.1 ou 7.1 est utilisée telle quelle ; une piste stéréo ou mono devient une pseudo-piste 5.1.",
+        "The audio track to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+        "La piste son à traiter. Une piste 5.1 ou 7.1 est utilisée telle quelle ; une piste stéréo ou mono devient une pseudo-piste 5.1.",
     ),
     (
-        "The film written with the processed track. You can also type another name or folder here.",
-        "Le film écrit avec la piste traitée. Vous pouvez aussi taper ici un autre nom ou un autre dossier.",
+        "The file written with the processed track. You can also type another name or folder here.",
+        "Le fichier écrit avec la piste traitée. Vous pouvez aussi taper ici un autre nom ou un autre dossier.",
     ),
     (
         "How much of the music and effects stays in the Centre channel, under the voice. Lower = clearer voice; higher = closer to the original Centre.",

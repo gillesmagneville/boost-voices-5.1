@@ -15,6 +15,7 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ### Changed
 
+- **“File to process” instead of “Film”** in the main window: the program also processes other videos and sound recordings without picture. The text shown in the empty field, the file chooser and the log say so too.
 - **More faithful excerpts**: before the whole film is separated, the voice level of an excerpt is no longer measured on that excerpt alone but on short samples of the whole film. A whispered or shouted scene is therefore heard at about the level it will have in the exported film. The first excerpt of each film takes longer, only once.
 
 ### Fixed

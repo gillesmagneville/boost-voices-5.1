@@ -510,7 +510,7 @@ public sealed partial class MainWindow
             }
             if (labels.Count == 0)
             {
-                picker.FileTypeChoices.Add(_t.T("Films and audio"), [".mkv"]);
+                picker.FileTypeChoices.Add(_t.T("Videos and audio"), [".mkv"]);
             }
             var file = await picker.PickSaveFileAsync();
             return file?.Path;

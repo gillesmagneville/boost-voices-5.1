@@ -470,10 +470,10 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
         .hexpand(true)
         .editable(false)
         .width_request(260)
-        .placeholder_text(t("Choose a film (7.1, 5.1, stereo or mono track)"))
+        .placeholder_text(t("Video or audio (7.1, 5.1, stereo or mono)"))
         .build();
     let film_btn = gtk::Button::with_label(t("Choose…"));
-    let film_label = label(t("Film:"));
+    let film_label = label(t("File to process:"));
     let track_list = gtk::StringList::new(&[]);
     let track = gtk::DropDown::builder()
         .model(&track_list)
@@ -488,7 +488,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[track_label.upcast_ref(), track.upcast_ref()],
         t(
-            "The audio track of the film to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
+            "The audio track to process. A 5.1 or 7.1 track is used as it is; a stereo or mono track becomes a pseudo 5.1 track.",
         ),
     );
     let output = gtk::Entry::builder().hexpand(true).build();
@@ -497,7 +497,7 @@ fn build(app: &gtk::Application, film_arg: Option<PathBuf>, unsupported_language
     tip(
         &[output_label.upcast_ref(), output.upcast_ref()],
         t(
-            "The film written with the processed track. You can also type another name or folder here.",
+            "The file written with the processed track. You can also type another name or folder here.",
         ),
     );
     let format_label = label(t("File format:"));
@@ -2697,7 +2697,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         let a = a.clone();
         film_btn.connect_clicked(move |_| {
             let filter = gtk::FileFilter::new();
-            filter.set_name(Some(t("Films and audio")));
+            filter.set_name(Some(t("Videos and audio")));
             for e in [
                 "mkv", "mka", "mp4", "m4v", "mov", "avi", "ts", "m2ts", "ac3", "eac3", "dts",
                 "wav", "flac", "MKV", "MP4",
@@ -2706,7 +2706,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
             }
             let dlg = file_chooser(
                 &a.0.window,
-                t("Choose the film"),
+                t("Choose the file to process"),
                 gtk::FileChooserAction::Open,
                 t("Open"),
             );
@@ -2736,7 +2736,7 @@ fn connect(a: &App, film_btn: &gtk::Button, out_btn: &gtk::Button, quit: &gtk::B
         out_btn.connect_clicked(move |_| {
             let dlg = file_chooser(
                 &a.0.window,
-                t("Save the processed film"),
+                t("Save the processed file"),
                 gtk::FileChooserAction::Save,
                 t("Save"),
             );

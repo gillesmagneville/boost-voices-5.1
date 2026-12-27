@@ -188,7 +188,7 @@ Le modèle existe en deux précisions, fp32 et fp16, au son identique. Les carte
 
 ## Utilisation
 
-1. **Choisissez le film**, puis la piste son à traiter (7.1, 5.1, stéréo ou mono), le format du nouveau fichier et son nombre de canaux.
+1. **Choisissez le fichier à traiter** (film, vidéo ou enregistrement sonore), puis la piste son à traiter (7.1, 5.1, stéréo ou mono), le format du nouveau fichier et son nombre de canaux.
 2. **Écouter l'extrait** à l'endroit choisi, comparer *Original* et *Traité*, ajuster, réécouter. **Exporter l'extrait** l'écrit dans un fichier, `<film>-test-voix-<durée>`.
 3. **Lancer l'export** : l'IA sépare d'abord les voix, l'étape la plus longue ; sa durée dépend surtout de la [carte graphique](#quelle-carte-graphique-). Le nouveau fichier est ensuite créé à côté de l'original. Les réglages sont verrouillés dès le début, pour que tout le film reçoive les mêmes. Un export arrêté reprend la séparation là où elle en était.
 
