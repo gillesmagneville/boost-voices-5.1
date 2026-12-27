@@ -12,6 +12,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 - **Tous les fichiers de travail peuvent être nettoyés à tout moment** : ☰ › « Fichiers de travail… » liste tous les films qui en ont encore, y compris ceux des versions précédentes et des films déplacés ou supprimés, et nettoie les films cochés ou tous, après confirmation. Un film en cours de traitement ne peut pas être nettoyé. Si le dossier de travail a été changé, celui d'origine est listé aussi, également à la fermeture.
 
+### Corrigé
+
+- **Messages d'erreur de la carte graphique sous Windows** : le journal affichait « ONNX Runtime : `<decode error>` » et des accents illisibles quand une variante du modèle était refusée pendant le test de vitesse. Il dit maintenant que cette variante n'est pas compatible avec la carte graphique et qu'elle est écartée, sans effet sur le résultat, avec le texte de Windows et ses accents.
+
 ## [2.2.1] - 2026-12-26
 
 ### Corrigé

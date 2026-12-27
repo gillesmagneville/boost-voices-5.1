@@ -703,6 +703,14 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Prueba de velocidad de la tarjeta gráfica",
     ),
     (
+        "Model {precision} not compatible with this graphics card: set aside, with no effect on the result. Detail: {err}",
+        "Modelo {precision} no compatible con esta tarjeta gráfica: descartado, sin efecto en el resultado. Detalle: {err}",
+    ),
+    (
+        "ONNX Runtime sent a message in an unreadable encoding.",
+        "ONNX Runtime envió un mensaje con una codificación ilegible.",
+    ),
+    (
         "Model {precision} unusable on this graphics card: {err}",
         "Modelo {precision} inutilizable en esta tarjeta gráfica: {err}",
     ),

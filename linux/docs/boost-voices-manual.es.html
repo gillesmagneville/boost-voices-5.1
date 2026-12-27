@@ -269,7 +269,7 @@
     <li><strong>Memoria:</strong> 4 GB de memoria gráfica bastan. Si es posible, cierre el navegador web durante la separación: consume mucha.</li>
     <li><strong>Paso al procesador:</strong> si la tarjeta no se puede usar, una ventana da el motivo, mide la velocidad del procesador y anuncia la duración estimada, y luego propone <strong>Continuar con el procesador</strong> o <strong>Cancelar</strong>.</li>
     <li><strong>Medida:</strong> el registro muestra el tiempo de cálculo del modelo por bloque de 6 segundos. Con la calidad «máxima», una película de 2 horas tiene unos 4.800 bloques.</li>
-    <li><strong>Precisión del cálculo:</strong> en modo automático (§3.6), una prueba de velocidad elige entre fp32 y fp16 la precisión más rápida en su tarjeta; el registro muestra los tiempos medidos y la elección. En el procesador, el cálculo se hace siempre en fp32 (fp16 es más lento allí).</li>
+    <li><strong>Precisión del cálculo:</strong> en modo automático (§3.6), una prueba de velocidad elige entre fp32 y fp16 la precisión más rápida en su tarjeta; el registro muestra los tiempos medidos y la elección. Si su tarjeta no admite una de las precisiones, el registro lo indica y la prueba sigue con las demás, sin efecto en el resultado. En el procesador, el cálculo se hace siempre en fp32 (fp16 es más lento allí).</li>
 </ul>
 
 <h3>¿Qué tarjeta y qué mejora?</h3>
