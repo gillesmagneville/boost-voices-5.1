@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-27
+
 ### Added
 
 - **Quiet and loud voices**: two new settings work line by line. “Raise the quiet voices” brings the quiet or whispered lines closer to the others, “Lower the loud voices” does the same for shouts, each by the share you choose (0 to 100 %, at most 10 dB). Some difference is left between the lines, so that the dialogue does not become uniform. Both are at 0 % by default: the levels of your films do not change until you choose otherwise. On the Linux command line: `--raise-quiet` and `--lower-loud`.
