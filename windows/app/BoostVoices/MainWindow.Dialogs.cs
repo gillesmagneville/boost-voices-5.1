@@ -918,7 +918,7 @@ public sealed partial class MainWindow
         }
         panel.Children.Add(Centered(Ui.Title("Boost voices 5.1", "TitleTextBlockStyle")));
         panel.Children.Add(Centered(Ui.Text(_t.T("Version {version}", ("version", VersionText()))), top: 6));
-        panel.Children.Add(Centered(Ui.Text(_t.T("Clearer dialogue in 5.1 film soundtracks"), dim: true), top: 16));
+        panel.Children.Add(Centered(Ui.Text(_t.T("Clearer dialogue in 5.1 soundtracks"), dim: true), top: 16));
         panel.Children.Add(Centered(Ui.Text(_t.T("Developed by {name}", ("name", AuthorName))), top: 20));
 
         // "Designed with the help of {link} (Anthropic)": the link in the middle of the text.

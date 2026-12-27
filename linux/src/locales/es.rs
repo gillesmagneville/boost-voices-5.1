@@ -368,8 +368,8 @@ pub const STRINGS: &[(&str, &str)] = &[
     ),
     ("Version {version}", "Versión {version}"),
     (
-        "Clearer dialogue in 5.1 film soundtracks",
-        "Diálogos más claros en las bandas sonoras 5.1 de las películas",
+        "Clearer dialogue in 5.1 soundtracks",
+        "Diálogos más claros en las pistas de sonido 5.1",
     ),
     ("Developed by {name}", "Desarrollado por {name}"),
     (

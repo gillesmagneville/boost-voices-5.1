@@ -40,7 +40,7 @@ boost-voices --cli FILE [--out OUTPUT] [--track N] [--ambiance -12] [--raise-qui
              [--track-name TRACK=NAME] [--track-language TRACK=CODE]
              [--cpu] [--precision auto|fp32|fp16|fp16-gru32] [--preview SECONDS]
              [--export-excerpt SECONDS] [--excerpt-length SECONDS] [--language en|fr|de|es]
-boost-voices [FILM]          # opens the window, on that film
+boost-voices [FILE]          # opens the window, on that file
 boost-voices --version
 ```
 

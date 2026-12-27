@@ -81,10 +81,10 @@ RequestExecutionLevel user
 
 ; ---------------------------------------------------------------- texts
 
-LangString FINISH_TEXT ${LANG_ENGLISH} "${PRODUCT} is installed.$\r$\n$\r$\nStart it from the Start menu, or in File Explorer: right-click a film, then “Open with” > “Boost voices 5.1”."
-LangString FINISH_TEXT ${LANG_FRENCH}  "${PRODUCT} est installé.$\r$\n$\r$\nLancez-le depuis le menu Démarrer, ou dans l'Explorateur de fichiers : clic droit sur un film, puis « Ouvrir avec » > « Boost voices 5.1 »."
-LangString FINISH_TEXT ${LANG_SPANISH} "${PRODUCT} está instalado.$\r$\n$\r$\nInícielo desde el menú Inicio, o en el Explorador de archivos: haga clic con el botón derecho en una película y elija «Abrir con» > «Boost voices 5.1»."
-LangString FINISH_TEXT ${LANG_GERMAN}  "${PRODUCT} ist installiert.$\r$\n$\r$\nStarten Sie es über das Startmenü oder im Datei-Explorer: Rechtsklick auf einen Film, dann „Öffnen mit“ > „Boost voices 5.1“."
+LangString FINISH_TEXT ${LANG_ENGLISH} "${PRODUCT} is installed.$\r$\n$\r$\nStart it from the Start menu, or in File Explorer: right-click a file, then “Open with” > “Boost voices 5.1”."
+LangString FINISH_TEXT ${LANG_FRENCH}  "${PRODUCT} est installé.$\r$\n$\r$\nLancez-le depuis le menu Démarrer, ou dans l'Explorateur de fichiers : clic droit sur un fichier, puis « Ouvrir avec » > « Boost voices 5.1 »."
+LangString FINISH_TEXT ${LANG_SPANISH} "${PRODUCT} está instalado.$\r$\n$\r$\nInícielo desde el menú Inicio, o en el Explorador de archivos: haga clic con el botón derecho en un archivo y elija «Abrir con» > «Boost voices 5.1»."
+LangString FINISH_TEXT ${LANG_GERMAN}  "${PRODUCT} ist installiert.$\r$\n$\r$\nStarten Sie es über das Startmenü oder im Datei-Explorer: Rechtsklick auf eine Datei, dann „Öffnen mit“ > „Boost voices 5.1“."
 
 LangString ERR_WINDOWS ${LANG_ENGLISH} "${PRODUCT} needs a 64-bit Windows 10 (version 1809 or later) or Windows 11."
 LangString ERR_WINDOWS ${LANG_FRENCH}  "${PRODUCT} nécessite Windows 10 (version 1809 ou ultérieure) ou Windows 11, en 64 bits."

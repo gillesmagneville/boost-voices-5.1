@@ -12,35 +12,35 @@
   <project_license>GPL-3.0-only AND MIT AND CC-BY-SA-4.0</project_license>
 
   <name>Boost voices 5.1</name>
-  <summary>Clearer dialogue in 5.1 film soundtracks</summary>
-  <summary xml:lang="fr">Des dialogues plus clairs dans les bandes son 5.1 des films</summary>
-  <summary xml:lang="es">Diálogos más claros en las bandas sonoras 5.1 de las películas</summary>
-  <summary xml:lang="de">Klarere Dialoge in 5.1-Filmtonspuren</summary>
+  <summary>Clearer dialogue in 5.1 soundtracks</summary>
+  <summary xml:lang="fr">Des dialogues plus clairs dans les pistes son 5.1</summary>
+  <summary xml:lang="es">Diálogos más claros en las pistas de sonido 5.1</summary>
+  <summary xml:lang="de">Klarere Dialoge in 5.1-Tonspuren</summary>
 
   <description>
     <p>
-      Boost voices 5.1 adds to a film a new 5.1 soundtrack where dialogue is
+      Boost voices 5.1 adds to a file a new 5.1 soundtrack where dialogue is
       easier to understand: an AI model separates the voices from the music
       and effects of the Centre channel, the voice is equalised and
       compressed, the other channels are lowered while someone speaks, and
       the final level of every channel is adjustable.
     </p>
     <p xml:lang="fr">
-      Boost voices 5.1 ajoute à un film une nouvelle piste son 5.1 où les
+      Boost voices 5.1 ajoute à un fichier une nouvelle piste son 5.1 où les
       dialogues se comprennent mieux : un modèle d'IA sépare les voix de la
       musique et des effets du canal central, la voix est égalisée et
       compressée, les autres canaux sont baissés pendant qu'on parle, et le
       niveau final de chaque canal est réglable.
     </p>
     <p xml:lang="es">
-      Boost voices 5.1 añade a una película una nueva pista de sonido 5.1 en
+      Boost voices 5.1 añade a un archivo una nueva pista de sonido 5.1 en
       la que los diálogos se entienden mejor: un modelo de IA separa las voces
       de la música y los efectos del canal central, la voz se ecualiza y se
       comprime, los demás canales bajan mientras alguien habla y el nivel
       final de cada canal es ajustable.
     </p>
     <p xml:lang="de">
-      Boost voices 5.1 fügt einem Film eine neue 5.1-Tonspur hinzu, in der
+      Boost voices 5.1 fügt einer Datei eine neue 5.1-Tonspur hinzu, in der
       Dialoge besser zu verstehen sind: Ein KI-Modell trennt die Stimmen von
       Musik und Effekten des Center-Kanals, die Stimme wird entzerrt und
       komprimiert, die anderen Kanäle werden abgesenkt, während gesprochen
@@ -49,22 +49,22 @@
     <p>
       The video, subtitles, chapters and original audio tracks are copied
       untouched. An excerpt of the length you choose can be
-      compared, or exported alone, before processing the whole film.
+      compared, or exported alone, before processing the whole file.
     </p>
     <p xml:lang="fr">
       La vidéo, les sous-titres, les chapitres et les pistes audio d'origine
       sont copiés tels quels. Un extrait de la durée de votre choix peut
-      être comparé, ou exporté seul, avant de traiter le film entier.
+      être comparé, ou exporté seul, avant de traiter le fichier entier.
     </p>
     <p xml:lang="es">
       El vídeo, los subtítulos, los capítulos y las pistas de audio originales
       se copian sin cambios. Se puede comparar un fragmento de la duración
-      que elija, o exportarlo solo, antes de procesar la película entera.
+      que elija, o exportarlo solo, antes de procesar el archivo entero.
     </p>
     <p xml:lang="de">
       Video, Untertitel, Kapitel und die ursprünglichen Tonspuren werden
       unverändert übernommen. Ein Ausschnitt mit wählbarer Dauer lässt
-      sich vergleichen oder einzeln exportieren, bevor der ganze Film
+      sich vergleichen oder einzeln exportieren, bevor die ganze Datei
       bearbeitet wird.
     </p>
   </description>

@@ -1492,7 +1492,7 @@ fn about_page() -> gtk::Widget {
         b.append(&l);
     };
     small(
-        glib::markup_escape_text(t("Clearer dialogue in 5.1 film soundtracks")).to_string(),
+        glib::markup_escape_text(t("Clearer dialogue in 5.1 soundtracks")).to_string(),
         16,
     );
     small(

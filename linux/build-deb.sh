@@ -5,7 +5,7 @@ trap 'echo "Error: the script stopped at line $LINENO (command: $BASH_COMMAND)."
 # ====================== CONFIGURATION ======================
 PACKAGE_NAME="boost-voices"
 MAINTAINER="Gilles MAGNEVILLE <gilles@magneville.fr>"
-DESCRIPTION="Clearer dialogue in 5.1 film soundtracks (AI voice separation, EQ, ducking, adjustable levels)"
+DESCRIPTION="Clearer dialogue in 5.1 soundtracks (AI voice separation, EQ, ducking, adjustable levels)"
 URL="https://github.com/gillesmagneville/boost-voices-5.1"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The root of the repository: VERSION and the icon, shared with Windows.
