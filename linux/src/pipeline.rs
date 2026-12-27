@@ -458,10 +458,24 @@ fn open_separation_model(
                 });
                 match r {
                     Ok(secs) => times.push((p, secs)),
-                    Err(e) => progress.log(&tf(
-                        "Model {precision} unusable on this graphics card: {err}",
-                        &[("precision", &p.short()), ("err", &e)],
-                    )),
+                    Err(e) => {
+                        let err = e.to_string();
+                        let text = if separate::is_incompatible(&err) {
+                            tf(
+                                "Model {precision} not compatible with this graphics card: set aside, with no effect on the result. Detail: {err}",
+                                &[("precision", &p.short()), ("err", &err)],
+                            )
+                        } else {
+                            tf(
+                                "Model {precision} unusable on this graphics card: {err}",
+                                &[("precision", &p.short()), ("err", &err)],
+                            )
+                        };
+                        progress.log(&text);
+                        for w in separate::take_ort_warnings_besides(&err) {
+                            progress.log(&w);
+                        }
+                    }
                 }
                 for w in separate::take_ort_warnings() {
                     progress.log(&w);
