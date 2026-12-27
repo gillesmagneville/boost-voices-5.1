@@ -284,16 +284,27 @@ struct Forecast<'a> {
 }
 
 impl Forecast<'_> {
-    /// A line once levelled; the compressor also brings it closer to the others.
+    /// Level of a line against the usual one, once levelled.
+    fn gap(&self, l: &Spoken) -> f32 {
+        l.line.level + balance::gain(&l.line, self.usual, self.shares) - self.usual
+    }
+    /// What the compressor adds to a line, compared with a usual one: it holds
+    /// the quiet ones back less. It works on the whole Centre, so that the
+    /// ambiance heard under a quiet line rises with it.
+    fn compressor(&self, l: &Spoken) -> f32 {
+        (self.gap(l) * (1.0 / RATIO - 1.0)).min(HELD_BACK)
+    }
+    /// A line after the processing.
     fn line(&self, l: &Spoken) -> f32 {
-        let gap = l.line.level + balance::gain(&l.line, self.usual, self.shares) - self.usual;
-        self.voice + gap / RATIO
+        self.voice + self.gap(l) + self.compressor(l)
     }
     /// The ambiance above the voice (dB) that `MOST` of the dialogue stays under.
     fn covered(&self, ambiance: Option<f32>, around: Option<f32>) -> f32 {
         let power = |db: f32| 10f64.powf(db as f64 / 10.0);
         self.measures.quantile(MOST, |l| {
-            let centre = ambiance.map_or(0.0, |a| power(l.centre + self.gain + a));
+            let centre = ambiance.map_or(0.0, |a| {
+                power(l.centre + self.gain + self.compressor(l) + a)
+            });
             let around = around.map_or(0.0, |a| power(l.around + a));
             (10.0 * (centre + around).max(1e-12).log10()) as f32 - self.line(l)
         })
@@ -518,6 +529,25 @@ mod tests {
         assert!(medium.duck_db < quiet.duck_db && loud.duck_db < medium.duck_db);
         assert!(loud.ambiance_db < medium.ambiance_db);
         assert!(loud.duck_db >= -18.0 && loud.ambiance_db >= -20.0);
+    }
+
+    #[test]
+    fn the_ambiance_rises_with_the_quiet_lines() {
+        // A third of the dialogue is quiet: `MOST` counts it.
+        let mut levels = [-27.0; 12];
+        for i in [1, 4, 7, 10] {
+            levels[i] = -39.0;
+        }
+        let even = suggested(&film(6, &[-27.0; 12], -36.0, -60.0));
+        let quiet = suggested(&film(6, &levels, -36.0, -60.0));
+        // 6 dB below the others after `raise_quiet`: 3 dB for the compressor
+        // on the voice, 3 dB on the ambiance.
+        assert!(
+            quiet.ambiance_db <= even.ambiance_db - 5.0,
+            "{} {}",
+            quiet.ambiance_db,
+            even.ambiance_db
+        );
     }
 
     #[test]
