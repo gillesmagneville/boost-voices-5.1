@@ -8,6 +8,8 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+## [2.3.0] - 2026-12-27
+
 ### Ajouté
 
 - **Voix faibles et voix fortes** : deux nouveaux réglages agissent réplique par réplique. « Remonter les voix faibles » rapproche des autres les répliques faibles ou chuchotées, « Baisser les voix fortes » fait de même pour les cris, chacun dans la proportion que vous choisissez (0 à 100 %, 10 dB au plus). Une différence reste entre les répliques, pour que les dialogues ne deviennent pas uniformes. Les deux sont à 0 % par défaut : les niveaux de vos films ne changent pas tant que vous n'en décidez pas autrement. En ligne de commande sous Linux : `--raise-quiet` et `--lower-loud`.
