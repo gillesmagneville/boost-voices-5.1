@@ -22,7 +22,7 @@ La séparation passe par **DirectML** sur toute carte graphique DirectX 12 (NVID
 
 ## Compiler depuis les sources
 
-Le moteur se compile sous Linux (ou WSL), la fenêtre sous Windows : les outils de compilation WinUI ne fonctionnent que sous Windows. Le workflow GitHub Actions fait tout à chaque push ; son artefact *boost-voices-folder* est le programme complet, et son artefact *windows-installer* l'installeur et le zip portable.
+Le moteur se compile sous Linux (ou WSL), la fenêtre sous Windows : les outils de compilation WinUI ne fonctionnent que sous Windows. Le workflow GitHub Actions fait tout à chaque pull request ; son artefact *boost-voices-folder* est le programme complet, et son artefact *windows-installer* l'installeur et le zip portable.
 
 **Le moteur** (Ubuntu / Debian, dans ce dossier `windows/`) :
 

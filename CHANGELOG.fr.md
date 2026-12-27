@@ -10,29 +10,37 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Ajouté
 
+- **Tous les fichiers de travail peuvent être nettoyés à tout moment** : ☰ › « Fichiers de travail… » liste tous les films qui en ont encore, y compris ceux des versions précédentes et des films déplacés ou supprimés, et nettoie les films cochés ou tous, après confirmation. Un film en cours de traitement ne peut pas être nettoyé. Si le dossier de travail a été changé, celui d'origine est listé aussi, également à la fermeture.
+
+## [2.2.1] - 2026-12-26
+
+### Corrigé
+
+- **Sélecteur de fichiers sous Linux** : ses textes suivent la langue choisie dans les Préférences, et plus seulement celle du système (si le système les possède dans cette langue).
+
+## [2.2.0] - 2026-12-26
+
+### Ajouté
+
+- **Noms et langues des pistes** : le bouton « Noms des pistes… » ouvre une fenêtre pour changer le nom et la langue de chaque piste du fichier produit (image, nouvelle piste, pistes son d'origine, sous-titres), ou effacer un nom inutile. Le film d'origine n'est pas modifié. Les noms restent modifiables quand les réglages sont verrouillés, sans refaire la séparation, et sont gardés avec les fichiers de travail du film. La fenêtre prévient si le format choisi les garde mal. En ligne de commande sous Linux : `--track-name` et `--track-language`.
+
+### Corrigé
+
+- **Noms des pistes en MP4 et en MOV** : ils sont écrits aussi à l'endroit où d'autres lecteurs les cherchent, et le nom des pistes d'un film MP4 est repris quand quelqu'un les a nommées.
+- **Langues en MOV** : le suédois, le croate, le serbe, le slovaque et l'irlandais n'étaient pas gardés.
+
+## [2.1.0] - 2026-12-26
+
+### Ajouté
+
 - **Journaux enregistrés** : après chaque traitement, qu'il ait réussi, échoué ou été arrêté, une fenêtre propose d'enregistrer le journal ; rien n'est gardé sans votre accord. « Journaux enregistrés… » permet de les relire, à côté de la fenêtre principale, et d'en effacer certains ou tous. Le nettoyage des fichiers de travail ne les efface pas.
 - **Réglages dans le journal** : chaque tâche commence par le film, la piste et tous les réglages utilisés, avec la valeur d'origine de ceux que vous avez modifiés.
-- **Dossier de travail choisi dans une fenêtre** : dans les réglages avancés, le bouton « Choisir… » ouvre une boîte de choix de dossier, sans chemin à taper, et « Dossier par défaut » revient au dossier d'origine.
-- **Chemin du modèle de séparation** affiché dans les réglages avancés, en lecture seule.
-- **Manuels** : chaque réglage est expliqué en détail (à quoi il sert, effet quand on l'augmente ou le baisse, valeur d'origine), avec un petit lexique et un tableau « Quel réglage changer ? ».
-- **Durée de l'extrait de test** : elle se choisit dans la fenêtre, de 5 à 600 secondes (30 par défaut, gardée pour la fois suivante). En ligne de commande sous Linux : `--excerpt-length`.
-- **Exporter l'extrait** : écrit l'extrait dans un fichier nommé `<film>-test-voix-<durée>`, comme l'export le ferait pour le film entier, pour essayer les réglages sur votre téléviseur ou votre ampli avant le traitement complet. Un extrait précédent n'est jamais remplacé. En ligne de commande sous Linux : `--export-excerpt`.
-- **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
-- **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
-- **Les pistes 7.1** peuvent être traitées.
-- **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
-- **Noms et langues des pistes** : le bouton « Noms des pistes… » ouvre une fenêtre pour changer le nom et la langue de chaque piste du fichier produit (image, nouvelle piste, pistes son d'origine, sous-titres), ou effacer un nom inutile. Le film d'origine n'est pas modifié. Les noms restent modifiables quand les réglages sont verrouillés, sans refaire la séparation, et sont gardés avec les fichiers de travail du film. La fenêtre prévient si le format choisi les garde mal. En ligne de commande sous Linux : `--track-name` et `--track-language`.
-- **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
-- **Tous les fichiers de travail peuvent être nettoyés à tout moment** : ☰ › « Fichiers de travail… » liste tous les films qui en ont encore, y compris ceux des versions précédentes et des films déplacés ou supprimés, et nettoie les films cochés ou tous, après confirmation. Un film en cours de traitement ne peut pas être nettoyé. Si le dossier de travail a été changé, celui d'origine est listé aussi, également à la fermeture.
 
 ### Modifié
 
+- **Date dans le journal** : chaque ligne du journal indique la date en plus de l'heure, dans la fenêtre comme dans le fichier enregistré.
 - **Le journal suit le film** : il continue tant que le film reste le même, et il est effacé de la fenêtre quand on traite un autre film. Sous Linux, il était effacé à chaque tâche ; sous Windows, jamais.
-- **Un film, un seul jeu de réglages** : dès le début du traitement complet, tous les réglages sont verrouillés, sous Windows comme sous Linux, et le restent jusqu'au nettoyage des fichiers de travail. À la réouverture du même film, la fenêtre reprend les réglages du début de son traitement. Sous Windows, ils restaient modifiables pendant le traitement. Écouter un extrait ne verrouille rien.
 - **Fenêtre principale sans défilement** : les réglages sont rangés en trois colonnes et la fenêtre s'ouvre plus large, si bien qu'ils sont tous visibles d'un coup d'œil quand l'écran le permet, sous Linux et sous Windows. Le film et sa piste son partagent une ligne, l'extrait et ses boutons une autre. Dans une fenêtre étroite, la troisième colonne passe sous les deux autres.
-- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
-- **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, sur le bouton des curseurs, et aussi sur les commandes grisées.
-- **Fenêtre des réglages avancés élargie**, et réglages regroupés par thème. Sous Windows, le contenu était coupé à droite.
 
 ### Supprimé
 
@@ -40,13 +48,47 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ### Corrigé
 
-- **Noms des pistes en MP4 et en MOV** : ils sont écrits aussi à l'endroit où d'autres lecteurs les cherchent, et le nom des pistes d'un film MP4 est repris quand quelqu'un les a nommées.
-- **Langues en MOV** : le suédois, le croate, le serbe, le slovaque et l'irlandais n'étaient pas gardés.
 - **Noms des canaux, formats et autres listes sous Windows** : ils restaient en anglais quand la fenêtre était dans une autre langue.
+
+## [2.0.0] - 2026-12-26
+
+### Ajouté
+
+- **Format du fichier produit** : MKV, MP4 ou MOV pour un film ; MKA, FLAC, WAV, M4A, OGG ou MP3 pour un son sans image. La fenêtre dit ce que le format choisi ne garde pas du film. Il reste modifiable quand les réglages sont verrouillés. Il vaut aussi pour l'extrait exporté. En ligne de commande sous Linux : `--format`, ou l'extension donnée à `--out`.
+- **Nombre de canaux** : 5.1 (par défaut, comme avant), comme l'original, stéréo ou 7.1. En stéréo, pour ceux qui n'ont pas de home cinéma, les voix restent aussi fortes qu'en 5.1. À partir d'une piste qui a moins de canaux, le 7.1 est fabriqué et n'apporte rien de plus à entendre : le manuel l'explique. En ligne de commande sous Linux : `--channels`.
+- **Les pistes 7.1** peuvent être traitées.
+- **Le format est essayé avant la séparation des voix** : si le film n'y entre pas, le programme le dit aussitôt et conseille le MKV.
+
+### Modifié
+
+- **« Format » s'appelle maintenant « Format audio »**, pour ne pas le confondre avec le format du fichier. Le nom par défaut de la nouvelle piste suit son nombre de canaux.
+
+### Corrigé
+
+- **Nouvelle piste écrite loin derrière l'image dans deux autres cas** : quand une piste audio d'origine finit tôt ou commence tard (un commentaire, par exemple), et quand le film avait déjà été exporté par une version antérieure à la 1.5.0 qui avait mal placé sa piste. ffmpeg écrivait l'image sans attendre la nouvelle piste, jusqu'à deux heures d'écart dans un film qui chargeait sans fin sur un Freebox Player Pop. Chaque piste audio d'origine est maintenant lue à part, et l'écart reste à 0,1 s ou moins. Exporter à nouveau un tel film remet aussi son ancienne piste à sa place. Le contenu des pistes ne change pas.
+
+## [1.7.0] - 2026-12-25
+
+### Ajouté
+
+- **Dossier de travail choisi dans une fenêtre** : dans les réglages avancés, le bouton « Choisir… » ouvre une boîte de choix de dossier, sans chemin à taper, et « Dossier par défaut » revient au dossier d'origine.
+- **Chemin du modèle de séparation** affiché dans les réglages avancés, en lecture seule.
+- **Manuels** : chaque réglage est expliqué en détail (à quoi il sert, effet quand on l'augmente ou le baisse, valeur d'origine), avec un petit lexique et un tableau « Quel réglage changer ? ».
+- **Durée de l'extrait de test** : elle se choisit dans la fenêtre, de 5 à 600 secondes (30 par défaut, gardée pour la fois suivante). En ligne de commande sous Linux : `--excerpt-length`.
+- **Exporter l'extrait** : écrit l'extrait dans un fichier nommé `<film>-test-voix-<durée>`, comme l'export le ferait pour le film entier, pour essayer les réglages sur votre téléviseur ou votre ampli avant le traitement complet. Un extrait précédent n'est jamais remplacé. En ligne de commande sous Linux : `--export-excerpt`.
+- **Nettoyage proposé à la fermeture** : s'il reste des fichiers de travail, une fenêtre liste les films concernés, avec la place occupée et l'état du traitement. Les films déjà exportés sont cochés d'avance.
+
+### Modifié
+
+- **Un film, un seul jeu de réglages** : dès le début du traitement complet, tous les réglages sont verrouillés, sous Windows comme sous Linux, et le restent jusqu'au nettoyage des fichiers de travail. À la réouverture du même film, la fenêtre reprend les réglages du début de son traitement. Sous Windows, ils restaient modifiables pendant le traitement. Écouter un extrait ne verrouille rien.
+- **Infobulles des réglages avancés plus claires**, avec l'effet du réglage dans les deux sens et sa valeur d'origine. Sous Windows, elles apparaissent sur toute la ligne, sur le bouton des curseurs, et aussi sur les commandes grisées.
+- **Fenêtre des réglages avancés élargie**, et réglages regroupés par thème. Sous Windows, le contenu était coupé à droite.
+
+### Corrigé
+
 - **Niveaux finaux à 0 dB sous Windows** : la fenêtre écrivait « -24,0 dB » à côté d'un curseur placé à 0 dB (Centre et LFE, au démarrage). Le son produit était correct.
 - **Durées du ducking sous Linux** : les pas de 0,05 s sont maintenant possibles et affichés.
-
-- **Sélecteur de fichiers sous Linux** : ses textes suivent la langue choisie dans les Préférences, et plus seulement celle du système (si le système les possède dans cette langue).
+- **Cases cochées qui semblaient vides sous Linux** : avec le thème clair d'Ubuntu, une case cochée perdait sa couleur et sa coche quand les réglages étaient grisés, et paraissait donc décochée. Le réglage lui-même était bon.
 
 ### Documentation
 

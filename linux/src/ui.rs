@@ -23,6 +23,7 @@ const CSS: &str = "
 .accent-progress trough { min-height: 6px; }
 scale trough highlight { background-image: none; background-color: #e95420; border-color: #e95420; }
 checkbutton check:checked { background-color: #e95420; border-color: #e95420; color: white; }
+checkbutton check:checked:disabled { background-image: none; background-color: alpha(#e95420, 0.6); border-color: transparent; color: white; }
 notebook > header tab:checked { box-shadow: inset 0 -3px #e95420; }
 button.start { background-image: none; background-color: #26a269; color: white; font-weight: bold; }
 button.start:hover { background-color: #2ec27e; }
@@ -2058,7 +2059,7 @@ fn append_log(a: &App, text: &str) {
 }
 
 fn append_error(a: &App, msg: &str) {
-    let now = chrono::Local::now().format("%H:%M:%S");
+    let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
     append_log(a, &format!("{now}  ✖ {msg}"));
 }
 

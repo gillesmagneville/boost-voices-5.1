@@ -50,7 +50,7 @@ Le mainteneur travaille comme pour Planche-Contact :
 
 - **Rien n'est poussé directement sur `main`.** Chaque modification a sa branche, nommée selon sa nature : `fix/…`, `feat/…`, `docs/…`, `chore/…`, `ci/…`, et `release/X.Y.Z` pour une version.
 - **Une pull request par modification**, avec un titre [Conventional Commits](https://www.conventionalcommits.org/fr/) : `fix(ui): …`, `feat(pipeline): …`, `docs: …`, `chore: …`, `ci: …`, `release: X.Y.Z` ; la portée peut nommer le système, par exemple `fix(linux): …`, `fix(windows): …`. Le mainteneur la relit et la fusionne (squash : le titre devient le commit de `main`, avec le numéro de la pull request).
-- Le workflow compile et teste chaque pull request, pour les deux systèmes. Une modification qui change ce que voit l'utilisateur ajoute ses lignes à la section `[Non publié]` de `CHANGELOG.fr.md` et `[Unreleased]` de `CHANGELOG.md`, en précisant le système concerné s'il n'y en a qu'un.
+- Le workflow compile et teste chaque pull request, pour les deux systèmes, sauf si elle ne fait que modifier des fichiers `.md`. L'installeur et le zip Windows d'une pull request sont à peine compressés, pour gagner du temps : ils sont plus gros que ceux qui sont publiés. Une modification qui change ce que voit l'utilisateur ajoute ses lignes à la section `[Non publié]` de `CHANGELOG.fr.md` et `[Unreleased]` de `CHANGELOG.md`, en précisant le système concerné s'il n'y en a qu'un.
 - Les versions suivent SemVer et sont **communes à Linux et Windows** : correctif (`1.3.0` → `1.3.1`) pour les corrections, mineure (`1.4.0`) dès qu'il y a une nouvelle fonction, majeure pour un changement incompatible. Une correction qui ne concerne qu'un système donne quand même une version des deux.
 - Une modification du traitement audio se fait une seule fois, dans la même pull request, dans `linux/src/` et `windows/engine/src/` (le CI vérifie que les modules communs sont identiques : `tools/check-shared-code.sh`).
 - Un assistant IA (Claude) travaille de la même façon : il ouvre la pull request, ne la fusionne jamais, et ne publie donc jamais de version.
@@ -62,7 +62,9 @@ Le mainteneur travaille comme pour Planche-Contact :
 3. Ouvrez la pull request, avec exactement le titre `release: X.Y.Z`. La fusionner publie la version : le mainteneur la fusionne quand la version est prête.
 4. Sur `main`, le workflow compile et teste tout de nouveau. Si tout réussit, sous Linux et Windows, il **publie** la version `vX.Y.Z` avec le `.deb`, l'AppImage, l'installeur Windows, le zip portable, leurs `.sha256` et les notes (anglais, puis français). Cela crée le tag `vX.Y.Z` sur le commit construit, sans relancer de compilation. Ne poussez pas le tag vous-même.
 
-Une fusion ordinaire ne publie rien. Si une tâche échoue, rien n'est publié : après un échec passager (réseau…), utilisez *Re-run failed jobs* sur cette exécution ; sinon, corrigez le problème et préparez la version suivante.
+Une fusion ordinaire ne publie rien, et ne reconstruit pas tout : sa pull request vient d'être compilée et testée. Un conflit entre deux pull requests réussies séparément se voit donc dans la pull request suivante, au plus tard dans celle de la version, avant toute publication. Pour construire `main` à tout moment : *Actions → Build → Run workflow*.
+
+Si une tâche échoue, rien n'est publié : après un échec passager (réseau…), utilisez *Re-run failed jobs* sur cette exécution ; sinon, corrigez le problème et préparez la version suivante.
 
 **Si une version publiée est défectueuse**, supprimez-la sur la page Releases et signalez le problème. Rien ne la publie de nouveau, sauf si son exécution du workflow est relancée à la main. La correction sort sous un nouveau numéro, jamais le même : des utilisateurs ont peut-être déjà les fichiers défectueux, et le tag reste sur l'ancien commit.
 

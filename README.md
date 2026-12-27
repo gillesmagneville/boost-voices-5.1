@@ -53,23 +53,23 @@ No 5.1 track? From a **stereo or mono** track (old films), it builds a **pseudo 
 
 ## Download
 
-**Latest release: [v1.6.2](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v1.6.2)** — one release for Linux and Windows.
+**Latest release: [v2.2.1](https://github.com/gillesmagneville/boost-voices-5.1/releases/tag/v2.2.1)** — one release for Linux and Windows.
 
 **Debian / Ubuntu — 64-bit**
 
-[Download `boost-voices_1.6.2_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/boost-voices_1.6.2_amd64.deb)
+[Download `boost-voices_2.2.1_amd64.deb`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v2.2.1/boost-voices_2.2.1_amd64.deb)
 
 ```bash
-sudo apt install ./boost-voices_1.6.2_amd64.deb
+sudo apt install ./boost-voices_2.2.1_amd64.deb
 ```
 
 **Any Linux distribution — AppImage**
 
-[Download `Boost-voices-1.6.2-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/Boost-voices-1.6.2-x86_64.AppImage) (ffmpeg included), then `chmod +x` it and run it.
+[Download `Boost-voices-2.2.1-x86_64.AppImage`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v2.2.1/Boost-voices-2.2.1-x86_64.AppImage) (ffmpeg included), then `chmod +x` it and run it.
 
 **Windows 10 (version 1809 or later) and Windows 11 — 64-bit**
 
-[Download `boost-voices-1.6.2-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v1.6.2/boost-voices-1.6.2-setup.exe) and run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). Prefer not to install anything? Take the **portable version**, `boost-voices-X.Y.Z-windows-portable.zip`: unzip it anywhere and run `BoostVoices.exe`.
+[Download `boost-voices-2.2.1-setup.exe`](https://github.com/gillesmagneville/boost-voices-5.1/releases/download/v2.2.1/boost-voices-2.2.1-setup.exe) and run it: no administrator rights are needed, and everything is included (ffmpeg, ONNX Runtime with DirectML, the separation model). Prefer not to install anything? Take the **portable version**, `boost-voices-X.Y.Z-windows-portable.zip`: unzip it anywhere and run `BoostVoices.exe`.
 
 The program then appears in the applications menu (Start menu on Windows) as *Boost voices 5.1*, and in the *Open with* menu of video files. Each file has its `.sha256` fingerprint on the release page. Details for each system: [Linux](linux/README.md) · [Windows](windows/README.md).
 
@@ -143,7 +143,7 @@ The audio processing is the same code on Linux and Windows: the same settings gi
 - **Stereo, 5.1 or 7.1**: for a television or headphones as for a home cinema. See [Formats and channels](#formats-and-channels).
 - **Graphics card**: on Linux, NVIDIA cards with CUDA 12 (GTX 10xx and later; not the GTX 900 or earlier); on Windows, any DirectX 12 card (NVIDIA, AMD, Intel) through DirectML, with nothing to install but the driver. Without one, the program warns, gives an estimate of the duration and offers to continue on the processor. See [Which graphics card?](#which-graphics-card)
 - **The separation is done once per film** and resumes where it stopped if interrupted; one film keeps one set of settings, judged beforehand on an excerpt and locked until *Clean up*.
-- **Clear log**: time of each line, duration of each step, every setting used, copy button. After each processing, the program offers to save it; the saved logs can be read again and deleted.
+- **Clear log**: date and time of each line, duration of each step, every setting used, copy button. After each processing, the program offers to save it; the saved logs can be read again and deleted.
 - **Four languages**: English, French, German and Spanish (*☰ → Preferences*).
 - **Full manual** in the four languages (*Help* tab).
 - **Command line** on Linux, for scripts: `boost-voices --cli FILM`.

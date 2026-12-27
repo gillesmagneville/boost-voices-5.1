@@ -50,7 +50,7 @@ The maintainer works as for Planche-Contact:
 
 - **Nothing is pushed directly to `main`.** Each change has its own branch, named after its kind: `fix/…`, `feat/…`, `docs/…`, `chore/…`, `ci/…`, and `release/X.Y.Z` for a release.
 - **One pull request per change**, with a [Conventional Commits](https://www.conventionalcommits.org/) title: `fix(ui): …`, `feat(pipeline): …`, `docs: …`, `chore: …`, `ci: …`, `release: X.Y.Z`; the scope may name the system, e.g. `fix(linux): …`, `fix(windows): …`. The maintainer reviews and merges it (squash merge: the title becomes the commit of `main`, with the number of the pull request).
-- The workflow builds and tests every pull request, for both systems. A change that alters what the user sees adds its lines to the `[Unreleased]` section of `CHANGELOG.md` and `CHANGELOG.fr.md`, saying which system it concerns when it is only one.
+- The workflow builds and tests every pull request, for both systems, unless it only edits `.md` files. The Windows installer and zip of a pull request are hardly compressed, to save time: they are bigger than the published ones. A change that alters what the user sees adds its lines to the `[Unreleased]` section of `CHANGELOG.md` and `CHANGELOG.fr.md`, saying which system it concerns when it is only one.
 - Versions follow SemVer and are **shared by Linux and Windows**: patch (`1.3.0` → `1.3.1`) for fixes, minor (`1.4.0`) as soon as there is a new feature, major for an incompatible change. A fix that concerns one system only still makes a release of both.
 - A change to the audio processing is made once, in the same pull request, in `linux/src/` and `windows/engine/src/` (the CI checks that the shared modules are identical: `tools/check-shared-code.sh`).
 - An AI assistant (Claude) works the same way: it opens the pull request, never merges it, and therefore never publishes a release.
@@ -62,7 +62,9 @@ The maintainer works as for Planche-Contact:
 3. Open the pull request, titled exactly `release: X.Y.Z`. Merging it publishes the release: the maintainer merges it when the version is ready.
 4. On `main`, the workflow builds and tests everything again. If all of it succeeds, on Linux and Windows, it **publishes** the release `vX.Y.Z` with the `.deb`, the AppImage, the Windows installer, the portable zip, their `.sha256` and the notes (English, then French). This creates the tag `vX.Y.Z` on the commit that was built, and starts no new build. Do not push the tag yourself.
 
-An ordinary merge publishes nothing. If a job fails, nothing is published: after a passing failure (network…), use *Re-run failed jobs* on that run; otherwise, fix the problem and prepare the next version.
+An ordinary merge publishes nothing, and does not build everything again: its pull request has just been built and tested. A conflict between two pull requests that each passed on its own therefore shows in the next pull request, at the latest in that of the release, before anything is published. To build `main` at any time: *Actions → Build → Run workflow*.
+
+If a job fails, nothing is published: after a passing failure (network…), use *Re-run failed jobs* on that run; otherwise, fix the problem and prepare the next version.
 
 **If a published release is defective**, delete it on the Releases page and report the problem. Nothing publishes it again, unless its workflow run is re-run by hand. The fix is released under a new number, never the same one: some users may already have the defective files, and the tag stays on the old commit.
 
