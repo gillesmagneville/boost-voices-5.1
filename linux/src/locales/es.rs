@@ -153,6 +153,10 @@ pub const STRINGS: &[(&str, &str)] = &[
         "Canal central ya extraído: reutilizado.",
     ),
     (
+        "This file was separated by an earlier version, out of step with the picture: the voices are separated again.",
+        "Este archivo fue separado por una versión anterior, desfasado respecto a la imagen: las voces se separan de nuevo.",
+    ),
+    (
         "Extracting the Centre channel",
         "Extracción del canal central",
     ),

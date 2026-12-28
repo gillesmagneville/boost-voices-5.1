@@ -195,6 +195,52 @@ pub fn default_output(input: &Path, has_video: bool, set: &Settings) -> PathBuf 
     input.with_file_name(format!("{stem} {}.{}", t("[voices+]"), format.extension()))
 }
 
+/// Puts the decoded sound of the film at its place in time, silence included:
+/// the raw samples that follow carry no time. Without it, a track that starts
+/// after the picture, or has holes, came out ahead of the picture by all that
+/// was missing. Silence is added (or an overlap removed) beyond 20 ms, too
+/// little to be noticed; below, the sound is left as it is. Always the first
+/// filter, at the rate of the track, so that every reading of the film gives
+/// the same samples.
+const ON_TIME: &str = "aresample=async=1:min_hard_comp=0.02:first_pts=0";
+
+/// What `extraction.ok` holds when the Centre was extracted with `ON_TIME`.
+const EXTRACTION: &[u8] = b"v2";
+
+/// Whether the separation of the whole film is done, from a Centre in step
+/// with the picture.
+fn separated_on_time(job: &Job) -> bool {
+    let work = job.work_dir();
+    crate::work::separated(&work)
+        && fs::read(work.join("extraction.ok")).is_ok_and(|b| b == EXTRACTION)
+}
+
+/// Whether two extractions hold the same sound, to within rounding.
+fn same_sound(a: &Path, b: &Path) -> Result<bool> {
+    if fs::metadata(a)?.len() != fs::metadata(b)?.len() {
+        return Ok(false);
+    }
+    let mut files = [a, b].map(|p| File::open(p).map(|f| BufReader::with_capacity(1 << 20, f)));
+    let [Ok(a), Ok(b)] = &mut files else {
+        return Ok(false);
+    };
+    let (mut x, mut y) = (vec![0f32; 1 << 16], vec![0f32; 1 << 16]);
+    loop {
+        let (n, m) = (read_f32(a, &mut x)?, read_f32(b, &mut y)?);
+        if n != m
+            || x[..n]
+                .iter()
+                .zip(&y[..n])
+                .any(|(x, y)| (x - y).abs() > 1e-3)
+        {
+            return Ok(false);
+        }
+        if n == 0 {
+            return Ok(true);
+        }
+    }
+}
+
 /// Step 1: extract the Centre channel as raw f32 mono at 44.1 kHz.
 pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     let work = job.work_dir();
@@ -203,7 +249,7 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
     crate::work::remember(job)?;
     let files = SepFiles::in_dir(&work);
     let ok = work.join("extraction.ok");
-    if ok.exists() && files.input.exists() {
+    if files.input.exists() && fs::read(&ok).is_ok_and(|b| b == EXTRACTION) {
         progress.log(t("Centre channel already extracted: reused."));
         return Ok(());
     }
@@ -214,6 +260,7 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
         ));
     }
     let pan = centre_pan(job);
+    let fresh = files.input.with_extension("new");
     if job.stream.is_upmix() {
         progress.log(upmix_log(job.stream.channels));
     }
@@ -223,12 +270,12 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
         s("-map"),
         format!("0:a:{}", job.stream.audio_index),
         s("-af"),
-        format!("{pan},aresample={MODEL_SR}"),
+        format!("{ON_TIME},{pan},aresample={MODEL_SR}"),
         s("-c:a"),
         s("pcm_f32le"),
         s("-f"),
         s("f32le"),
-        files.input.to_string_lossy().into(),
+        fresh.to_string_lossy().into(),
     ];
     ffmpeg::run(
         &args,
@@ -236,7 +283,24 @@ pub fn extract_centre(job: &Job, progress: &Progress) -> Result<()> {
         progress,
         t("Extracting the Centre channel"),
     )?;
-    fs::write(ok, b"ok")?;
+    // An earlier version may have separated a Centre out of step with the
+    // picture: that separation is kept only if the sound is the same.
+    if files.input.exists() && !same_sound(&files.input, &fresh)? {
+        if files.done.exists() || files.state.exists() {
+            progress.log(t(
+                "This file was separated by an earlier version, out of step with the picture: the voices are separated again.",
+            ));
+        }
+        // `done` first: without it, the rest is no longer used.
+        for old in [&files.done, &files.state, &files.speech, &files.rest] {
+            if old.exists() {
+                fs::remove_file(old)?;
+            }
+        }
+        let _ = fs::remove_file(work.join(LOUDNESS));
+    }
+    fs::rename(&fresh, &files.input)?;
+    fs::write(ok, EXTRACTION)?;
     Ok(())
 }
 
@@ -310,7 +374,7 @@ fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result
     };
     let files = src.files();
     let key = format!(
-        "v2|{a:.3}|{b:.3}|{}|{}|{}",
+        "v3|{a:.3}|{b:.3}|{}|{}|{}",
         job.settings.overlap,
         job.settings.precision.short(),
         job.settings.use_gpu
@@ -345,7 +409,7 @@ fn separate_excerpt(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result
             s("-map"),
             format!("0:a:{}", job.stream.audio_index),
             s("-af"),
-            format!("{},aresample={MODEL_SR}", centre_pan(job)),
+            format!("{ON_TIME},{},aresample={MODEL_SR}", centre_pan(job)),
             s("-c:a"),
             s("pcm_f32le"),
             s("-f"),
@@ -1035,7 +1099,7 @@ fn centre_gains(
     if src.excerpt {
         key += &format!("|{:.2}", level.above_film);
     }
-    let cache = src.dir.join("sonie.txt");
+    let cache = src.dir.join(LOUDNESS);
     if let Ok(c) = fs::read_to_string(&cache) {
         let mut l = c.lines();
         if l.next() == Some(key.as_str()) {
@@ -1104,6 +1168,9 @@ fn centre_gains(
     fs::write(&cache, format!("{key}\n{g1}\n{g2}\n"))?;
     Ok((g1, g2))
 }
+
+/// Loudness gains already measured, in the folder of the separated files.
+const LOUDNESS: &str = "sonie.txt";
 
 /// Ducking control file written next to a processed Centre file.
 fn control_path(centre: &Path) -> PathBuf {
@@ -1247,7 +1314,7 @@ fn upmix_graph(channels: u32, sr: u32) -> String {
     };
     let (d1, d2) = if channels == 1 { (20, 31) } else { (15, 22) };
     format!(
-        "[0:a]{}[s];[1:a]{}[v];[s][v]amerge=inputs=2,{pan},channelsplit=channel_layout=5.1[fl][fr][fc][lfe][bl][br];\
+        "[0:a]{ON_TIME},{}[s];[1:a]{}[v];[s][v]amerge=inputs=2,{pan},channelsplit=channel_layout=5.1[fl][fr][fc][lfe][bl][br];\
 [lfe]lowpass=f=120,lowpass=f=120[lfe2];\
 [bl]adelay={d1},lowpass=f=7000[bl2];[br]adelay={d2},lowpass=f=7000[br2];\
 [fl][fr][fc][lfe2][bl2][br2]join=inputs=6:channel_layout=5.1:map=0.0-FL|1.0-FR|2.0-FC|3.0-LFE|4.0-BL|5.0-BR[up]",
@@ -1361,7 +1428,12 @@ fn mix(
             s("[up]"),
         ]);
     } else {
-        dec_args.extend([s("-map"), format!("0:a:{}", job.stream.audio_index)]);
+        dec_args.extend([
+            s("-map"),
+            format!("0:a:{}", job.stream.audio_index),
+            s("-af"),
+            s(ON_TIME),
+        ]);
     }
     dec_args.extend([s("-c:a"), s("pcm_f32le"), s("-f"), s("f32le"), s("pipe:1")]);
     let mut dec = ffmpeg::spawn_reader(&dec_args)?;
@@ -2022,7 +2094,7 @@ fn excerpt_source(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<S
     let work = job.work_dir();
     fs::create_dir_all(&work)
         .with_context(|| tf("cannot create {dir}", &[("dir", &work.display())]))?;
-    if SepFiles::in_dir(&work).done.exists() {
+    if separated_on_time(job) {
         Ok(Source::whole(job))
     } else {
         separate_excerpt(job, t0, len, progress)
@@ -2074,6 +2146,8 @@ pub fn preview(job: &Job, t0: f64, len: f64, progress: &Progress) -> Result<(Pat
             job.input.to_string_lossy().into(),
             s("-map"),
             format!("0:a:{}", job.stream.audio_index),
+            s("-af"),
+            s(ON_TIME),
             s("-c:a"),
             s("pcm_s16le"),
             orig.to_string_lossy().into(),
@@ -2139,6 +2213,100 @@ mod tests {
         for p in Precision::ALL {
             assert_eq!(Precision::from_short(p.short()), Some(p));
         }
+    }
+
+    /// A film of 8 s whose 5.1 track starts 1 s after the picture and has a
+    /// hole of 1 s, processed up to the export: the new track must have both.
+    #[test]
+    fn the_new_track_keeps_the_delay_and_the_holes_of_the_original() {
+        if ffmpeg::check_tools().is_err() {
+            eprintln!("ffmpeg not found: test skipped");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("bv-on-time-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let film = dir.join("film.mkv");
+        let sound = "sine=frequency=1000:sample_rate=48000:duration=6,\
+aselect='not(between(t,3,4))',pan=5.1|FL=c0|FR=c0|FC=c0|LFE=0*c0|BL=c0|BR=c0";
+        let made = ffmpeg::command("ffmpeg")
+            .args(["-v", "error", "-y", "-f", "lavfi"])
+            .args(["-i", "testsrc2=size=160x90:rate=25:duration=8"])
+            .args(["-itsoffset", "1", "-f", "lavfi", "-i", sound])
+            .args(["-map", "0", "-map", "1"])
+            .args(["-c:v", "mpeg4", "-c:a", "pcm_s16le"])
+            .arg(&film)
+            .status()
+            .unwrap();
+        assert!(made.success());
+
+        let info = ffmpeg::probe(&film).unwrap();
+        let job = Job {
+            input: film,
+            stream: info.audio[0].clone(),
+            info,
+            output: dir.join("out.mkv"),
+            settings: Settings {
+                work_dir: dir.join("work"),
+                raise_quiet: 40.0,
+                ..Default::default()
+            },
+            tracks: Vec::new(),
+        };
+        let progress = Progress::default();
+        let work = job.work_dir();
+        let files = SepFiles::in_dir(&work);
+        // In place of the model: everything is voice.
+        let separated = || {
+            fs::copy(&files.input, &files.speech).unwrap();
+            let silence = vec![0; fs::metadata(&files.input).unwrap().len() as usize];
+            fs::write(&files.rest, silence).unwrap();
+            fs::write(&files.done, b"ok").unwrap();
+        };
+        extract_centre(&job, &progress).unwrap();
+        separated();
+
+        // Work files of an earlier version: kept when the sound is the same,
+        // separated again when it was out of step.
+        fs::write(work.join("extraction.ok"), b"ok").unwrap();
+        assert!(!separated_on_time(&job));
+        extract_centre(&job, &progress).unwrap();
+        assert!(separated_on_time(&job));
+        let centre = fs::read(&files.input).unwrap();
+        fs::write(&files.input, &centre[MODEL_SR as usize * 4..]).unwrap();
+        fs::write(work.join("extraction.ok"), b"ok").unwrap();
+        extract_centre(&job, &progress).unwrap();
+        assert!(!files.done.exists() && !files.speech.exists());
+        assert!(fs::read(&files.input).unwrap() == centre);
+        separated();
+
+        let output = export(&job, &progress).unwrap();
+        let raw = ffmpeg::command("ffmpeg")
+            .args(["-v", "error", "-i"])
+            .arg(&output)
+            .args(["-map", "0:a:0", "-af", ON_TIME, "-f", "f32le", "pipe:1"])
+            .output()
+            .unwrap()
+            .stdout;
+        // Loudest sample of each channel in the middle of each second.
+        let samples: Vec<f32> = raw
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .collect();
+        for (second, heard) in [false, true, true, true, false, true, true]
+            .into_iter()
+            .enumerate()
+        {
+            for channel in [0, 2, 5] {
+                let at = second * 48000 + 4800;
+                let peak = samples[at * 6..(at + 38400) * 6]
+                    .iter()
+                    .skip(channel)
+                    .step_by(6)
+                    .fold(0f32, |m, x| m.max(x.abs()));
+                assert_eq!(peak > 0.01, heard, "second {second}, channel {channel}");
+            }
+        }
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

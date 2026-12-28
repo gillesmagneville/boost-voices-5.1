@@ -270,7 +270,7 @@
 <h2>4. Die Bearbeitung im Einzelnen</h2>
 <table>
 <tr><th>Schritt</th><th>Was geschieht</th></tr>
-<tr><td>1. Extrahieren des Center-Kanals</td><td>Der Center wird extrahiert und in 44,1 kHz umgewandelt, die Abtastrate des Modells.</td></tr>
+<tr><td>1. Extrahieren des Center-Kanals</td><td>Der Center wird extrahiert und in 44,1 kHz umgewandelt, die Abtastrate des Modells. Beginnt er nach dem Bild oder hat er Lücken, bleiben diese Pausen erhalten, damit die neue Spur zum Bild synchron bleibt.</td></tr>
 <tr><td>2. Stimmtrennung</td><td>Das Modell Bandit Plus analysiert den Center in überlappenden 6-Sekunden-Blöcken und erzeugt die Stimme einerseits, Musik und Effekte andererseits. Dies ist der lange Schritt; er wird einmal pro Datei ausgeführt und nach einem Stopp fortgesetzt.</td></tr>
 <tr><td>3. Bearbeitung der Stimme (Center)</td><td>Klarheits-EQ auf der Stimme, Stimme + Atmosphäre im gewählten Pegel, Lautheitsmessung (2 Durchgänge, gespeichert), Kompressor, Limiter. Der bearbeitete Center wird wieder in die Abtastrate der Datei umgewandelt.</td></tr>
 <tr><td>4. Suche der gesprochenen Passagen</td><td>Derselbe Algorithmus wie Audacitys Effekt <em>Auto Duck</em> findet die Dialogzeilen in der getrennten Stimme.</td></tr>
