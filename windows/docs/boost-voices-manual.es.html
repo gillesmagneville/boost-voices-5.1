@@ -270,7 +270,7 @@
 <h2>4. El procesamiento en detalle</h2>
 <table>
 <tr><th>Paso</th><th>Qué se hace</th></tr>
-<tr><td>1. Extracción del canal central</td><td>Se extrae el central y se convierte a 44,1 kHz, la frecuencia del modelo.</td></tr>
+<tr><td>1. Extracción del canal central</td><td>Se extrae el central y se convierte a 44,1 kHz, la frecuencia del modelo. Si empieza después de la imagen o tiene huecos, esos silencios se conservan, para que la nueva pista siga sincronizada con la imagen.</td></tr>
 <tr><td>2. Separación de voces</td><td>El modelo Bandit Plus analiza el central en bloques de 6 segundos que se solapan y produce la voz por un lado y la música y los efectos por otro. Es el paso largo; se hace una vez por archivo y se reanuda tras una detención.</td></tr>
 <tr><td>3. Procesando la voz (central)</td><td>Ecualizador de claridad en la voz, voz + ambiente al nivel elegido, medida de la sonoridad (2 pasadas, memorizadas), compresor, limitador. El central procesado vuelve a la frecuencia del archivo.</td></tr>
 <tr><td>4. Búsqueda de los pasajes hablados</td><td>El mismo algoritmo que el efecto <em>Auto Duck</em> de Audacity encuentra las réplicas en la voz separada.</td></tr>

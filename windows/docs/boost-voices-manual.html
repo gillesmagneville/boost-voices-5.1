@@ -270,7 +270,7 @@
 <h2>4. Le traitement en détail</h2>
 <table>
 <tr><th>Étape</th><th>Ce qui est fait</th></tr>
-<tr><td>1. Extraction du canal Centre</td><td>Le Centre est extrait et converti à 44,1 kHz, la fréquence du modèle.</td></tr>
+<tr><td>1. Extraction du canal Centre</td><td>Le Centre est extrait et converti à 44,1 kHz, la fréquence du modèle. S'il commence après l'image ou comporte des trous, ces silences sont conservés, pour que la nouvelle piste reste calée sur l'image.</td></tr>
 <tr><td>2. Séparation des voix</td><td>Le modèle Bandit Plus analyse le Centre par blocs de 6 secondes qui se chevauchent, et produit la voix d'un côté, la musique et les effets de l'autre. C'est l'étape longue ; elle est faite une seule fois par fichier et reprend après un arrêt.</td></tr>
 <tr><td>3. Traitement de la voix (Centre)</td><td>Égaliseur de clarté sur la voix, voix + ambiance au niveau choisi, mesure de la sonie (2 passages, mémorisés), compresseur, limiteur. Le Centre traité repasse à la fréquence du fichier.</td></tr>
 <tr><td>4. Repérage des passages parlés</td><td>Le même algorithme que l'effet <em>Auto Duck</em> d'Audacity repère les répliques dans la voix séparée.</td></tr>

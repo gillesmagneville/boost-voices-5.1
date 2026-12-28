@@ -8,6 +8,10 @@ Le projet suit autant que possible les recommandations de **Keep a Changelog** e
 
 ## [Non publié]
 
+### Corrigé
+
+- **Nouvelle piste en avance sur l'image** : quand la piste d'origine commence après l'image, ou comporte des trous, la nouvelle piste perdait ce silence et jouait trop tôt, d'un écart fixe ou qui augmentait à chaque trou. Elle garde maintenant les deux, et suit jusqu'à la fin une piste étirée dans MKVToolNix. Ce défaut existait depuis la première version ; les extraits ne montraient pas un départ tardif, seul l'export du fichier entier le faisait. Quand un fichier séparé par une version précédente est exporté à nouveau, le programme le vérifie et ne sépare à nouveau les voix que si elles étaient décalées.
+
 ## [2.4.0] - 2026-12-28
 
 ### Ajouté
