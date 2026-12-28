@@ -198,11 +198,14 @@ pub fn default_output(input: &Path, has_video: bool, set: &Settings) -> PathBuf 
 /// Puts the decoded sound of the film at its place in time, silence included:
 /// the raw samples that follow carry no time. Without it, a track that starts
 /// after the picture, or has holes, came out ahead of the picture by all that
-/// was missing. Silence is added (or an overlap removed) beyond 20 ms, too
-/// little to be noticed; below, the sound is left as it is. Always the first
-/// filter, at the rate of the track, so that every reading of the film gives
-/// the same samples.
-const ON_TIME: &str = "aresample=async=1:min_hard_comp=0.02:first_pts=0";
+/// was missing. From 60 ms, silence is added (or an overlap removed). A
+/// smaller difference that grows, as in a track stretched by its times alone
+/// (mkvmerge can do it), is made up for by playing a little faster or slower:
+/// cuts would be heard. Below 5 ms, the sound is left as it is. Always the
+/// first filter, at the rate of the track, so that every reading of the film
+/// gives the same samples.
+const ON_TIME: &str = "aresample=async=1:min_comp=0.005:max_soft_comp=0.06:comp_duration=1\
+:min_hard_comp=0.06:first_pts=0";
 
 /// What `extraction.ok` holds when the Centre was extracted with `ON_TIME`.
 const EXTRACTION: &[u8] = b"v2";
@@ -2307,6 +2310,44 @@ aselect='not(between(t,3,4))',pan=5.1|FL=c0|FR=c0|FC=c0|LFE=0*c0|BL=c0|BR=c0";
             }
         }
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A track whose times run 4 % slower than its samples (25/24, stretched
+    /// without re-encoding): in step to the end, and without cuts.
+    #[test]
+    fn a_stretched_track_is_followed_without_cuts() {
+        if ffmpeg::check_tools().is_err() {
+            eprintln!("ffmpeg not found: test skipped");
+            return;
+        }
+        let file = std::env::temp_dir().join(format!("bv-stretched-{}.mka", std::process::id()));
+        let made = ffmpeg::command("ffmpeg")
+            .args(["-v", "error", "-y", "-f", "lavfi"])
+            .args(["-i", "sine=frequency=1000:sample_rate=48000:duration=24"])
+            .args(["-c:a", "ac3", "-bsf:a", "setts=ts=TS*25/24"])
+            .arg(&file)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let raw = ffmpeg::command("ffmpeg")
+            .args(["-v", "error", "-i"])
+            .arg(&file)
+            .args(["-af", ON_TIME, "-f", "f32le", "pipe:1"])
+            .output()
+            .unwrap()
+            .stdout;
+        fs::remove_file(&file).unwrap();
+        let samples: Vec<f32> = raw
+            .chunks_exact(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .collect();
+        let length = samples.len() as f64 / 48000.0;
+        assert!((length - 25.0).abs() < 0.1, "{length} s");
+        // Each 5 ms holds five periods of the tone: none is quiet.
+        let peak = |c: &[f32]| c.iter().fold(0f32, |m, x| m.max(x.abs()));
+        let whole = peak(&samples);
+        let middle = &samples[48000..24 * 48000];
+        assert!(middle.chunks_exact(240).all(|c| peak(c) > 0.8 * whole));
     }
 
     #[test]
