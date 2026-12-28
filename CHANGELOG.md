@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-28
+
 ### Fixed
 
 - **New track ahead of the picture**: when the original track starts after the picture, or has holes, the new track lost that silence and played too early, by a fixed delay or by more after each hole. It now keeps both, and follows a track stretched in MKVToolNix to the end. This defect has existed since the first version; excerpts did not show a late start, only the export of the whole file did. When a file separated by an earlier version is exported again, the program checks it and separates the voices again only if they were out of step.
