@@ -8,6 +8,8 @@ The project follows the recommendations of **Keep a Changelog** and **Semantic V
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-28
+
 ### Added
 
 - **Analyse and adjust**: an optional button for those who do not want to look for the settings. The program finds the dialogue in up to 60 samples spread over the file, measures the voices and the ambiance, then suggests settings according to the original track (mono, stereo, 5.1 or 7.1). A window explains what was found and shows each setting that would change: you accept or keep yours, and can change everything afterwards. It takes a few minutes, once per file, and does not make the export longer. On the Linux command line: `--auto`.
